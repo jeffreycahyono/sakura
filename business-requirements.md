@@ -70,7 +70,7 @@ flowchart TD
     AD -->|Otorisasi Terbit & Notifikasi Ortu| D_CORE
     AD -->|Operasional Harian, Kuota Kelas & Kasir| D_OPS
 
-    TC -->|Input Skor EHB, 4 Aspek Bintang & Draf AI| D_CORE
+    TC -->|Input Skor EHB, 5 Aspek Belajar & Draf AI| D_CORE
     TC -->|Input Poin Sesi & Mode Backup Murid| D_OPS
 
     PR -->|Pantau Rapor, Unduh PDF A4, Linimasa Modul| D_CORE
@@ -84,7 +84,7 @@ flowchart TD
 | **MOD-01** | Master Kurikulum & Modul Buku | **CRUD Penuh** | 👁️ Lihat Katalog | 👁️ Lihat Katalog | ❌ Tidak Ada Akses |
 | **MOD-02** | Master Siswa, Ortu & Status Keaktifan | **CRUD Penuh** | **CRUD Penuh** | 👁️ Siswa Cabang (Mode Backup) | 👁️ Profil Anak Sendiri |
 | **MOD-03A**| Input Nilai EHB Per-Buku (KKM 70) | Audit / Koreksi | 👁️ Pantau Progres | **Input / Edit Nilai** | 👁️ Riwayat Nilai Anak |
-| **MOD-03B**| Input Rubrik 4 Aspek & Rapor Bulanan | Audit / Koreksi | 👁️ Pantau Status | **Input / Edit Rapor** | 👁️ Rapor Terbit |
+| **MOD-03B**| Input Rubrik 5 Aspek & Rapor Bulanan | Audit / Koreksi | 👁️ Pantau Status | **Input / Edit Rapor** | 👁️ Rapor Terbit |
 | **MOD-03C**| Otorisasi Publikasi Rapor (*Publish*) | **Otorisasi** | **Otorisasi & Kirim** | 📝 Ajukan (*Submit Draft*) | ❌ Tidak Ada Akses |
 | **MOD-03D**| Unduh Dokumen Resmi Rapor PDF (A4) | Seluruh Cabang | Seluruh Siswa Cabang | Siswa Binaan Sendiri | Dokumen Anak Sendiri |
 | **MOD-04** | AI Narrative Drafter (*Teacher Co-Pilot*)| Konfigurasi Prompt | ❌ Tidak Ada Akses | **Generate & Koreksi Draf** | ❌ Tidak Ada Akses |
@@ -203,12 +203,12 @@ flowchart TD
         J1_E --> J1_G["Notifikasi Cepat ke Ortu: Buku Selesai & Linimasa Terupdate"]
     end
 
-    subgraph S2 ["Jalur 2 : Rapor Komprehensif Bulanan (Cut-Off Akhir Bulan)"]
-        J2_A["Sistem Agregasi Seluruh Modul Selesai & In-Progress Bulan Berjalan"] --> J2_B["Guru Input Rubrik 4 Aspek Soft Skills Skala 1-5 Bintang"]
-        J2_B --> J2_C["Guru Mengisi Fokus Target & Uraian Evaluasi / Dibantu AI"]
-        J2_C --> J2_D["Guru Submit Draf Rapor Bulanan"]
-        J2_D --> J2_E["Admin Cabang Review & Otorisasi Terbit - PUBLISHED"]
-        J2_E --> J2_F["Orang Tua Mengakses Rapor Interaktif & Unduh PDF Standar A4"]
+    subgraph S2 ["Jalur 2 : Rapor Komprehensif Bulanan Terpadu (Standar Acuan Rapor Leandra)"]
+        J2_A["Sistem Agregasi Modul Tuntas, In-Progress, Presensi 4 Status & Saldo Poin"] --> J2_B["Guru Input Rubrik 5 Aspek Belajar Taksonomi & 3 Target Numerik"]
+        J2_B --> J2_C["Guru Menyusun Catatan Evaluasi & Pesan Ortu / Dibantu AI Co-Pilot"]
+        J2_C --> J2_D["Guru Submit Draf Rapor Bulanan - REVIEWED"]
+        J2_D --> J2_E["Admin / Owner Verifikasi & Otorisasi Terbit - PUBLISHED"]
+        J2_E --> J2_F["Orang Tua Akses Rapor Interaktif & Unduh PDF Resmi 3 Halaman A4"]
     end
 
     J1_G -.-> J2_A
@@ -227,19 +227,44 @@ flowchart TD
 * **FR-03.03 (Pembaruan Linimasa Instan)**: Data yang disimpan seketika masuk ke linimasa peta modul (*Book Roadmap Timeline*) anak tanpa menunggu tanggal cut-off akhir bulan.
 
 ##### B. Jalur 2: Rapor Komprehensif Bulanan (*Monthly Comprehensive Report*)
-* **FR-03.04 (Otomasi Penarikan Modul Bulanan)**: Sistem secara otomatis mengumpulkan seluruh modul yang selesai di bulan bersangkutan (beserta skor EHB-nya) serta menampilkan modul yang saat ini sedang aktif dipelajari (*In-Progress*).
-* **FR-03.05 (Rubrik 4 Aspek Baku Soft Skills & Logika)**: Guru memberikan evaluasi rating skala bintang 1–5 dan catatan observasi kualitatif pada 4 pilar perkembangan karakter baku Sakamoto:
-  1. **Pemahaman Materi (*Concept Understanding*)**: Kecepatan mencerna logika dan diagram matematika baru.
-  2. **Kemandirian (*Independence / Autonomy*)**: Kemampuan menyelesaikan lembar kerja mandiri tanpa tuntunan terus-menerus.
-  3. **Fokus & Ketelitian (*Focus & Carefulness*)**: Konsentrasi dan minimnya kesalahan ceroboh (*careless mistakes* dalam berhitung).
-  4. **Memahami Instruksi (*Problem Comprehension*)**: Kecermatan memahami maksud soal cerita logika (*word problems*).
-* **FR-03.06 (Harmonisasi Standar Format TKI & KBP)**: Mengintegrasikan keunggulan format cabang TKI (studi kasus soal spesifik) dan format cabang KBP (metrik capaian terukur) ke dalam template terpadu:
-  * Indikator Kecepatan Belajar (*Learning Pace*): Pilihan `Fast`, `Steady`, atau `Slow`.
-  * Tingkat Capaian Keseluruhan (*Overall Achievement*): Pilihan `Excellent`, `Very Good`, `Good`, atau `Need Improvement`.
-  * Rekapitulasi Kehadiran Sesi: Menampilkan rasio kehadiran (misal `8/8 Hadir`).
-  * Analisis Studi Kasus Soal (opsional / jika ada): Contoh konkret soal yang keliru dijawab siswa beserta pola logika yang seharusnya dibangun (mengadopsi format [Alhanan Dzikri Ataki.md](file:///home/albertus/sandbox/Sakamoto%20Vanny/Sample%20Reports/Alhanan%20Dzikri%20Ataki.md)).
-  * Fokus Target Bulan Depan (*Improvement Focus*): Catatan ringkas rekomendasi penguatan belajar di bulan berikutnya.
-  * Pesan Apresiasi untuk Orang Tua (*Teacher's Message to Parents*): Kolom pesan personal untuk membangun kemitraan guru dan wali murid.
+* **FR-03.04 (Otomasi Penarikan Modul, Presensi 4 Status & Poin Gamifikasi)**:
+  * **Modul Tuntas**: Sistem secara otomatis menarik seluruh modul yang diselesaikan di bulan bersangkutan lengkap dengan nilai ujian akhir EHB-nya (contoh: `HCF-01: Factors (Nilai EHB: 80)`).
+  * **Modul Aktif (*In-Progress*) & Submateri Kurikulum**: Menampilkan modul yang sedang aktif dipelajari beserta daftar bab/submateri kurikulum yang sedang dikerjakan anak (contoh: `LCM-01: Multiples` dengan submateri: *1. Kelipatan, 2. Kelipatan Persekutuan & KPK, 3. Cara Mendapatkan Kelipatan Utama 2–7, 4. Kelipatan Utama 8–25, 5. Soal Cerita*).
+  * **Rekap Pertemuan 4 Kategori Sesi**: Sistem menghitung total rasio kehadiran (misal `8 / 8 sesi`) beserta rincian 4 status presensi:
+    * `Cicil` : Sesi belajar yang telah dicicil/diambil mendahului jadwal periode.
+    * `Bulan Ini` : Sesi belajar reguler kuota bulan kalender aktif.
+    * `Susulan` : Sesi belajar pengganti (*reschedule / make-up class*).
+    * `Hangus` : Sesi yang hangus/kedaluwarsa karena tidak digunakan dalam batas toleransi.
+    * *Aturan Bisnis Presensi*: "Hangus termasuk Cicil/Bulan Ini/Susulan; tidak dihitung dua kali."
+  * **Metrik Gamifikasi Poin Sakamoto**:
+    * `POINT BULAN INI` : Total poin yang dikumpulkan anak pada bulan berjalan (+3 poin pemakaian kaos seragam Sakamoto, +1 poin per lembar latihan benar).
+    * `Saldo Tersedia` : Akumulasi saldo dompet poin aktif anak yang siap ditukarkan merchandise/hadiah di center.
+* **FR-03.05 (Rubrik 5 Aspek Baku Belajar & Keterangan Predikat)**:
+  * Guru memberikan evaluasi kualitatif berbobot pada **5 Pilar Taksonomi & Karakter Belajar Baku Sakamoto**:
+    1. **Pengetahuan (*Knowledge*)** : Penguasaan konsep dasar, definisi, dan formula matematika.
+    2. **Pemahaman (*Comprehension*)** : Kecepatan mencerna logika dan menginterpretasikan diagram matematika baru.
+    3. **Penerapan (*Application*)** : Kemampuan mengaplikasikan konsep pada latihan soal secara mandiri.
+    4. **Analisis (*Analysis*)** : Daya nalar kritis dalam memecahkan soal logika bertingkat dan soal cerita (*word problems*).
+    5. **Ketelitian (*Accuracy / Carefulness*)** : Konsentrasi, kerapian pengerjaan, dan minimnya kesalahan ceroboh (*careless mistakes* dalam berhitung).
+  * **Skala 5 Tingkat Predikat Baku & Legenda Resmi**:
+    * `EXCELLENT` : Sangat menguasai materi, konsisten dan mandiri.
+    * `VERY GOOD` : Sangat baik, hanya sesekali perlu arahan.
+    * `GOOD` : Sesuai harapan, dengan sedikit bimbingan.
+    * `FAIR` : Mulai berkembang, masih perlu latihan rutin.
+    * `NEED IMPROVEMENT` : Perlu pendampingan dan latihan terarah.
+* **FR-03.06 (Harmonisasi Format Rapor Terpadu & Fitur Komprehensif)**:
+  * **Ringkasan Materi & Capaian**: Agregat statistik instan (contoh: *"2 buku dipelajari; 1 tuntas; 5 materi dicatat. Selesai: HCF-01. Masih dikerjakan: LCM-01"*).
+  * **Catatan Perkembangan Bulan Ini**: Uraian naratif komprehensif dari guru pembimbing mengenai kekuatan dan aspek yang berkembang pada diri anak.
+  * **Target Bulan Depan Terstruktur (*Action Items*)**: 3 butir target berbobot numerik terarah (Target 1, Target 2, Target 3) untuk memfokuskan perbaikan anak.
+  * **Pesan Apresiasi untuk Orang Tua (*Teacher's Message to Parents*)**: Pesan personal kemitraan guru dan orang tua.
+  * **Riwayat Ujian EHB Bulan Ini**: Tabel penegasan hasil tes evaluasi akhir modul yang dilaksanakan pada bulan berjalan.
+  * **Widget Progres Sertifikat Kelulusan Tingkat (Grade Certificate Milestone)**:
+    * Tingkat & Masa Belajar: `Grade 4 | 4 bulan | DALAM PROSES`.
+    * Progres Buku: `Reguler 2/10 | Bintang 0/1`.
+    * Sisa Masa Belajar / Komitmen Kupon: `Sisa 4 bulan` (menuju syarat kelulusan minimal 8 kupon pembayaran).
+    * Status Verifikasi: *"Status sertifikat menunggu verifikasi admin."*
+  * **Analisis Studi Kasus Soal (Opsional)**: Lampiran analisis kasus kesalahan pengerjaan soal logika tertentu jika guru mengidentifikasi kendala berpikir spesifik.
+  * **Dukungan Dwibahasa (*Bilingual Mode*)**: Template mendukung Bahasa Indonesia (`TKI Bandung`) dan Bahasa Inggris (`KBP Bandung`) sesuai preferensi bahasa belajar anak.
 * **FR-03.07 (Siklus Hidup Status Dokumen Rapor)**:
   * `DRAFT`: Sedang disusun oleh guru pembimbing.
   * `REVIEWED`: Penilaian telah lengkap diinput guru dan diajukan ke admin (*Submit*).
@@ -247,9 +272,29 @@ flowchart TD
   * `READ`: Sistem mencatat *read receipt* (stempel waktu saat orang tua pertama kali membuka rapor di portal web).
 
 ##### C. Mesin Cetak Rapor Digital PDF (*Print-Ready Engine*)
-* **FR-03.08 (Generator PDF Resmi Ukuran A4)**:
-  * Rapor digital web dapat diunduh menjadi berkas PDF resmi berukuran standar A4 presisi satu halaman (atau dua halaman jika analisis mendalam).
-  * Komponen PDF mencakup: Kop surat resmi Sakamoto Center, logo cabang, informasi identitas siswa dan guru pembimbing, tabel modul yang dipelajari beserta skor EHB, rubrik bintang 4 aspek soft skills, uraian evaluasi guru, tanda tangan digital Center Director & Guru, serta **Kode Hash Verifikasi Keabsahan / QR Code**.
+* **FR-03.08 (Generator PDF Resmi Ukuran A4 3-Halaman / Executive 3-Page Layout)**:
+  * Rapor digital web dapat diekspor otomatis menjadi dokumen PDF standar cetak A4 3-halaman profesional (*Golden Reference*: [Monthly_Report_Leandra_Mathilda_Kaurrany_10_2026.pdf](file:///home/albertus/sandbox/Sakamoto%20Vanny/Sample%20Reports/Monthly_Report_Leandra_Mathilda_Kaurrany_10_2026.pdf)):
+    * **Halaman 1 (The Super Learner Cover Page)**:
+      * Kop Lembaga Sakamoto & Nama Cabang (*Sakamoto | TKI Bandung | Monthly Learning Adventure*).
+      * Judul Hero: *MONTHLY REPORT - A Month of Learning & Growing* dengan Badge Periode (Bulan & Tahun).
+      * Maskot Ilustrasi Karakter Ceria Edukatif Sakamoto.
+      * Kartu Penghargaan Siswa: *"THIS MONTH'S SUPER LEARNER"* (Nama Lengkap, Jenjang Kelas & Versi Bahasa).
+      * Footer Slogan: *"Keep learning, keep shining! Make Math Fun, Make Kids Brighter!"*.
+    * **Halaman 2 (Profil Siswa, Buku & Penilaian Aspek Belajar)**:
+      * Identitas Siswa (Nama, Tingkat/Versi, Periode).
+      * Tiga Kartu Metrik Utama: *Rekap Pertemuan (dengan 4 status sesi), Buku Tuntas, dan Point Bulan Ini + Saldo Tersedia*.
+      * Daftar Buku & Materi Bulan Ini: Kartu Buku Tuntas (dengan nilai EHB) & Kartu Buku Proses (lengkap dengan 5 submateri/bab kurikulum).
+      * Tabel Penilaian 5 Aspek Belajar dengan Badge Predikat Berwarna (`Excellent`, `Very Good`, `Fair`, `Need Improvement`).
+    * **Halaman 3 (Catatan Guru, Milestone Sertifikat & Pengesahan)**:
+      * Catatan Perkembangan Belajar Bulan Ini (Paragraf Evaluasi Guru).
+      * Ringkasan Materi & Capaian.
+      * Tiga Target Bulan Depan (Butir 1, 2, 3).
+      * Pesan Apresiasi untuk Orang Tua.
+      * Riwayat Ujian EHB Bulan Ini.
+      * Tabel Keterangan Predikat (Legenda Panduan Pemahaman Orang Tua).
+      * Widget Progres Sertifikat Tingkat (Grade, tenure bulan, progres buku reguler/bintang, sisa bulan/kupon, status verifikasi).
+      * Pengesahan Guru Pembimbing & Center Director.
+      * **QR Code Verifikasi Keabsahan Kriptografis (Magic Link Token)**: QR code di pojok dokumen untuk memvalidasi keaslian rapor dan akses cepat ke portal web interaktif.
 
 ---
 
@@ -260,14 +305,14 @@ Guru di Sakamoto mengajar maraton hingga 7 jam sehari sehingga tidak memiliki wa
 
 #### 2. Kebutuhan Fungsional (Functional Requirements)
 * **FR-04.01 (Generator Draf Narasi Otomatis 1-Klik)**:
-  * Guru hanya perlu menginput skor EHB buku, memilih bintang pada 4 aspek karakter, dan mengetik poin-poin kendala singkat (*bullet points*, misal: *"perkalian susun lancar, masih sering teledor di operasi simpan"*).
+  * Guru hanya perlu menginput skor EHB buku, memilih predikat pada 5 aspek belajar, dan mengetik poin-poin kendala singkat (*bullet points*, misal: *"perkalian susun lancar, masih sering teledor di operasi simpan"*).
   * Guru menekan tombol **"✨ Buat Draf Narasi dengan AI"**.
   * Sistem memproses data tersebut menggunakan mesin AI (dengan prompt baku berstandar Sakamoto) dan menghasilkan draf narasi evaluasi lengkap, berbobot, santun, memotivasi, dan objektif dalam hitungan detik.
 * **FR-04.02 (Kontrol Penuh Manusia / Human-in-the-Loop)**:
   * Teks yang dihasilkan AI ditampilkan langsung ke dalam kolom teks yang dapat disunting (*editable text area*).
   * Guru wajib meninjau, menyempurnakan, atau menambahkan kata-kata pribadi sebelum mengajukan draf laporan. Sistem tidak pernah mempublikasikan teks AI secara otomatis tanpa peninjauan guru.
 * **FR-04.03 (Perlindungan Privasi Data Anak / PII Scrubbing)**:
-  * Pemanggilan API AI dilarang mengirimkan data sensitif anak (seperti nama lengkap, nomor telepon, alamat, nomor induk siswa, identitas finansial). Sistem hanya mengirimkan data kontekstual: nama panggilan anak, grade, daftar modul yang dipelajari, skor angka, rating aspek, dan poin observasi singkat.
+  * Pemanggilan API AI dilarang mengirimkan data sensitif anak (seperti nama lengkap, nomor telepon, alamat, nomor induk siswa, identitas finansial). Sistem hanya mengirimkan data kontekstual: nama panggilan anak, grade, daftar modul yang dipelajari, skor angka, predikat 5 aspek belajar, dan poin observasi singkat.
 
 ---
 
@@ -286,7 +331,7 @@ Mayoritas orang tua siswa mengakses informasi melalui ponsel pintar (*smartphone
   * Untuk orang tua yang mendaftarkan lebih dari satu anak (kakak-beradik), sistem menyediakan tombol *switcher* satu-klik untuk berpindah melihat progres masing-masing anak secara terpisah.
 * **FR-05.04 (Komponen Dasbor Progres Orang Tua)**:
   * **Kartu Identitas Akademik**: Foto/avatar, nama anak, NIS, tingkat Sakamoto, cabang center, nama guru pembimbing aktif, dan sisa sesi bulan ini.
-  * **Kartu Rapor Terkini**: Ringkasan capaian bulan terakhir, visualisasi grafik 4 aspek karakter, dan tombol satu-klik **"📄 Unduh Rapor Resmi (PDF)"**.
+  * **Kartu Rapor Terkini**: Ringkasan capaian bulan terakhir, visualisasi grafik 5 aspek belajar taksonomi, dan tombol satu-klik **"📄 Unduh Rapor Resmi (PDF)"**.
   * **Peta Linimasa Modul (*Book Roadmap Timeline*)**: Linimasa visual riwayat buku yang telah diselesaikan anak lengkap dengan skor EHB dan tanggal lulus, serta penunjuk buku yang sedang aktif dipelajari saat ini.
   * **Radar / Trend Perkembangan Karakter**: Grafik tren kemandirian dan ketelitian anak dari bulan ke bulan.
   * **Indikator Kuota Sesi & Presensi**: Informasi sisa kuota sesi pertemuan paket kursus aktif.
@@ -535,7 +580,7 @@ sequenceDiagram
     rect rgb(255, 245, 255)
     Note over Guru,Ortu: FASE 4: Penyusunan Rapor Bulanan & AI Co-Pilot (JALUR 2)
     Guru->>Guru: Cut-off Akhir Bulan: Sistem otomatis tarik daftar buku selesai
-    Guru->>Guru: Input Rating 4 Aspek Soft Skills (Skala Bintang 1-5) [MOD-03B]
+    Guru->>Guru: Input Predikat 5 Aspek Belajar (Skala Predikat Baku) [MOD-03B]
     opt Menggunakan AI Co-Pilot
         Guru->>Guru: Klik "✨ Buat Draf Narasi dengan AI" [MOD-04]
         Guru->>Guru: Review & Personalisasi Hasil Draf Narasi Guru
@@ -599,7 +644,7 @@ gantt
     Perancangan Skema DB & Isolasi Data     :active, 2026-11-01, 5d
     Master Modul Kurikulum & Siswa (MOD-01,02) :2026-11-06, 6d
     Modul Input Skor EHB Per-Buku (MOD-03A)  :2026-11-12, 5d
-    Modul Rapor Bulanan & 4 Aspek (MOD-03B)  :2026-11-17, 7d
+    Modul Rapor Bulanan & 5 Aspek (MOD-03B)  :2026-11-17, 7d
     Mesin Render PDF Rapor A4 Resmi (MOD-03D):2026-11-24, 5d
     Portal Progres Orang Tua Mobile (MOD-05) :2026-11-29, 6d
     Uji Coba Lapangan & Rilis Pilot Fase 1   :2026-12-05, 5d
@@ -644,8 +689,8 @@ gantt
 | **Buku Bintang (*Star Book*)** | Modul pengayaan logika tingkat tinggi yang hanya diberikan kepada siswa SD yang telah menuntaskan minimal 10 buku reguler pada grade tersebut. |
 | **Buku Reguler** | Modul serial standar bertingkat dalam kurikulum Sakamoto (seperti WHN, SHP, MSR, GRPH, PER). |
 | **Fun Book & Serious Book** | Pembagian kategori kurikulum modul jenjang TK. 5 Fun Book diajarkan di 2,5 bulan awal untuk stimulasi motorik, diikuti 30 Serious Book untuk logika dasar. |
-| **Pelaporan Dua Jalur** | Strategi pelaporan Sakamoto: Jalur 1 adalah pembaruan cepat per-buku saat modul selesai, dan Jalur 2 adalah rapor komprehensif bulanan dengan evaluasi 4 aspek karakter. |
-| **4 Aspek Karakter Belajar** | Rubrik evaluasi soft skills baku Sakamoto: (1) Pemahaman Materi, (2) Kemandirian, (3) Fokus & Ketelitian, dan (4) Memahami Instruksi (dinilai dengan rating skala 1–5 bintang). |
+| **Pelaporan Dua Jalur** | Strategi pelaporan Sakamoto: Jalur 1 adalah pembaruan cepat per-buku saat modul selesai, dan Jalur 2 adalah rapor komprehensif bulanan dengan evaluasi 5 aspek belajar. |
+| **5 Aspek Belajar Taksonomi** | Rubrik evaluasi belajar baku Sakamoto: (1) Pengetahuan, (2) Pemahaman, (3) Penerapan, (4) Analisis, dan (5) Ketelitian (dinilai dengan skala 5 predikat baku: `EXCELLENT`, `VERY GOOD`, `GOOD`, `FAIR`, `NEED IMPROVEMENT`). |
 | **Secure Magic Link** | Tautan unik berenkripsi yang dikirimkan via WhatsApp/Email ke orang tua sehingga orang tua dapat membuka portal progres anak di peramban seluler tanpa perlu mengetik kata sandi. |
 | **Read Receipt Rapor** | Stempel waktu digital yang mencatat kapan orang tua pertama kali membuka dan melihat berkas rapor bulanan anak di web. |
 | **Cuti Siswa (*Leave of Absence*)** | Kondisi siswa berhalangan hadir 1 bulan penuh dengan membayar biaya administrasi Rp100.000/bulan untuk memelihara nomor anggota di pusat; bulan cuti menghasilkan 0 kupon dan rapor ditiadakan. |
