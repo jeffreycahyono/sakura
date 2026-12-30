@@ -7,7 +7,9 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro check"
+    "check": "astro check",
+    "deploy:prod": "pnpm build && wrangler pages deploy dist --project-name=sakura-docs --branch=main",
+    "deploy:preview": "pnpm build && wrangler pages deploy dist --project-name=sakura-docs"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.2",
@@ -17,6 +19,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "wrangler": "^4.14.0"
   }
 }

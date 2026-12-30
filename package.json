@@ -31,7 +31,9 @@
     "landing:deploy:preview": "pnpm --filter @sakura/landing run deploy:preview",
     "docs:dev": "pnpm --filter @sakura/docs dev",
     "docs:build": "pnpm --filter @sakura/docs build",
-    "docs:preview": "pnpm --filter @sakura/docs preview"
+    "docs:preview": "pnpm --filter @sakura/docs preview",
+    "docs:deploy": "pnpm --filter @sakura/docs run deploy:prod",
+    "docs:deploy:preview": "pnpm --filter @sakura/docs run deploy:preview"
   },
   "devDependencies": {
     "@semantic-release/commit-analyzer": "^13.0.1",
