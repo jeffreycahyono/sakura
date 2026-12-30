@@ -3,33 +3,43 @@ import {
   authAccounts,
   authSessions,
   authVerifications,
-  createDbClient,
   users,
-  type DbClient,
 } from '@sakura/db';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { Pool } from 'pg';
 import { AUDIT_LOGGER, type SecurityAuditLogger } from '../../../common/auth/audit-logger.token';
 
 const DEFAULT_AUTH_DB_URL =
   'postgresql://sakura_app:sakura_app_password@localhost:5432/sakura_dev';
 
+const authSchema = {
+  users,
+  authSessions,
+  authAccounts,
+  authVerifications,
+};
+
 /**
  * Wraps Better Auth with a dedicated private PostgreSQL pool initialized with
- * `app.current_user_role = 'SYSTEM_AUTH'` so Better Auth's Drizzle adapter can
- * resolve users and OAuth callbacks while RLS stays enforced on the business pool.
+ * `app.current_user_role = 'SYSTEM_AUTH'` via PostgreSQL startup options so Better Auth's
+ * Drizzle adapter can resolve users and OAuth callbacks while RLS stays enforced on the
+ * business pool, with zero extra `SET` roundtrips or race conditions.
  */
 @Injectable()
 export class BetterAuthService implements OnModuleDestroy {
-  private readonly authDbClient: DbClient;
+  private readonly authPool: Pool;
+  private readonly authDb: NodePgDatabase<typeof authSchema>;
   public readonly auth: ReturnType<typeof this.buildAuth>;
 
   constructor(@Inject(AUDIT_LOGGER) private readonly auditLogger: SecurityAuditLogger) {
     const connectionString = process.env.DATABASE_URL ?? DEFAULT_AUTH_DB_URL;
-    this.authDbClient = createDbClient(connectionString);
-    this.authDbClient.pool.on('connect', (client) => {
-      void client.query("SET app.current_user_role = 'SYSTEM_AUTH'");
+    this.authPool = new Pool({
+      connectionString,
+      options: '-c app.current_user_role=SYSTEM_AUTH',
     });
+    this.authDb = drizzle(this.authPool, { schema: authSchema });
     this.auth = this.buildAuth();
   }
 
@@ -51,7 +61,7 @@ export class BetterAuthService implements OnModuleDestroy {
       basePath: '/api/auth',
       secret,
       trustedOrigins,
-      database: drizzleAdapter(this.authDbClient.db, {
+      database: drizzleAdapter(this.authDb, {
         provider: 'pg',
         schema: {
           user: users,
@@ -126,7 +136,7 @@ export class BetterAuthService implements OnModuleDestroy {
         session: {
           create: {
             before: async (session) => {
-              const userRows = await this.authDbClient.db.query.users.findFirst({
+              const userRows = await this.authDb.query.users.findFirst({
                 where: (u, { eq }) => eq(u.id, session.userId),
               });
               if (!userRows || !userRows.isActive) {
@@ -152,6 +162,6 @@ export class BetterAuthService implements OnModuleDestroy {
   }
 
   async onModuleDestroy(): Promise<void> {
-    await this.authDbClient.pool.end();
+    await this.authPool.end();
   }
 }

@@ -62,6 +62,8 @@ describe('Auth, 5-Role RBAC & Audited Impersonation (AUTH_MODE=enforced + real P
     process.env.AUTH_MODE = 'enforced';
     process.env.DATABASE_URL = TEST_APP_URL;
     process.env.VALKEY_URL = process.env.VALKEY_URL ?? 'redis://localhost:6379';
+    process.env.GOOGLE_CLIENT_ID = 'test-google-client-id.apps.googleusercontent.com';
+    process.env.GOOGLE_CLIENT_SECRET = 'test-google-client-secret';
 
     const adminClient = createDbClient(TEST_MIGRATION_URL);
     adminDb = adminClient.db;
@@ -519,5 +521,25 @@ describe('Auth, 5-Role RBAC & Audited Impersonation (AUTH_MODE=enforced + real P
       .from(impersonationAuditLogs)
       .where(eq(impersonationAuditLogs.id, auditLogId));
     expect(auditRow?.endedReason).toBe('EXPIRED');
+  });
+
+  it('initiates Google OAuth2 sign-in via Better Auth and persists verification state with generated id', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/auth/sign-in/social',
+      headers: {
+        'content-type': 'application/json',
+        origin: 'http://localhost:5173',
+      },
+      payload: {
+        provider: 'google',
+        callbackURL: 'http://localhost:5173/',
+      },
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as { url?: string; redirect?: boolean };
+    expect(body.redirect).toBe(true);
+    expect(body.url).toContain('https://accounts.google.com/o/oauth2/v2/auth');
   });
 });

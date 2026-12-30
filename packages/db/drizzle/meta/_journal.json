@@ -26,8 +26,8 @@
     {
       "idx": 3,
       "version": "7",
-      "when": 1766900000000,
-      "tag": "0003_storage_objects",
+      "when": 1767090000000,
+      "tag": "0003_better_auth_id_defaults",
       "breakpoints": false
     }
   ]

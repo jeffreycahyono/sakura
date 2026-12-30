@@ -1,4 +1,4 @@
-import { relations } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 import {
   index,
   jsonb,
@@ -15,7 +15,7 @@ import { branches, users } from './organization.js';
 export const authSessions = pgTable(
   'auth_sessions',
   {
-    id: text('id').primaryKey(),
+    id: text('id').default(sql`gen_random_uuid()::text`).primaryKey(),
     token: text('token').notNull().unique(),
     userId: uuid('user_id')
       .notNull()
@@ -40,7 +40,7 @@ export const authSessions = pgTable(
 export const authAccounts = pgTable(
   'auth_accounts',
   {
-    id: text('id').primaryKey(),
+    id: text('id').default(sql`gen_random_uuid()::text`).primaryKey(),
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
@@ -65,7 +65,7 @@ export const authAccounts = pgTable(
 export const authVerifications = pgTable(
   'auth_verifications',
   {
-    id: text('id').primaryKey(),
+    id: text('id').default(sql`gen_random_uuid()::text`).primaryKey(),
     identifier: text('identifier').notNull(),
     value: text('value').notNull(),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
