@@ -221,6 +221,15 @@ describe('Organization API & PostgreSQL RLS Integration', () => {
     const owner = userSchema.parse(ownerRaw);
     expect(owner.email).toBe('vanny@sakamoto-center.id');
 
+    // Regression test: admin-provisioned staff emails must be marked email_verified=true
+    // so Better Auth Google OAuth2 auto-links on first sign-in without account_not_linked.
+    const verifyRowRes = await adminDb.execute(
+      sql`SELECT email_verified FROM users WHERE id = ${owner.id}::uuid`,
+    );
+    expect((verifyRowRes.rows[0] as { email_verified: boolean } | undefined)?.email_verified).toBe(
+      true,
+    );
+
     // Last active OWNER cannot be deactivated
     const deactivateOwner = await app.inject({
       method: 'PATCH',
