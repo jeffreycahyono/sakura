@@ -1,0 +1,107 @@
+---
+import SakuraLogo from './SakuraLogo.astro';
+import { getRoutePath, type PageKey } from '../lib/i18n';
+import { SITE_CONFIG, type Locale } from '../lib/site-config';
+
+interface Props {
+  locale: Locale;
+  pageKey: PageKey;
+}
+
+const { locale, pageKey } = Astro.props;
+const homeHref = getRoutePath('home', locale);
+const privacyHref = getRoutePath('privacy', locale);
+const otherLocale: Locale = locale === 'id' ? 'en' : 'id';
+const switchHref = getRoutePath(pageKey, otherLocale);
+
+const navLabels =
+  locale === 'id'
+    ? {
+        method: 'Metode',
+        portals: 'Portal',
+        branches: 'Cabang',
+        vision: 'Visi & Misi',
+        privacy: 'Privasi',
+        trialCta: 'Daftar Coba Gratis',
+        trialShort: 'Coba Gratis',
+      }
+    : {
+        method: 'Method',
+        portals: 'Portals',
+        branches: 'Branches',
+        vision: 'Vision & Mission',
+        privacy: 'Privacy',
+        trialCta: 'Free Trial',
+        trialShort: 'Free Trial',
+      };
+---
+
+<header class="sakura-nav-glass sticky top-0 z-40 border-b border-[var(--border)]">
+  <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+    <a
+      href={homeHref}
+      class="flex min-h-[44px] items-center gap-2.5 rounded-[var(--radius-sm)] text-[var(--sakura-ink)] no-underline"
+    >
+      <SakuraLogo size={36} variant="tile" />
+      <div class="flex flex-col leading-tight">
+        <span class="text-base font-extrabold tracking-tight text-[var(--sakura-navy)] dark:text-[#65a9f0]">
+          {SITE_CONFIG.appShortName}
+        </span>
+        <span class="text-[11px] font-semibold text-[var(--muted-foreground)]">
+          {SITE_CONFIG.organization}
+        </span>
+      </div>
+    </a>
+
+    <nav aria-label="Main navigation" class="hidden items-center gap-1 lg:flex">
+      <a
+        href={`${homeHref}#metode`}
+        class="rounded-[var(--radius-sm)] px-3 py-2 text-sm font-bold text-[var(--sakura-ink)] transition-colors hover:bg-[var(--surface-muted)]"
+      >
+        {navLabels.method}
+      </a>
+      <a
+        href={`${homeHref}#portals`}
+        class="rounded-[var(--radius-sm)] px-3 py-2 text-sm font-bold text-[var(--sakura-ink)] transition-colors hover:bg-[var(--surface-muted)]"
+      >
+        {navLabels.portals}
+      </a>
+      <a
+        href={`${homeHref}#branches`}
+        class="rounded-[var(--radius-sm)] px-3 py-2 text-sm font-bold text-[var(--sakura-ink)] transition-colors hover:bg-[var(--surface-muted)]"
+      >
+        {navLabels.branches}
+      </a>
+      <a
+        href={`${homeHref}#visi-misi`}
+        class="rounded-[var(--radius-sm)] px-3 py-2 text-sm font-bold text-[var(--sakura-ink)] transition-colors hover:bg-[var(--surface-muted)]"
+      >
+        {navLabels.vision}
+      </a>
+      <a
+        href={privacyHref}
+        class="rounded-[var(--radius-sm)] px-3 py-2 text-sm font-bold text-[var(--sakura-ink)] transition-colors hover:bg-[var(--surface-muted)]"
+      >
+        {navLabels.privacy}
+      </a>
+    </nav>
+
+    <div class="flex items-center gap-2">
+      <a
+        href={switchHref}
+        aria-label={otherLocale === 'en' ? 'Switch to English' : 'Ganti ke Bahasa Indonesia'}
+        class="inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)]/85 px-2.5 text-xs font-bold uppercase tracking-wide text-[var(--sakura-ink)] transition-colors hover:bg-[var(--surface-muted)]"
+      >
+        {otherLocale.toUpperCase()}
+      </a>
+      <button
+        type="button"
+        data-open-trial
+        class="inline-flex min-h-[42px] cursor-pointer items-center justify-center rounded-[var(--radius-sm)] bg-[var(--sakura-link-blue)] px-4 text-sm font-bold text-[#f5f6ff] shadow-[var(--shadow-xs)] transition-colors hover:bg-[var(--sakura-link-blue-hover)]"
+      >
+        <span class="hidden sm:inline">{navLabels.trialCta}</span>
+        <span class="sm:hidden">{navLabels.trialShort}</span>
+      </button>
+    </div>
+  </div>
+</header>

@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import LandingContent from '../../components/LandingContent.astro';
+import { SITE_CONFIG } from '../../lib/site-config';
+---
+
+<BaseLayout
+  title={`${SITE_CONFIG.appName} — ${SITE_CONFIG.fullNameEn}`}
+  description="Official SAKURA — Sakamoto Center landing page (sakuracenter.id). Access the Parent Portal (parent.sakuracenter.id), Admin & Teacher Portal (admin.sakuracenter.id), Privacy Policy, and Terms of Service."
+  locale="en"
+  pageKey="home"
+  path="/en"
+>
+  <LandingContent locale="en" />
+</BaseLayout>

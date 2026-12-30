@@ -1,0 +1,170 @@
+@import "tailwindcss";
+@import "@sakura/ui/tokens.css";
+
+:root {
+  /* Sakamoto.id aligned surface & accent tokens (Light) */
+  --sakura-page-bg: #ffffff;
+  --sakura-section-alt: #f9fafb;
+  --sakura-ink: #2e333d;
+  --sakura-body: #404654;
+  --sakura-nav-bg: rgba(255, 255, 255, 0.72);
+  --sakura-glass-bg: rgba(255, 255, 255, 0.62);
+  --sakura-glass-border: rgba(255, 255, 255, 0.85);
+  --sakura-navy: #0b62b8;
+  --sakura-link-blue: #4258ff;
+  --sakura-link-blue-hover: #3246db;
+  --sakura-cyan: #66d1ff;
+  --sakura-cyan-ink: #002433;
+  --sakura-wa: #48c78e;
+  --sakura-wa-hover: #3ab67e;
+  --sakura-wa-ink: #0a1f15;
+
+  /* Center card lavender tint from sakamoto.id */
+  --sakura-center-bg: #f1edf7;
+  --sakura-center-border: #ddd4eb;
+
+  /* Visi / Misi / Filosofi accents from sakamoto.id */
+  --sakura-visi-bg: #eaf3ff;
+  --sakura-visi-border: #d2e4fa;
+  --sakura-visi-accent: #4a90d9;
+  --sakura-visi-title: #2866a3;
+
+  --sakura-misi-bg: #eaf7ef;
+  --sakura-misi-border: #d1eadb;
+  --sakura-misi-accent: #48a878;
+  --sakura-misi-title: #1e6b43;
+  --sakura-link-rose: #be3b57;
+
+  --sakura-filosofi-bg: #fff7e6;
+  --sakura-filosofi-border: #f5e5be;
+  --sakura-filosofi-accent: #e5ad3d;
+  --sakura-filosofi-title: #8c6212;
+
+  /* Footer sky blue aligned with sakamoto.id (.footer-big) */
+  --sakura-footer-bg: #b8e3fe;
+  --sakura-footer-ink: #102a43;
+  --sakura-footer-muted: #244868;
+  --sakura-footer-border: rgba(16, 42, 67, 0.14);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #14161a;
+    --foreground: #ebecf0;
+    --surface: #1e2229;
+    --surface-muted: #262b34;
+    --muted: #262b34;
+    --muted-foreground: #abb1bf;
+    --border: #313744;
+    --border-strong: #434b5c;
+
+    --primary-soft: rgba(190, 59, 87, 0.22);
+    --success-soft: rgba(21, 115, 71, 0.26);
+    --success-foreground: #8ce0b3;
+
+    --sakura-page-bg: #14161a;
+    --sakura-section-alt: #181b20;
+    --sakura-ink: #ebecf0;
+    --sakura-body: #abb1bf;
+    --sakura-nav-bg: rgba(20, 22, 26, 0.72);
+    --sakura-glass-bg: rgba(30, 34, 41, 0.72);
+    --sakura-glass-border: rgba(255, 255, 255, 0.14);
+
+    --sakura-center-bg: #292333;
+    --sakura-center-border: #3d334d;
+
+    --sakura-visi-bg: #1b2b40;
+    --sakura-visi-border: #294665;
+    --sakura-visi-accent: #65a9f0;
+    --sakura-visi-title: #8dc5ff;
+
+    --sakura-misi-bg: #1c342b;
+    --sakura-misi-border: #2c5541;
+    --sakura-misi-accent: #62c995;
+    --sakura-misi-title: #83ddb0;
+    --sakura-link-rose: #f2748f;
+
+    --sakura-filosofi-bg: #393020;
+    --sakura-filosofi-border: #66502b;
+    --sakura-filosofi-accent: #f0c467;
+    --sakura-filosofi-title: #ffd780;
+
+    --sakura-footer-bg: #1e293b;
+    --sakura-footer-ink: #f1f5f9;
+    --sakura-footer-muted: #cbd5e1;
+    --sakura-footer-border: rgba(241, 245, 249, 0.14);
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--sakura-page-bg);
+    color: var(--sakura-body);
+  }
+
+  body {
+    background-color: var(--sakura-page-bg);
+    color: var(--sakura-body);
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--sakura-link-blue);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .sakura-nav-glass {
+    background-color: var(--sakura-nav-bg);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+
+  .sakura-glass {
+    background-color: var(--sakura-glass-bg);
+    border: 1px solid var(--sakura-glass-border);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.1);
+  }
+
+  .sakura-hero-bg {
+    background-color: var(--sakura-page-bg);
+    background-image:
+      radial-gradient(620px circle at 10% 15%, rgba(190, 59, 87, 0.14), transparent 62%),
+      radial-gradient(640px circle at 88% 20%, rgba(11, 98, 184, 0.14), transparent 60%),
+      radial-gradient(500px circle at 50% 95%, rgba(102, 209, 255, 0.18), transparent 64%);
+  }
+
+  .sakura-vm-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .sakura-vm-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+  }
+
+  .sakura-h-scroll {
+    display: flex;
+    gap: 1.25rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding-bottom: 0.5rem;
+  }
+
+  .sakura-h-scroll::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+dialog::backdrop {
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(4px);
+}

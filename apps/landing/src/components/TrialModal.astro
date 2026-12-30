@@ -1,0 +1,241 @@
+---
+import { SITE_CONFIG, type Locale } from '../lib/site-config';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const isId = locale === 'id';
+
+const copy = isId
+  ? {
+      title: 'Daftar Coba Gratis',
+      subtitle: 'Pilih cabang dan isi data singkat untuk langsung terhubung ke admin cabang via WhatsApp.',
+      branchLabel: 'Cabang Center',
+      parentLabel: 'Nama Orangtua / Wali',
+      parentPlaceholder: 'Contoh: Ibu Sari',
+      studentLabel: 'Nama Anak',
+      studentPlaceholder: 'Contoh: Budi',
+      levelLabel: 'Tingkat / Kelas',
+      phoneLabel: 'No. HP / WhatsApp',
+      phonePlaceholder: 'Contoh: 081234567890',
+      cancelBtn: 'Batal',
+      submitBtn: 'Kirim via WhatsApp',
+      errorMsg: 'Mohon lengkapi semua kolom sebelum mengirim.',
+    }
+  : {
+      title: 'Register for Free Trial',
+      subtitle: 'Choose a branch and share a few details to connect directly with our branch admin via WhatsApp.',
+      branchLabel: 'Branch Center',
+      parentLabel: 'Parent / Guardian Name',
+      parentPlaceholder: 'e.g. Mrs. Sari',
+      studentLabel: 'Student Name',
+      studentPlaceholder: 'e.g. Budi',
+      levelLabel: 'Level / Grade',
+      phoneLabel: 'Phone / WhatsApp Number',
+      phonePlaceholder: 'e.g. +6281234567890',
+      cancelBtn: 'Cancel',
+      submitBtn: 'Send via WhatsApp',
+      errorMsg: 'Please fill in all fields before sending.',
+    };
+---
+
+<dialog
+  id="trial-modal"
+  aria-labelledby="trial-modal-title"
+  data-locale={locale}
+  class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-0 text-[var(--sakura-ink)] shadow-[var(--shadow-md)]"
+>
+  <form id="trial-form" class="flex flex-col">
+    <div class="flex items-start justify-between gap-4 border-b border-[var(--border)] px-6 py-4">
+      <div>
+        <h2 id="trial-modal-title" class="text-lg font-extrabold text-[var(--sakura-ink)]">
+          {copy.title}
+        </h2>
+        <p class="mt-1 text-xs leading-relaxed text-[var(--muted-foreground)]">{copy.subtitle}</p>
+      </div>
+      <button
+        type="button"
+        data-close-trial
+        aria-label={copy.cancelBtn}
+        class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[var(--muted-foreground)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--sakura-ink)]"
+      >
+        <span aria-hidden="true" class="text-xl leading-none">×</span>
+      </button>
+    </div>
+
+    <div class="space-y-4 px-6 py-5">
+      <div>
+        <label for="trial-branch" class="mb-1.5 block text-xs font-semibold text-[var(--sakura-ink)]">
+          {copy.branchLabel}
+        </label>
+        <select
+          id="trial-branch"
+          name="branch"
+          required
+          class="min-h-[44px] w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--background)] px-3 text-sm text-[var(--sakura-ink)]"
+        >
+          {SITE_CONFIG.branches.map((branch) => (
+            <option
+              value={branch.code}
+              data-name={branch.name}
+              data-wa={branch.whatsappNumber}
+            >
+              {branch.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label for="trial-parent-name" class="mb-1.5 block text-xs font-semibold text-[var(--sakura-ink)]">
+          {copy.parentLabel}
+        </label>
+        <input
+          id="trial-parent-name"
+          name="parentName"
+          type="text"
+          required
+          placeholder={copy.parentPlaceholder}
+          class="min-h-[44px] w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--background)] px-3 text-sm text-[var(--sakura-ink)]"
+        />
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="trial-student-name" class="mb-1.5 block text-xs font-semibold text-[var(--sakura-ink)]">
+            {copy.studentLabel}
+          </label>
+          <input
+            id="trial-student-name"
+            name="studentName"
+            type="text"
+            required
+            placeholder={copy.studentPlaceholder}
+            class="min-h-[44px] w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--background)] px-3 text-sm text-[var(--sakura-ink)]"
+          />
+        </div>
+        <div>
+          <label for="trial-level" class="mb-1.5 block text-xs font-semibold text-[var(--sakura-ink)]">
+            {copy.levelLabel}
+          </label>
+          <select
+            id="trial-level"
+            name="level"
+            required
+            class="min-h-[44px] w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--background)] px-3 text-sm text-[var(--sakura-ink)]"
+          >
+            <option value="TK">TK</option>
+            <option value="SD" selected>SD</option>
+            <option value="SMP">SMP</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label for="trial-phone" class="mb-1.5 block text-xs font-semibold text-[var(--sakura-ink)]">
+          {copy.phoneLabel}
+        </label>
+        <input
+          id="trial-phone"
+          name="parentPhone"
+          type="tel"
+          required
+          placeholder={copy.phonePlaceholder}
+          class="min-h-[44px] w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--background)] px-3 text-sm text-[var(--sakura-ink)]"
+        />
+      </div>
+
+      <p id="trial-error" role="alert" class="hidden text-xs font-medium text-[var(--destructive)]">
+        {copy.errorMsg}
+      </p>
+    </div>
+
+    <div class="flex flex-col-reverse gap-2 border-t border-[var(--border)] bg-[var(--sakura-section-alt)] px-6 py-4 sm:flex-row sm:justify-between">
+      <button
+        type="button"
+        data-close-trial
+        class="inline-flex min-h-[44px] items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--surface)] px-5 text-sm font-semibold text-[var(--sakura-ink)] transition-colors hover:bg-[var(--surface-muted)]"
+      >
+        {copy.cancelBtn}
+      </button>
+      <button
+        type="submit"
+        class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-[var(--sakura-wa)] px-5 text-sm font-bold text-[var(--sakura-wa-ink)] transition-colors hover:bg-[var(--sakura-wa-hover)]"
+      >
+        <svg viewBox="0 0 24 24" class="h-4 w-4 fill-current" aria-hidden="true">
+          <path d="M12.04 2a9.9 9.9 0 0 0-8.46 15.05L2 22l5.1-1.5A9.9 9.9 0 1 0 12.04 2Zm5.8 14.02c-.24.67-1.4 1.28-1.94 1.36-.5.07-1.13.1-1.82-.12-.42-.14-.96-.31-1.65-.61-2.9-1.25-4.78-4.18-4.93-4.38-.14-.2-1.18-1.57-1.18-3s.75-2.12 1.02-2.42c.27-.29.58-.36.77-.36h.56c.18 0 .42-.07.66.5.24.58.82 2 .9 2.15.07.14.12.31.02.5-.1.2-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.12.58.17.29.75 1.24 1.6 2 1.1.98 2.02 1.28 2.31 1.42.29.15.46.12.63-.07.17-.2.72-.84.91-1.13.2-.29.39-.24.65-.14.27.1 1.7.8 1.99.95.29.14.48.22.55.34.07.12.07.69-.17 1.36Z" />
+        </svg>
+        {copy.submitBtn}
+      </button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  import { buildTrialWhatsAppUrl, type StudentLevel } from '../lib/trial-whatsapp';
+
+  const dialog = document.getElementById('trial-modal') as HTMLDialogElement | null;
+  const form = document.getElementById('trial-form') as HTMLFormElement | null;
+  const branchSelect = document.getElementById('trial-branch') as HTMLSelectElement | null;
+  const errorEl = document.getElementById('trial-error');
+
+  function openTrialModal(branchCode?: string) {
+    if (!dialog) return;
+    if (branchSelect && branchCode) {
+      branchSelect.value = branchCode;
+    }
+    errorEl?.classList.add('hidden');
+    dialog.showModal();
+  }
+
+  document.querySelectorAll('[data-open-trial]').forEach((el) => {
+    el.addEventListener('click', (event) => {
+      event.preventDefault();
+      const branchCode = el.getAttribute('data-branch') ?? undefined;
+      openTrialModal(branchCode);
+    });
+  });
+
+  document.querySelectorAll('[data-close-trial]').forEach((el) => {
+    el.addEventListener('click', () => {
+      dialog?.close();
+    });
+  });
+
+  dialog?.addEventListener('click', (event) => {
+    if (event.target === dialog) {
+      dialog.close();
+    }
+  });
+
+  form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!dialog || !branchSelect) return;
+
+    const selected = branchSelect.selectedOptions[0];
+    const branchName = selected?.getAttribute('data-name') ?? '';
+    const whatsappNumber = selected?.getAttribute('data-wa') ?? '';
+    const locale = dialog.getAttribute('data-locale') === 'en' ? 'en' : 'id';
+
+    const data = new FormData(form);
+    const parentName = String(data.get('parentName') ?? '');
+    const studentName = String(data.get('studentName') ?? '');
+    const level = (String(data.get('level') ?? 'SD') as StudentLevel);
+    const parentPhone = String(data.get('parentPhone') ?? '');
+
+    try {
+      const waUrl = buildTrialWhatsAppUrl(
+        { name: branchName, whatsappNumber },
+        { parentName, studentName, level, parentPhone },
+        locale,
+      );
+      errorEl?.classList.add('hidden');
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+      dialog.close();
+    } catch {
+      errorEl?.classList.remove('hidden');
+    }
+  });
+</script>

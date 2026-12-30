@@ -1,0 +1,33 @@
+{
+  "name": "@sakura/landing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --port 4322",
+    "build": "astro build",
+    "preview": "astro preview --port 4322",
+    "check": "astro check && tsc --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run",
+    "deploy:prod": "pnpm build && wrangler pages deploy dist --project-name=sakura-landing --branch=main",
+    "deploy:preview": "pnpm build && wrangler pages deploy dist --project-name=sakura-landing",
+    "release": "node scripts/release.mjs",
+    "release:patch": "node scripts/release.mjs patch",
+    "release:minor": "node scripts/release.mjs minor",
+    "release:major": "node scripts/release.mjs major"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.0",
+    "@sakura/ui": "workspace:*",
+    "astro": "^7.4.14"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@tailwindcss/vite": "^4.1.10",
+    "tailwindcss": "^4.1.10",
+    "typescript": "^6.0.3",
+    "vitest": "^3.2.4",
+    "wrangler": "^4.14.0"
+  }
+}

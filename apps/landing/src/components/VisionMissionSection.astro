@@ -1,0 +1,128 @@
+---
+import type { Locale } from '../lib/site-config';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const isId = locale === 'id';
+
+const copy = isId
+  ? {
+      heading: 'Visi, Misi & Filosofi',
+      subtitle: 'Komitmen Sakamoto Center dalam membimbing proses berpikir setiap anak secara konsisten dan penuh empati.',
+      visi: {
+        title: 'Visi',
+        text: 'Menciptakan generasi Indonesia yang cerdas, percaya diri, dan mampu berpikir logis melalui pendidikan matematika berkualitas; menjadi mitra tepercaya bagi orang tua.',
+      },
+      misi: {
+        title: 'Misi',
+        bullets: [
+          'Memberikan pengalaman belajar matematika terbaik sesuai tingkat dan ritme tiap anak.',
+          'Membiasakan pola pikir logis, runtut, dan sistematis sejak dini.',
+          'Menumbuhkan rasa percaya diri dalam menghadapi tantangan soal.',
+          'Memberikan kontribusi positif bagi kualitas pendidikan Indonesia.',
+        ],
+      },
+      filosofi: {
+        title: 'Filosofi',
+        text: 'Pendidikan bukan sekadar mendapatkan jawaban yang benar, melainkan bagaimana anak belajar berpikir, memahami konsep, dan menemukan solusinya sendiri.',
+      },
+    }
+  : {
+      heading: 'Vision, Mission & Philosophy',
+      subtitle: "Sakamoto Center's commitment to guiding every child's thinking process with consistency and empathy.",
+      visi: {
+        title: 'Vision',
+        text: 'To nurture an intelligent, confident, and logically thinking Indonesian generation through quality mathematics education and to be a trusted partner for parents.',
+      },
+      misi: {
+        title: 'Mission',
+        bullets: [
+          'Deliver the best mathematics learning experience tailored to each child’s level and pace.',
+          'Build logical, structured, and systematic thinking habits from an early age.',
+          'Grow self-confidence when approaching challenging problems.',
+          'Contribute positively to the quality of education in Indonesia.',
+        ],
+      },
+      filosofi: {
+        title: 'Philosophy',
+        text: 'Education is not merely getting the right answer—it is about how children learn to think, understand concepts, and discover solutions independently.',
+      },
+    };
+---
+
+<section id="visi-misi" class="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-16">
+  <div class="max-w-2xl space-y-2">
+    <h2 class="text-2xl font-extrabold tracking-tight text-[var(--sakura-ink)] sm:text-3xl">
+      {copy.heading}
+    </h2>
+    <p class="text-sm leading-relaxed text-[var(--sakura-body)] sm:text-base">
+      {copy.subtitle}
+    </p>
+  </div>
+
+  <div class="mt-8 grid gap-6 md:grid-cols-3">
+    <!-- Visi (Blue) -->
+    <article
+      class="sakura-vm-card rounded-[var(--radius-md)] border border-[var(--sakura-visi-border)] border-t-4 bg-[var(--sakura-visi-bg)] p-6"
+      style="border-top-color: var(--sakura-visi-accent);"
+    >
+      <div class="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-sm)] bg-white/70 text-[var(--sakura-visi-accent)] shadow-xs dark:bg-black/20">
+        <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7Z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+      </div>
+      <h3 class="mt-4 text-2xl font-extrabold tracking-tight text-[var(--sakura-visi-title)]">
+        {copy.visi.title}
+      </h3>
+      <p class="mt-3 text-sm leading-relaxed text-[var(--sakura-body)]">{copy.visi.text}</p>
+    </article>
+
+    <!-- Misi (Green) -->
+    <article
+      class="sakura-vm-card rounded-[var(--radius-md)] border border-[var(--sakura-misi-border)] border-t-4 bg-[var(--sakura-misi-bg)] p-6"
+      style="border-top-color: var(--sakura-misi-accent);"
+    >
+      <div class="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-sm)] bg-white/70 text-[var(--sakura-misi-accent)] shadow-xs dark:bg-black/20">
+        <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4" />
+        </svg>
+      </div>
+      <h3 class="mt-4 text-2xl font-extrabold tracking-tight text-[var(--sakura-misi-title)]">
+        {copy.misi.title}
+      </h3>
+      <ul class="mt-3 space-y-2 text-sm leading-relaxed text-[var(--sakura-body)]">
+        {copy.misi.bullets.map((bullet) => (
+          <li class="flex items-start gap-2">
+            <span
+              class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full"
+              style="background-color: var(--sakura-misi-accent);"
+              aria-hidden="true"
+            ></span>
+            <span>{bullet}</span>
+          </li>
+        ))}
+      </ul>
+    </article>
+
+    <!-- Filosofi (Gold) -->
+    <article
+      class="sakura-vm-card rounded-[var(--radius-md)] border border-[var(--sakura-filosofi-border)] border-t-4 bg-[var(--sakura-filosofi-bg)] p-6"
+      style="border-top-color: var(--sakura-filosofi-accent);"
+    >
+      <div class="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-sm)] bg-white/70 text-[var(--sakura-filosofi-accent)] shadow-xs dark:bg-black/20">
+        <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3a6 6 0 0 0-3.5 10.87c.5.36.5 1.13.5 1.63h6c0-.5 0-1.27.5-1.63A6 6 0 0 0 12 3ZM9 18h6M10 21h4" />
+        </svg>
+      </div>
+      <h3 class="mt-4 text-2xl font-extrabold tracking-tight text-[var(--sakura-filosofi-title)]">
+        {copy.filosofi.title}
+      </h3>
+      <p class="mt-3 text-sm leading-relaxed text-[var(--sakura-body)]">{copy.filosofi.text}</p>
+    </article>
+  </div>
+</section>

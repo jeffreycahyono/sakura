@@ -1,0 +1,512 @@
+/* Sakamoto-inspired Royal Blue theme accents */
+:root {
+  --sl-color-accent-low: #dbeafe;
+  --sl-color-accent: #1d4ed8;
+  --sl-color-accent-high: #1e3a8a;
+}
+
+:root[data-theme='dark'] {
+  --sl-color-accent-low: #172554;
+  --sl-color-accent: #3b82f6;
+  --sl-color-accent-high: #bfdbfe;
+}
+
+/* Responsive content width: comfortable on normal screens, spacious on wide/ultrawide monitors */
+@media (min-width: 72rem) {
+  :root {
+    --sl-content-width: 58rem;
+  }
+
+  /* Hide empty right sidebar on non-ERD pages since TOC lives in left sidebar */
+  body:not(.has-erd-inspector) .right-sidebar-container {
+    display: none;
+  }
+
+  body:not(.has-erd-inspector) .main-pane {
+    width: 100% !important;
+    --sl-content-margin-inline: auto;
+  }
+
+  /* Dedicated wider right sidebar on ERD page for compact table inspector */
+  body.has-erd-inspector .right-sidebar-container {
+    width: 24rem;
+    flex-shrink: 0;
+  }
+
+  body.has-erd-inspector .right-sidebar {
+    width: 24rem;
+  }
+
+  body.has-erd-inspector .right-sidebar-panel {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  body.has-erd-inspector .main-pane {
+    width: calc(100% - 24rem) !important;
+  }
+}
+
+@media (min-width: 90rem) {
+  :root {
+    --sl-content-width: 72rem;
+  }
+
+  body.has-erd-inspector .right-sidebar-container,
+  body.has-erd-inspector .right-sidebar {
+    width: 26rem;
+  }
+
+  body.has-erd-inspector .main-pane {
+    width: calc(100% - 26rem) !important;
+  }
+}
+
+@media (min-width: 110rem) {
+  :root {
+    --sl-content-width: 88rem;
+  }
+
+  body.has-erd-inspector .right-sidebar-container,
+  body.has-erd-inspector .right-sidebar {
+    width: 28rem;
+  }
+
+  body.has-erd-inspector .main-pane {
+    width: calc(100% - 28rem) !important;
+  }
+}
+
+/* Unified collapsible "Di halaman ini" TOC inside the active left-sidebar item */
+.sidebar-toc-details {
+  margin: 0.35rem 0 0.5rem 0.65rem;
+  padding-inline-start: 0.6rem;
+  border-inline-start: 1px solid var(--sl-color-gray-5);
+}
+
+.sidebar-toc-summary {
+  cursor: pointer;
+  font-size: var(--sl-text-xs);
+  font-weight: 600;
+  color: var(--sl-color-gray-2);
+  padding: 0.2rem 0.25rem;
+  user-select: none;
+}
+
+.sidebar-toc-summary:hover {
+  color: var(--sl-color-white);
+}
+
+.sidebar-toc-details starlight-toc h2 {
+  display: none;
+}
+
+.sidebar-toc-details starlight-toc ul {
+  margin: 0.25rem 0 0;
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.sidebar-toc-details starlight-toc a {
+  display: block;
+  padding: 0.18rem 0.35rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--sl-color-gray-3);
+  text-decoration: none;
+  border-radius: 0.25rem;
+}
+
+.sidebar-toc-details starlight-toc a:hover,
+.sidebar-toc-details starlight-toc a[aria-current='true'] {
+  color: var(--sl-color-text-accent);
+  background-color: var(--sl-color-bg-nav);
+}
+
+/* Responsive Mermaid diagram containers & two-mode viewer (drag-to-scroll + open SVG in new tab) */
+.mermaid-viewer-wrapper {
+  position: relative;
+  margin-block: 1rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.5rem;
+  background-color: var(--sl-color-bg-nav);
+  overflow: hidden;
+}
+
+.mermaid-viewer-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.45rem 0.75rem;
+  border-bottom: 1px solid var(--sl-color-gray-5);
+  background-color: var(--sl-color-bg);
+}
+
+/* Override Starlight's `.sl-markdown-content * + * { margin-top: 1rem }` inside our custom toolbar */
+.mermaid-viewer-wrapper .mermaid-viewer-toolbar > *,
+.mermaid-viewer-wrapper .mermaid-toolbar-actions > * {
+  margin-top: 0;
+}
+
+.mermaid-drag-hint {
+  font-size: var(--sl-text-xs);
+  color: var(--sl-color-gray-3);
+}
+
+.mermaid-toolbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.mermaid-zoom-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.85rem;
+  min-width: 1.85rem;
+  padding: 0 0.5rem;
+  font-size: var(--sl-text-xs);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--sl-color-text);
+  background-color: var(--sl-color-bg-nav);
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.375rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.mermaid-zoom-btn:hover:not(:disabled) {
+  background-color: var(--sl-color-gray-6);
+}
+
+.mermaid-zoom-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.mermaid-zoom-reset {
+  min-width: 3.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.mermaid-open-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 1.85rem;
+  padding: 0 0.65rem;
+  font-size: var(--sl-text-xs);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--sl-color-accent-high);
+  background-color: var(--sl-color-accent-low);
+  border: 1px solid var(--sl-color-accent);
+  border-radius: 0.375rem;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.mermaid-open-btn:hover {
+  opacity: 0.85;
+}
+
+.mermaid-viewer-wrapper > pre.mermaid,
+.mermaid-viewer-wrapper > .mermaid {
+  margin: 0;
+  border: none;
+  border-radius: 0;
+}
+
+.sl-markdown-content pre.mermaid,
+.sl-markdown-content .mermaid {
+  display: block;
+  overflow: auto;
+  max-height: 75vh;
+  padding: 1rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.5rem;
+  background-color: var(--sl-color-bg-nav);
+  text-align: center;
+}
+
+.sl-markdown-content .mermaid:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: -2px;
+}
+
+.sl-markdown-content .mermaid.mermaid-draggable {
+  cursor: grab;
+}
+
+.sl-markdown-content .mermaid.mermaid-draggable.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.sl-markdown-content .mermaid svg {
+  display: block;
+  max-width: none;
+  height: auto;
+  margin-inline: auto;
+}
+
+/* Keep dense specification tables readable on narrow viewports */
+.sl-markdown-content table {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+/* Interactive ERD table nodes & fields */
+svg g.erd-interactive-table {
+  cursor: pointer;
+}
+
+svg g.erd-interactive-table:hover rect,
+svg g.erd-interactive-table:hover path {
+  filter: brightness(1.08);
+  stroke: var(--sl-color-accent) !important;
+  stroke-width: 2px !important;
+}
+
+svg g.erd-node-pinned rect,
+svg g.erd-node-pinned path {
+  stroke: var(--sl-color-accent) !important;
+  stroke-width: 2.5px !important;
+}
+
+svg .erd-interactive-field {
+  cursor: help;
+}
+
+svg .erd-interactive-field:hover {
+  text-decoration: underline;
+}
+
+/* Right-sidebar ERD Table Inspector */
+#erd-sidebar-inspector {
+  margin-bottom: 1.25rem;
+  padding: 0.75rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.5rem;
+  background-color: var(--sl-color-bg-nav);
+  font-size: var(--sl-text-xs);
+}
+
+.erd-inspector-empty p {
+  margin: 0.35rem 0 0;
+  color: var(--sl-color-gray-3);
+  line-height: 1.45;
+}
+
+.erd-inspector-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--sl-color-gray-5);
+}
+
+.erd-inspector-kicker {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--sl-color-accent);
+  font-weight: 600;
+}
+
+.erd-inspector-title {
+  margin: 0.15rem 0 0;
+  font-size: var(--sl-text-sm);
+}
+
+.erd-inspector-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.erd-inspector-jump {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-decoration: none;
+  padding: 0.15rem 0.45rem;
+  border-radius: 0.25rem;
+  background-color: var(--sl-color-accent-low);
+  color: var(--sl-color-accent-high);
+}
+
+.erd-inspector-unpin {
+  border: 1px solid var(--sl-color-gray-5);
+  background: transparent;
+  color: var(--sl-color-gray-2);
+  border-radius: 0.25rem;
+  cursor: pointer;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+
+.erd-inspector-unpin:hover {
+  background-color: var(--sl-color-gray-6);
+}
+
+.erd-inspector-table-wrap {
+  max-height: calc(100vh - 10.5rem);
+  overflow-y: auto;
+  border: 1px solid var(--sl-color-gray-6);
+  border-radius: 0.375rem;
+}
+
+.erd-inspector-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+.erd-inspector-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  text-align: left;
+  padding: 0.35rem 0.45rem;
+  background-color: var(--sl-color-bg);
+  border-bottom: 1px solid var(--sl-color-gray-5);
+  color: var(--sl-color-gray-2);
+  font-weight: 600;
+}
+
+.erd-inspector-table td {
+  vertical-align: top;
+  padding: 0.35rem 0.45rem;
+  border-bottom: 1px solid var(--sl-color-gray-6);
+}
+
+.erd-inspector-table tr:last-child td {
+  border-bottom: none;
+}
+
+.erd-col-name {
+  width: 38%;
+  word-break: break-word;
+}
+
+.erd-col-type {
+  font-family: var(--__sl-font-mono);
+  font-size: 0.65rem;
+  color: var(--sl-color-gray-3);
+  margin-top: 0.1rem;
+}
+
+.erd-col-desc {
+  color: var(--sl-color-gray-2);
+}
+
+.erd-inspector-default {
+  margin-top: 0.15rem;
+  font-size: 0.66rem;
+  color: var(--sl-color-gray-3);
+}
+
+.erd-req-star {
+  color: #ef4444;
+  margin-left: 0.15rem;
+  font-weight: 700;
+}
+
+.erd-sidebar-enums {
+  margin-top: 0.25rem;
+}
+
+/* Floating Field Tooltip on Domain ERD */
+#erd-field-tooltip {
+  position: fixed;
+  z-index: 9999;
+  max-width: 24rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--sl-color-accent);
+  border-radius: 0.5rem;
+  background-color: var(--sl-color-bg);
+  color: var(--sl-color-text);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+  font-size: var(--sl-text-xs);
+  line-height: 1.45;
+}
+
+.erd-tip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
+}
+
+.erd-tip-field {
+  font-size: var(--sl-text-sm);
+}
+
+.erd-tip-badge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+}
+
+.erd-tip-badge.is-required {
+  background-color: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+}
+
+.erd-tip-badge.is-optional {
+  background-color: var(--sl-color-gray-6);
+  color: var(--sl-color-gray-2);
+}
+
+.erd-tip-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.4rem;
+  color: var(--sl-color-gray-3);
+}
+
+.erd-tip-desc {
+  color: var(--sl-color-text);
+}
+
+.erd-tip-enum {
+  margin-top: 0.5rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--sl-color-gray-5);
+}
+
+.erd-tip-enum-title {
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+}
+
+.erd-enum-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.erd-enum-pill {
+  font-family: var(--__sl-font-mono);
+  font-size: 0.68rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.25rem;
+  background-color: var(--sl-color-accent-low);
+  color: var(--sl-color-accent-high);
+  border: 1px solid var(--sl-color-accent);
+}

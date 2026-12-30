@@ -1,0 +1,18 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import LegalPage from '../components/LegalPage.astro';
+import { getPrivacyPolicy } from '../content/legal';
+import { SITE_CONFIG } from '../lib/site-config';
+
+const doc = getPrivacyPolicy('en');
+---
+
+<BaseLayout
+  title={`${doc.title} — ${SITE_CONFIG.appName}`}
+  description={doc.metaDescription}
+  locale="en"
+  pageKey="privacy"
+  path="/privacy"
+>
+  <LegalPage doc={doc} locale="en" pageKey="privacy" />
+</BaseLayout>

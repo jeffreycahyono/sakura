@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import LandingContent from '../components/LandingContent.astro';
+import { SITE_CONFIG } from '../lib/site-config';
+---
+
+<BaseLayout
+  title={`${SITE_CONFIG.appName} — ${SITE_CONFIG.fullNameId}`}
+  description="Portal resmi SAKURA — Sakamoto Center (sakuracenter.id). Akses Portal Orang Tua (parent.sakuracenter.id), Portal Admin & Guru (admin.sakuracenter.id), Kebijakan Privasi, dan Syarat & Ketentuan."
+  locale="id"
+  pageKey="home"
+  path="/"
+>
+  <LandingContent locale="id" />
+</BaseLayout>

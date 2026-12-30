@@ -1,0 +1,207 @@
+---
+import type { Locale } from '../lib/site-config';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const isId = locale === 'id';
+
+const copy = isId
+  ? {
+      eyebrow: 'Kurikulum Asli Jepang',
+      heading: 'Mengenal Metode Sakamoto',
+      subtitle:
+        'Dikembangkan di Jepang oleh Dr. Hideo Sakamoto sejak tahun 1980 untuk membangun logika berpikir yang kuat, bukan sekadar menghafal rumus.',
+      swipeHint: 'Geser untuk melihat semua kartu →',
+      cards: [
+        {
+          kicker: 'METODE JEPANG',
+          title: 'Metode Sakamoto',
+          accent: '#be3b57',
+          body: 'Dikembangkan di Jepang oleh Dr. Hideo Sakamoto pada tahun 1980. Hadir di Indonesia sejak 2001 untuk menumbuhkan kemampuan memahami konsep soal secara menyeluruh.',
+          highlights: ['1980 — Jepang', '2001 — Indonesia', 'Proses berpikir > hafalan'],
+        },
+        {
+          kicker: '3 PILAR UTAMA',
+          title: 'Apa yang Dilatih?',
+          accent: '#0b62b8',
+          body: 'Setiap sesi 1 jam dirancang agar siswa aktif menganalisis, mencoba strategi baru, dan menjelaskan cara penyelesaiannya.',
+          highlights: [
+            '01 Logic — Berpikir runtut & terstruktur',
+            '02 Problem Solving — Memahami soal, bukan menghafal',
+            '03 Creative Thinking — Banyak jalan menuju jawaban',
+          ],
+        },
+        {
+          kicker: 'TUJUAN BELAJAR',
+          title: 'Sakamoto TK',
+          accent: '#48a878',
+          body: 'Pengenalan matematika yang ramah anak dan menyenangkan sebagai pondasi kesiapan masuk SD.',
+          highlights: [
+            'Belajar nyaman & penuh rasa ingin tahu',
+            'Melatih kepekaan angka & pola dasar',
+            'Menumbuhkan rasa percaya diri sejak dini',
+          ],
+        },
+        {
+          kicker: 'TUJUAN BELAJAR',
+          title: 'Sakamoto SD',
+          accent: '#e5ad3d',
+          body: 'Memperkuat konsep matematika dasar, pemahaman soal cerita, serta daya tahan berpikir anak Kelas 1–6.',
+          highlights: [
+            'Guru tersertifikasi & kelas maks. 5 siswa',
+            'Buku berjenjang + Star Book & ujian EHB',
+            'Pembelajaran variatif & tidak monoton',
+          ],
+        },
+        {
+          kicker: 'TUJUAN BELAJAR',
+          title: 'Sakamoto SMP',
+          accent: '#6c5ce7',
+          body: 'Melatih penalaran rasional, analisis bertahap, dan pemecahan masalah tingkat lanjut untuk siswa Kelas 7–9.',
+          highlights: [
+            'Penalaran logis & aljabar terstruktur',
+            'Strategi penyelesaian soal analitis',
+            'Kesiapan akademik jangka panjang',
+          ],
+        },
+      ],
+    }
+  : {
+      eyebrow: 'Original Japanese Curriculum',
+      heading: 'Discover the Sakamoto Method',
+      subtitle:
+        'Developed in Japan by Dr. Hideo Sakamoto in 1980 to build deep logical thinking rather than rote memorization.',
+      swipeHint: 'Swipe to explore all 5 cards →',
+      cards: [
+        {
+          kicker: 'JAPANESE METHOD',
+          title: 'Sakamoto Method',
+          accent: '#be3b57',
+          body: 'Developed in Japan by Dr. Hideo Sakamoto in 1980 and active in Indonesia since 2001 to cultivate genuine comprehension of mathematical problems.',
+          highlights: ['1980 — Japan', '2001 — Indonesia', 'Understanding > memorization'],
+        },
+        {
+          kicker: '3 CORE PILLARS',
+          title: 'What Students Build',
+          accent: '#0b62b8',
+          body: 'Every 1-hour session guides students to analyze carefully, explore multiple strategies, and articulate their reasoning.',
+          highlights: [
+            '01 Logic — Structured, step-by-step thinking',
+            '02 Problem Solving — Understanding over rote drills',
+            '03 Creative Thinking — Multiple paths to a solution',
+          ],
+        },
+        {
+          kicker: 'LEARNING GOALS',
+          title: 'Sakamoto TK',
+          accent: '#48a878',
+          body: 'A gentle, child-friendly introduction to mathematics that builds joyful curiosity and readiness for Elementary School.',
+          highlights: [
+            'Warm, engaging learning pace',
+            'Early number sense & pattern recognition',
+            'Confidence from the very first steps',
+          ],
+        },
+        {
+          kicker: 'LEARNING GOALS',
+          title: 'Sakamoto SD',
+          accent: '#e5ad3d',
+          body: 'Strengthens core math fundamentals, word-problem comprehension, and analytical stamina for Grades 1–6.',
+          highlights: [
+            'Certified teachers & max 5 students per slot',
+            'Graded books + Star Books & EHB assessments',
+            'Varied, non-repetitive problem sets',
+          ],
+        },
+        {
+          kicker: 'LEARNING GOALS',
+          title: 'Sakamoto SMP',
+          accent: '#6c5ce7',
+          body: 'Develops rational reasoning, multi-step analysis, and disciplined problem solving for Grades 7–9.',
+          highlights: [
+            'Structured logical & algebraic reasoning',
+            'Analytical problem-solving strategies',
+            'Long-term academic independence',
+          ],
+        },
+      ],
+    };
+---
+
+<section id="metode" class="border-y border-[var(--border)] bg-[var(--sakura-section-alt)] py-14 md:py-16">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6">
+    <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+      <div class="max-w-2xl space-y-2">
+        <p class="text-xs font-bold uppercase tracking-wider text-[var(--primary)]">
+          {copy.eyebrow}
+        </p>
+        <h2 class="text-2xl font-extrabold tracking-tight text-[var(--sakura-ink)] sm:text-3xl">
+          {copy.heading}
+        </h2>
+        <p class="text-sm leading-relaxed text-[var(--sakura-body)] sm:text-base">
+          {copy.subtitle}
+        </p>
+      </div>
+      <p class="text-xs font-medium text-[var(--muted-foreground)] lg:hidden">{copy.swipeHint}</p>
+    </div>
+
+    <div class="sakura-h-scroll mt-8 lg:grid lg:grid-cols-5 lg:gap-4 lg:overflow-visible">
+      {copy.cards.map((card, index) => (
+        <article
+          class="relative flex w-[272px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)] transition-transform duration-200 hover:-translate-y-1 hover:shadow-[var(--shadow-md)] lg:w-auto"
+        >
+          {/* Editorial Japanese top bar */}
+          <div class="h-1.5 w-full" style={`background-color: ${card.accent};`} aria-hidden="true"></div>
+
+          {/* Subtle geometric sun/wave corner motif */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 120 120"
+            class="pointer-events-none absolute -right-6 -top-6 h-24 w-24 opacity-10"
+          >
+            <circle cx="60" cy="60" r="46" fill={card.accent} />
+            <circle cx="60" cy="60" r="30" fill="none" stroke={card.accent} stroke-width="3" />
+          </svg>
+
+          <div class="relative flex flex-1 flex-col p-5">
+            <div class="flex items-center justify-between gap-2">
+              <span
+                class="text-[10px] font-bold uppercase tracking-widest"
+                style={`color: ${card.accent};`}
+              >
+                {card.kicker}
+              </span>
+              <span class="tabular-nums text-xs font-bold text-[var(--muted-foreground)]">
+                0{index + 1}
+              </span>
+            </div>
+
+            <h3 class="mt-2.5 text-lg font-extrabold tracking-tight text-[var(--sakura-ink)]">
+              {card.title}
+            </h3>
+
+            <p class="mt-2.5 text-xs leading-relaxed text-[var(--sakura-body)] sm:text-[13px]">
+              {card.body}
+            </p>
+
+            <ul class="mt-4 space-y-2 border-t border-[var(--border)] pt-3.5 text-xs font-medium text-[var(--sakura-ink)]">
+              {card.highlights.map((item) => (
+                <li class="flex items-start gap-2">
+                  <span
+                    class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"
+                    style={`background-color: ${card.accent};`}
+                    aria-hidden="true"
+                  ></span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>

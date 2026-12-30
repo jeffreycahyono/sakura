@@ -1,0 +1,66 @@
+:root {
+  /* Core surfaces */
+  --background: #f8f7f5;
+  --foreground: #18202c;
+  --surface: #ffffff;
+  --surface-muted: #f1efec;
+
+  /* Brand — Refined Sakura */
+  --primary: #be3b57;
+  --primary-hover: #a53049;
+  --primary-soft: #fcecef;
+  --primary-foreground: #ffffff;
+
+  /* Neutrals */
+  --muted: #f1f3f5;
+  --muted-foreground: #556070;
+  --border: #e3e0da;
+  --border-strong: #cfc9c0;
+  --ring: #be3b57;
+
+  /* Semantic */
+  --success: #157347;
+  --success-soft: #e7f5ee;
+  --success-foreground: #0f5132;
+  --warning: #b45309;
+  --warning-soft: #fef3c7;
+  --warning-foreground: #78350f;
+  --destructive: #b91c1c;
+  --destructive-soft: #fee2e2;
+  --destructive-foreground: #7f1d1d;
+
+  /* Radius & shadows */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --shadow-xs: 0 1px 2px rgba(24, 32, 44, 0.05);
+  --shadow-sm: 0 2px 8px rgba(24, 32, 44, 0.06);
+  --shadow-md: 0 12px 28px rgba(24, 32, 44, 0.12);
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family:
+      'Inter',
+      ui-sans-serif,
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI',
+      Roboto,
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  * {
+    border-color: var(--border);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

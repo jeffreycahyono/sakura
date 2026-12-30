@@ -1,0 +1,18 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import LegalPage from '../../components/LegalPage.astro';
+import { getTermsOfService } from '../../content/legal';
+import { SITE_CONFIG } from '../../lib/site-config';
+
+const doc = getTermsOfService('id');
+---
+
+<BaseLayout
+  title={`${doc.title} — ${SITE_CONFIG.appName}`}
+  description={doc.metaDescription}
+  locale="id"
+  pageKey="terms"
+  path="/id/terms"
+>
+  <LegalPage doc={doc} locale="id" pageKey="terms" />
+</BaseLayout>

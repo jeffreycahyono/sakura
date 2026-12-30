@@ -1,0 +1,51 @@
+---
+title: SAKURA Documentation
+description: Pusat Dokumentasi Teknis, Arsitektur Sistem, Aturan Bisnis, dan Referensi SAKURA — Sistem Administrasi, Kurikulum, Ujian, Rapor & Absensi (Sakamoto Center).
+template: splash
+hero:
+  tagline: Sistem Administrasi, Kurikulum, Ujian, Rapor & Absensi — Sakamoto Center
+  actions:
+    - text: Sistem Kerja & Aturan Bisnis
+      link: /business/business-rules/
+      icon: right-arrow
+    - text: Tech Stack Specification
+      link: /architecture/tech-stack/
+      variant: secondary
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+## Peta Dokumentasi SAKURA
+
+<CardGrid>
+  <LinkCard
+    title="Sistem Kerja & Aturan Bisnis"
+    description="Acuan lengkap alur operasional as-is, harmonisasi TKI & KBP, aturan kupon, cuti, reschedule, EHB, dan gamifikasi."
+    href="/business/business-rules/"
+  />
+  <LinkCard
+    title="ERD & Skema PostgreSQL"
+    description="Rancangan 31 tabel dalam 7 domain dengan PostgreSQL 16+, custom ENUM, partial unique indexes, dan Row-Level Security (RLS)."
+    href="/architecture/erd-database/"
+  />
+  <LinkCard
+    title="Tech Stack Specification"
+    description="Spesifikasi final arsitektur monorepo TypeScript (pnpm + Turborepo, Astro Starlight, NestJS, Drizzle ORM, WAHA, Gemma 4)."
+    href="/architecture/tech-stack/"
+  />
+  <LinkCard
+    title="Notulensi Wawancara Klien"
+    description="Rekaman MoM Sesi 1 (6 Okt 2026) dan Sesi 2 Q&A Harmonisasi (29 Okt 2026) beserta tangkapan layar dan panduan wawancara."
+    href="/interviews/2026-10-29-mom-qa/"
+  />
+  <LinkCard
+    title="Sampel & Analisis Rapor Bulanan"
+    description="Bedah anatomi 3 halaman Golden Reference (Leandra, TKI Okt 2026) dan komparasi dengan format KBP (David, Agt 2026)."
+    href="/sample-reports/analisis-monthly-report-leandra/"
+  />
+  <LinkCard
+    title="Data Referensi & Lampiran"
+    description="Unduh berkas PDF rapor asli, transkrip wawancara mentah, katalog buku TK/SD/SMP, dan sampel administrasi Excel (.tsv)."
+    href="/reference-data/"
+  />
+</CardGrid>

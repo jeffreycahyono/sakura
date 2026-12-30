@@ -1,0 +1,39 @@
+{
+  "name": "sakura",
+  "private": true,
+  "packageManager": "pnpm@12.25.1",
+  "engines": {
+    "node": ">=22.23.4",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "preview": "turbo run preview",
+    "check": "turbo run check",
+    "test": "turbo run test",
+    "test:unit": "turbo run test:unit",
+    "test:integration": "turbo run test:integration",
+    "db:migrate": "pnpm --filter @sakura/db migrate",
+    "db:clear": "pnpm --filter @sakura/db clear",
+    "db:seed": "pnpm --filter @sakura/db seed",
+    "db:reset": "pnpm --filter @sakura/db reset",
+    "api:dev": "pnpm --filter @sakura/api dev",
+    "admin:dev": "pnpm --filter @sakura/admin-web dev",
+    "landing:dev": "pnpm --filter @sakura/landing dev",
+    "landing:build": "pnpm --filter @sakura/landing build",
+    "landing:preview": "pnpm --filter @sakura/landing preview",
+    "landing:deploy": "pnpm --filter @sakura/landing run deploy:prod",
+    "landing:deploy:preview": "pnpm --filter @sakura/landing run deploy:preview",
+    "landing:release": "pnpm --filter @sakura/landing run release",
+    "landing:release:patch": "pnpm --filter @sakura/landing run release:patch",
+    "landing:release:minor": "pnpm --filter @sakura/landing run release:minor",
+    "landing:release:major": "pnpm --filter @sakura/landing run release:major",
+    "docs:dev": "pnpm --filter @sakura/docs dev",
+    "docs:build": "pnpm --filter @sakura/docs build",
+    "docs:preview": "pnpm --filter @sakura/docs preview"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.13"
+  }
+}

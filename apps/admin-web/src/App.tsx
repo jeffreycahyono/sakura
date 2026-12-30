@@ -1,0 +1,104 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Toaster } from 'sonner';
+import { AppShell } from './components/layout/app-shell';
+import { AuditLogsPage } from './features/auth/audit-logs-page';
+import { AuthProvider } from './features/auth/auth-context';
+import { LoginPage } from './features/auth/login-page';
+import { ParentPortalPreviewPage } from './features/auth/parent-portal-preview-page';
+import { ProtectedRoute } from './features/auth/protected-route';
+import { TeacherHomePage } from './features/auth/teacher-home-page';
+import { BranchDetailPage } from './features/organization/pages/branch-detail-page';
+import { BranchesPage } from './features/organization/pages/branches-page';
+import { OverviewPage } from './features/organization/pages/overview-page';
+import { UsersPage } from './features/organization/pages/users-page';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      staleTime: 15_000,
+    },
+  },
+});
+
+export function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+
+            <Route
+              element={
+                <ProtectedRoute>
+                  <AppShell />
+                </ProtectedRoute>
+              }
+            >
+              <Route
+                path="/"
+                element={
+                  <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'OWNER', 'BRANCH_ADMIN']}>
+                    <OverviewPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/branches"
+                element={
+                  <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'OWNER', 'BRANCH_ADMIN']}>
+                    <BranchesPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/branches/:id"
+                element={
+                  <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'OWNER', 'BRANCH_ADMIN']}>
+                    <BranchDetailPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/users"
+                element={
+                  <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'OWNER', 'BRANCH_ADMIN']}>
+                    <UsersPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/audit"
+                element={
+                  <ProtectedRoute allowedRoles={['SUPER_ADMIN']} disallowImpersonation>
+                    <AuditLogsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/teacher"
+                element={
+                  <ProtectedRoute allowedRoles={['TEACHER']}>
+                    <TeacherHomePage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/parent-portal"
+                element={
+                  <ProtectedRoute allowedRoles={['PARENT']}>
+                    <ParentPortalPreviewPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+      <Toaster richColors position="top-right" />
+    </QueryClientProvider>
+  );
+}

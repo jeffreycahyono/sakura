@@ -1,0 +1,147 @@
+---
+import SakuraLogo from './SakuraLogo.astro';
+import { getRoutePath } from '../lib/i18n';
+import { SITE_CONFIG, type Locale } from '../lib/site-config';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const copy =
+  locale === 'id'
+    ? {
+        tagline:
+          'Cabang resmi Sakamoto Method Indonesia (JMC Kopo TKI & Kota Baru Parahyangan) dengan sistem digital SAKURA untuk orang tua, guru, dan admin.',
+        portalsTitle: 'Akses Portal',
+        parentPortal: 'Portal Orang Tua',
+        adminPortal: 'Portal Admin & Guru',
+        officialBrand: 'Sakamoto Method Indonesia',
+        legalTitle: 'Legal & Privasi',
+        privacyEn: 'Privacy Policy (EN)',
+        termsEn: 'Terms of Service (EN)',
+        privacyId: 'Kebijakan Privasi (ID)',
+        termsId: 'Syarat & Ketentuan (ID)',
+        contactTitle: 'Kontak Center',
+        hoursNote: 'Sen–Jum 11:00–12:00 & 13:00–18:00 WIB • Sab 09:00–14:00 WIB',
+        rights: 'Seluruh hak cipta dilindungi.',
+      }
+    : {
+        tagline:
+          'Official Sakamoto Method Indonesia branches (JMC Kopo TKI & Kota Baru Parahyangan) powered by the SAKURA platform for parents, teachers, and admins.',
+        portalsTitle: 'Portal Access',
+        parentPortal: 'Parent Portal',
+        adminPortal: 'Admin & Teacher Portal',
+        officialBrand: 'Sakamoto Method Indonesia',
+        legalTitle: 'Legal & Privacy',
+        privacyEn: 'Privacy Policy (EN)',
+        termsEn: 'Terms of Service (EN)',
+        privacyId: 'Kebijakan Privasi (ID)',
+        termsId: 'Syarat & Ketentuan (ID)',
+        contactTitle: 'Center Contact',
+        hoursNote: 'Mon–Fri 11:00–12:00 & 13:00–18:00 WIB • Sat 09:00–14:00 WIB',
+        rights: 'All rights reserved.',
+      };
+---
+
+<footer
+  class="border-t border-[var(--sakura-footer-border)] bg-[var(--sakura-footer-bg)] text-[var(--sakura-footer-ink)]"
+>
+  <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+    <div class="grid gap-10 md:grid-cols-4">
+      <div class="space-y-3 md:col-span-1">
+        <div class="flex items-center gap-3">
+          <SakuraLogo size={38} variant="tile" />
+          <div>
+            <p class="text-sm font-extrabold">{SITE_CONFIG.appName}</p>
+            <p class="text-xs font-medium text-[var(--sakura-footer-muted)]">www.{SITE_CONFIG.domain}</p>
+          </div>
+        </div>
+        <p class="text-sm leading-relaxed text-[var(--sakura-footer-muted)]">{copy.tagline}</p>
+      </div>
+
+      <div class="space-y-3">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider">{copy.portalsTitle}</h2>
+        <ul class="space-y-2 text-sm font-medium">
+          <li>
+            <a href={SITE_CONFIG.portals.parent.url} class="text-[var(--sakura-footer-muted)] hover:text-[var(--sakura-footer-ink)] hover:underline">
+              {copy.parentPortal}
+            </a>
+          </li>
+          <li>
+            <a href={SITE_CONFIG.portals.admin.url} class="text-[var(--sakura-footer-muted)] hover:text-[var(--sakura-footer-ink)] hover:underline">
+              {copy.adminPortal}
+            </a>
+          </li>
+          <li>
+            <a
+              href={SITE_CONFIG.parentBrandUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-[var(--sakura-footer-muted)] hover:text-[var(--sakura-footer-ink)] hover:underline"
+            >
+              {copy.officialBrand} ↗
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="space-y-3">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider">{copy.legalTitle}</h2>
+        <ul class="space-y-2 text-sm font-medium">
+          <li>
+            <a href={getRoutePath('privacy', 'en')} class="text-[var(--sakura-footer-muted)] hover:text-[var(--sakura-footer-ink)] hover:underline">
+              {copy.privacyEn}
+            </a>
+          </li>
+          <li>
+            <a href={getRoutePath('terms', 'en')} class="text-[var(--sakura-footer-muted)] hover:text-[var(--sakura-footer-ink)] hover:underline">
+              {copy.termsEn}
+            </a>
+          </li>
+          <li>
+            <a href={getRoutePath('privacy', 'id')} class="text-[var(--sakura-footer-muted)] hover:text-[var(--sakura-footer-ink)] hover:underline">
+              {copy.privacyId}
+            </a>
+          </li>
+          <li>
+            <a href={getRoutePath('terms', 'id')} class="text-[var(--sakura-footer-muted)] hover:text-[var(--sakura-footer-ink)] hover:underline">
+              {copy.termsId}
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="space-y-2.5">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider">{copy.contactTitle}</h2>
+        <p class="text-sm font-bold">
+          <a href={`mailto:${SITE_CONFIG.supportEmail}`} class="hover:underline">
+            {SITE_CONFIG.supportEmail}
+          </a>
+        </p>
+        <p class="text-xs leading-relaxed text-[var(--sakura-footer-muted)]">
+          <strong>TKI:</strong> {SITE_CONFIG.branches[0]?.phoneDisplay} · WA {SITE_CONFIG.branches[0]?.whatsappDisplay}
+        </p>
+        <p class="text-xs leading-relaxed text-[var(--sakura-footer-muted)]">
+          <strong>KBP:</strong> {SITE_CONFIG.branches[1]?.phoneDisplay} · WA {SITE_CONFIG.branches[1]?.whatsappDisplay}
+        </p>
+        <p class="pt-1 text-xs text-[var(--sakura-footer-muted)]">{copy.hoursNote}</p>
+        <p class="text-xs text-[var(--sakura-footer-muted)]">
+          CV Kreatif Tangkas Logika · Bandung, Indonesia
+        </p>
+      </div>
+    </div>
+
+    <div class="mt-10 flex flex-col items-start justify-between gap-3 border-t border-[var(--sakura-footer-border)] pt-6 text-xs font-medium text-[var(--sakura-footer-muted)] sm:flex-row sm:items-center">
+      <p>© 2026 {SITE_CONFIG.appName}. {copy.rights}</p>
+      <div class="flex flex-wrap items-center gap-4">
+        <a href={getRoutePath('privacy', 'en')} class="hover:text-[var(--sakura-footer-ink)] hover:underline">
+          Privacy Policy
+        </a>
+        <a href={getRoutePath('terms', 'en')} class="hover:text-[var(--sakura-footer-ink)] hover:underline">
+          Terms of Service
+        </a>
+      </div>
+    </div>
+  </div>
+</footer>

@@ -1,0 +1,59 @@
+---
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import TrialModal from '../components/TrialModal.astro';
+import { getAlternateLinks, type PageKey } from '../lib/i18n';
+import { buildCanonicalUrl, buildOrganizationJsonLd } from '../lib/seo';
+import { SITE_CONFIG, type Locale } from '../lib/site-config';
+
+interface Props {
+  title: string;
+  description: string;
+  locale: Locale;
+  pageKey: PageKey;
+  path: string;
+}
+
+const { title, description, locale, pageKey, path } = Astro.props;
+const canonicalUrl = buildCanonicalUrl(SITE_CONFIG.siteUrl, path);
+const alternates = getAlternateLinks(pageKey, SITE_CONFIG.siteUrl);
+const jsonLd = buildOrganizationJsonLd(SITE_CONFIG);
+const ogImageUrl = buildCanonicalUrl(SITE_CONFIG.siteUrl, SITE_CONFIG.logoPath);
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#be3b57" />
+    <link rel="canonical" href={canonicalUrl} />
+    {alternates.map((alt) => (
+      <link rel="alternate" hreflang={alt.hrefLang} href={alt.href} />
+    ))}
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE_CONFIG.appName} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  </head>
+  <body class="flex min-h-screen flex-col bg-[var(--sakura-page-bg)] text-[var(--sakura-body)]">
+    <Header locale={locale} pageKey={pageKey} />
+    <main class="flex-1">
+      <slot />
+    </main>
+    <Footer locale={locale} />
+    <TrialModal locale={locale} />
+  </body>
+</html>

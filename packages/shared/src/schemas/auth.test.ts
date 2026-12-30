@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import {
+  authMeResponseSchema,
+  changePasswordSchema,
+  loginWithPasswordSchema,
+  startImpersonationSchema,
+  waOtpRequestSchema,
+  waOtpVerifySchema,
+} from './auth.js';
+
+describe('auth Zod schemas', () => {
+  it('normalizes email on loginWithPasswordSchema', () => {
+    const parsed = loginWithPasswordSchema.parse({
+      email: '  JeffreyCahyono@Gmail.COM  ',
+      password: 'Password123!',
+    });
+    expect(parsed.email).toBe('jeffreycahyono@gmail.com');
+  });
+
+  it('rejects empty password or invalid email on loginWithPasswordSchema', () => {
+    expect(loginWithPasswordSchema.safeParse({ email: 'bad', password: 'abc' }).success).toBe(false);
+    expect(loginWithPasswordSchema.safeParse({ email: 'a@b.com', password: '' }).success).toBe(false);
+  });
+
+  it('enforces minimum length on changePasswordSchema', () => {
+    expect(changePasswordSchema.safeParse({ currentPassword: 'old', newPassword: 'short' }).success).toBe(false);
+    expect(changePasswordSchema.safeParse({ currentPassword: 'old', newPassword: 'NewStrongPassword1!' }).success).toBe(true);
+  });
+
+  it('normalizes WhatsApp phone and validates 6-digit OTP', () => {
+    const req = waOtpRequestSchema.parse({ phoneWhatsapp: '0812-3456-7890' });
+    expect(req.phoneWhatsapp).toBe('+6281234567890');
+
+    const ver = waOtpVerifySchema.parse({ phoneWhatsapp: '081234567890', code: '123456' });
+    expect(ver.code).toBe('123456');
+
+    expect(waOtpVerifySchema.safeParse({ phoneWhatsapp: '081234567890', code: '12ab' }).success).toBe(false);
+  });
+
+  it('validates startImpersonationSchema and trims blank reason to null', () => {
+    const parsed = startImpersonationSchema.parse({
+      targetUserId: '11111111-1111-4111-8111-111111111111',
+      reason: '   ',
+    });
+    expect(parsed.reason).toBeNull();
+  });
+
+  it('parses authMeResponseSchema with dual identity and capabilities', () => {
+    const user = {
+      id: '11111111-1111-4111-8111-111111111111',
+      role: 'SUPER_ADMIN',
+      branchId: null,
+      branchCode: null,
+      branchName: null,
+      email: 'jeffreycahyono@gmail.com',
+      phoneWhatsapp: null,
+      fullName: 'Jeffrey Cahyono',
+      nickname: 'Jeffrey',
+      image: null,
+      isActive: true,
+    };
+    const parsed = authMeResponseSchema.parse({
+      realUser: user,
+      effectiveUser: user,
+      impersonation: null,
+      capabilities: {
+        canImpersonate: true,
+        allowedImpersonationRoles: ['OWNER', 'BRANCH_ADMIN', 'TEACHER', 'PARENT'],
+        impersonationBranchScoped: false,
+        assignableStaffRoles: ['SUPER_ADMIN', 'OWNER', 'BRANCH_ADMIN', 'TEACHER'],
+      },
+    });
+    expect(parsed.capabilities.canImpersonate).toBe(true);
+  });
+});

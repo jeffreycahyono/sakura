@@ -1,0 +1,494 @@
+---
+import MethodDeck from './MethodDeck.astro';
+import VisionMissionSection from './VisionMissionSection.astro';
+import { getRoutePath } from '../lib/i18n';
+import { SITE_CONFIG, type Locale } from '../lib/site-config';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const isId = locale === 'id';
+
+const copy = isId
+  ? {
+      badge: 'Sakamoto Method Indonesia · Bandung & KBP',
+      headline: 'SAKURA — Sakamoto Center',
+      philosophyLead:
+        'Metode Sakamoto berfokus membangun pemahaman mendalam terhadap konsep soal (ability to understand), bukan sekadar kemampuan menjawab (ability to answer).',
+      philosophySub:
+        'Melalui portal digital SAKURA, orang tua dan guru cabang JMC Kopo TKI serta Kota Baru Parahyangan memantau progres belajar, rapor bulanan, dan jadwal kelas dengan transparan.',
+      trialHeroBtn: 'Daftar Coba Gratis',
+      parentBtn: 'Portal Orang Tua',
+      adminBtn: 'Portal Admin & Guru',
+      stats: [
+        { value: '2001', label: 'Sakamoto hadir di Indonesia' },
+        { value: '170+', label: 'Center di 56 kota (TKI & KBP resmi)' },
+        { value: '360K', label: 'Siswa & orang tua percaya Sakamoto' },
+      ],
+      previewHeader: 'Ringkasan Belajar Bulanan',
+      previewSubtitle: 'Contoh tampilan progres di Portal Orang Tua',
+      previewStat1Label: 'Buku Tuntas',
+      previewStat1Value: '10',
+      previewStat2Label: 'Berjalan',
+      previewStat2Value: '1',
+      previewStat3Label: 'Kupon',
+      previewStat3Value: '8/8',
+      previewBadge: 'Siap Sertifikat SD',
+      previewNote: 'Rapor PDF 3 halaman • Progres buku & EHB transparan',
+      portalsHeading: 'Portal Digital SAKURA',
+      portalsSubtitle:
+        'Akses khusus untuk keluarga siswa terdaftar dan tim pengajar resmi Sakamoto Center JMC Kopo TKI & Kota Baru Parahyangan.',
+      parentCardTitle: 'Portal Orang Tua',
+      parentCardHost: SITE_CONFIG.portals.parent.host,
+      parentCardDesc:
+        'Pantau rapor PDF bulanan 3 halaman, progres buku & hasil EHB, jadwal serta sisa kuota sesi, pengajuan reschedule, kupon sertifikat, dan saldo poin hadiah anak.',
+      parentCardAuth: 'Masuk dengan WhatsApp OTP atau Google',
+      parentCardCta: 'Masuk Portal Orang Tua',
+      adminCardTitle: 'Portal Admin & Guru',
+      adminCardHost: SITE_CONFIG.portals.admin.host,
+      adminCardDesc:
+        'Input log sesi harian, kelola jadwal & kapasitas kelas (maks. 5 siswa), nilai EHB, tagihan & kupon cabang, hingga penerbitan rapor bulanan siswa.',
+      adminCardAuth: 'Masuk dengan Google atau Email (Invite-Only)',
+      adminCardCta: 'Masuk Portal Admin',
+      features: [
+        { title: 'Kurikulum Berjenjang', desc: 'Pelacakan buku reguler dan Star Book untuk TK, SD (Kelas 1–6), dan SMP (Kelas 7–9).' },
+        { title: 'Rapor PDF 3 Halaman', desc: 'Tersedia bulanan untuk diunduh secara aman langsung dari Portal Orang Tua.' },
+        { title: 'Jadwal & Kuota Jelas', desc: 'Kehadiran, sisa sesi, kuota reschedule, dan cuti tercatat rapi dan transparan.' },
+        { title: 'Aman & Multi-Cabang', desc: 'Isolasi data per cabang (PostgreSQL RLS) dan kepatuhan UU PDP No. 27/2022.' },
+      ],
+      branchesHeading: 'Cabang Kami & Jam Operasional',
+      branchesSubtitle:
+        'Kunjungi atau hubungi langsung cabang resmi kami di Bandung Taman Kopo Indah (TKI) dan Kota Baru Parahyangan (KBP).',
+      trialCardBtn: 'Coba Gratis',
+      waBtn: 'WA',
+      mapsBtn: 'Maps',
+      hoursTitle: 'Jam Operasional Standar',
+      weekdaysLabel: 'Senin – Jumat',
+      breakLabel: 'Istirahat',
+      saturdayLabel: 'Sabtu',
+      contactNote: 'Untuk pertanyaan akun & privasi, hubungi',
+      inviteHeading: 'Kebijakan Akses Invite-Only',
+      inviteText:
+        'Pendaftaran akun publik dinonaktifkan. Akun SAKURA dibuat khusus oleh admin cabang untuk staf resmi serta orang tua/wali dari siswa yang terdaftar di Sakamoto Center.',
+      invitePrivacyCta: 'Privacy Policy (EN)',
+      inviteTermsCta: 'Terms of Service (EN)',
+    }
+  : {
+      badge: 'Sakamoto Method Indonesia · Bandung & KBP',
+      headline: 'SAKURA — Sakamoto Center',
+      philosophyLead:
+        'The Sakamoto Method builds deep comprehension of problem concepts (ability to understand), not merely the ability to answer.',
+      philosophySub:
+        'Through the SAKURA digital platform, parents and teachers at JMC Kopo TKI and Kota Baru Parahyangan track learning progress, monthly reports, and schedules transparently.',
+      trialHeroBtn: 'Register Free Trial',
+      parentBtn: 'Parent Portal',
+      adminBtn: 'Admin & Teacher Portal',
+      stats: [
+        { value: '2001', label: 'Sakamoto active in Indonesia' },
+        { value: '170+', label: 'Centers in 56 cities (incl. TKI & KBP)' },
+        { value: '360K', label: 'Students & parents trust Sakamoto' },
+      ],
+      previewHeader: 'Monthly Learning Snapshot',
+      previewSubtitle: 'Sample view inside the Parent Portal',
+      previewStat1Label: 'Completed',
+      previewStat1Value: '10',
+      previewStat2Label: 'Active',
+      previewStat2Value: '1',
+      previewStat3Label: 'Coupons',
+      previewStat3Value: '8/8',
+      previewBadge: 'Certificate Ready',
+      previewNote: '3-page PDF report • Transparent book & EHB tracking',
+      portalsHeading: 'SAKURA Digital Portals',
+      portalsSubtitle:
+        'Dedicated entry points for enrolled families and authorized staff at Sakamoto Center JMC Kopo TKI & Kota Baru Parahyangan.',
+      parentCardTitle: 'Parent Portal',
+      parentCardHost: SITE_CONFIG.portals.parent.host,
+      parentCardDesc:
+        'Access monthly 3-page PDF reports, book & EHB progress, schedules and session credits, reschedule requests, certificate coupons, and reward points.',
+      parentCardAuth: 'Sign in with WhatsApp OTP or Google',
+      parentCardCta: 'Go to Parent Portal',
+      adminCardTitle: 'Admin & Teacher Portal',
+      adminCardHost: SITE_CONFIG.portals.admin.host,
+      adminCardDesc:
+        'Record daily session logs, manage schedules & slot capacities (max 5 students), EHB scoring, branch billing & coupons, and monthly report publishing.',
+      adminCardAuth: 'Sign in with Google or Email (Invite-Only)',
+      adminCardCta: 'Go to Admin Portal',
+      features: [
+        { title: 'Graded Curriculum', desc: 'Track regular and Star Books across TK, Elementary (Grades 1–6), and SMP (Grades 7–9).' },
+        { title: '3-Page PDF Reports', desc: 'Securely preview and download comprehensive monthly reports from the Parent Portal.' },
+        { title: 'Clear Schedules & Quotas', desc: 'Transparent attendance history, remaining credits, reschedule quotas, and leave records.' },
+        { title: 'Secure Multi-Branch RLS', desc: 'Strict TKI & KBP branch isolation aligned with Indonesia UU PDP No. 27/2022.' },
+      ],
+      branchesHeading: 'Our Branches & Operating Hours',
+      branchesSubtitle:
+        'Visit or message our official centers at Bandung Taman Kopo Indah (TKI) and Kota Baru Parahyangan (KBP).',
+      trialCardBtn: 'Free Trial',
+      waBtn: 'WA',
+      mapsBtn: 'Maps',
+      hoursTitle: 'Standard Operating Hours',
+      weekdaysLabel: 'Monday – Friday',
+      breakLabel: 'Break',
+      saturdayLabel: 'Saturday',
+      contactNote: 'For account & privacy inquiries, contact',
+      inviteHeading: 'Invite-Only Access Policy',
+      inviteText:
+        'Public self-registration is disabled. SAKURA accounts are provisioned exclusively by branch administrators for authorized staff and parents/legal guardians of enrolled Sakamoto Center students.',
+      invitePrivacyCta: 'Privacy Policy',
+      inviteTermsCta: 'Terms of Service',
+    };
+---
+
+<!-- Hero with Japanese-inspired geometric motif + Glassmorphism Card (aligned with sakamoto.id) -->
+<section class="sakura-hero-bg relative overflow-hidden border-b border-[var(--border)]">
+  <!-- Original geometric Mt. Fuji / rising sun / sakura petals SVG backdrop -->
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 1200 520"
+    preserveAspectRatio="xMidYMax slice"
+    class="pointer-events-none absolute inset-0 h-full w-full opacity-[0.16] dark:opacity-[0.12]"
+  >
+    <circle cx="930" cy="145" r="95" fill="#BE3B57" />
+    <path d="M520 520 L820 190 L1120 520 Z" fill="#0B62B8" />
+    <path d="M750 267 L820 190 L890 267 Q855 248 820 268 Q785 248 750 267 Z" fill="#FFFFFF" />
+    <path d="M0 440 Q300 390 600 445 T1200 430 L1200 520 L0 520 Z" fill="#66D1FF" />
+    <circle cx="140" cy="120" r="14" fill="#BE3B57" />
+    <circle cx="210" cy="85" r="9" fill="#E63956" />
+    <circle cx="1090" cy="95" r="12" fill="#BE3B57" />
+  </svg>
+
+  <div class="relative mx-auto max-w-6xl px-4 pb-12 pt-12 sm:px-6 md:pb-16 md:pt-16">
+    <div class="grid items-center gap-8 lg:grid-cols-12">
+      <!-- Glassmorphism Welcome / OAuth Identity Card -->
+      <div class="sakura-glass rounded-[var(--radius-lg)] p-6 sm:p-8 lg:col-span-7">
+        <div class="inline-flex items-center gap-2 rounded-full border border-[var(--primary)]/25 bg-[var(--primary-soft)] px-3.5 py-1 text-xs font-bold text-[var(--primary)]">
+          <span class="h-2 w-2 rounded-full bg-[var(--primary)]" aria-hidden="true"></span>
+          {copy.badge}
+        </div>
+
+        <h1 class="mt-4 text-3xl font-extrabold tracking-tight text-[var(--sakura-ink)] sm:text-5xl">
+          {copy.headline}
+        </h1>
+
+        <p class="mt-4 text-base font-medium leading-relaxed text-[var(--sakura-ink)]/90 sm:text-lg">
+          {copy.philosophyLead}
+        </p>
+
+        <p class="mt-3 text-sm leading-relaxed text-[var(--sakura-body)] sm:text-[15px]">
+          {copy.philosophySub}
+        </p>
+
+        <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <button
+            type="button"
+            data-open-trial
+            class="inline-flex min-h-[48px] cursor-pointer items-center justify-center rounded-[var(--radius-sm)] bg-[var(--sakura-cyan)] px-6 text-sm font-extrabold text-[var(--sakura-cyan-ink)] shadow-[var(--shadow-sm)] transition-opacity hover:opacity-90"
+          >
+            {copy.trialHeroBtn}
+          </button>
+          <a
+            href={SITE_CONFIG.portals.parent.url}
+            class="inline-flex min-h-[48px] items-center justify-center rounded-[var(--radius-sm)] bg-[var(--primary)] px-6 text-sm font-bold text-[var(--primary-foreground)] shadow-[var(--shadow-sm)] transition-colors hover:bg-[var(--primary-hover)]"
+          >
+            {copy.parentBtn}
+          </a>
+          <a
+            href={SITE_CONFIG.portals.admin.url}
+            class="inline-flex min-h-[48px] items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--surface)] px-5 text-sm font-bold text-[var(--sakura-ink)] shadow-[var(--shadow-xs)] transition-colors hover:bg-[var(--surface-muted)]"
+          >
+            {copy.adminBtn}
+          </a>
+        </div>
+      </div>
+
+      <!-- Clean SAKURA Progress Preview Card -->
+      <div class="lg:col-span-5">
+        <div class="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow-md)]">
+          <div class="flex items-start justify-between gap-4 border-b border-[var(--border)] pb-4">
+            <div>
+              <p class="text-sm font-bold text-[var(--sakura-ink)]">{copy.previewHeader}</p>
+              <p class="text-xs text-[var(--muted-foreground)]">{copy.previewSubtitle}</p>
+            </div>
+            <span class="shrink-0 whitespace-nowrap rounded-full bg-[var(--success-soft)] px-2.5 py-1 text-xs font-bold text-[var(--success-foreground)]">
+              {copy.previewBadge}
+            </span>
+          </div>
+
+          <div class="mt-5 grid grid-cols-3 gap-3">
+            <div class="rounded-[var(--radius-md)] bg-[var(--surface-muted)] p-3.5 text-center">
+              <p class="tabular-nums text-2xl font-extrabold text-[var(--sakura-ink)]">
+                {copy.previewStat1Value}
+              </p>
+              <p class="mt-1 text-[11px] font-semibold text-[var(--muted-foreground)]">
+                {copy.previewStat1Label}
+              </p>
+            </div>
+            <div class="rounded-[var(--radius-md)] bg-[var(--surface-muted)] p-3.5 text-center">
+              <p class="tabular-nums text-2xl font-extrabold text-[var(--primary)]">
+                {copy.previewStat2Value}
+              </p>
+              <p class="mt-1 text-[11px] font-semibold text-[var(--muted-foreground)]">
+                {copy.previewStat2Label}
+              </p>
+            </div>
+            <div class="rounded-[var(--radius-md)] bg-[var(--surface-muted)] p-3.5 text-center">
+              <p class="tabular-nums text-2xl font-extrabold text-[var(--success)]">
+                {copy.previewStat3Value}
+              </p>
+              <p class="mt-1 text-[11px] font-semibold text-[var(--muted-foreground)]">
+                {copy.previewStat3Label}
+              </p>
+            </div>
+          </div>
+
+          <div class="mt-5 space-y-2.5">
+            <div class="flex items-center justify-between text-xs font-semibold">
+              <span class="text-[var(--muted-foreground)]">EHB Progress</span>
+              <span class="tabular-nums text-[var(--sakura-ink)]">10 / 10</span>
+            </div>
+            <div class="h-2.5 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
+              <div class="h-full w-full rounded-full bg-[var(--primary)]"></div>
+            </div>
+          </div>
+
+          <p class="mt-5 border-t border-[var(--border)] pt-3.5 text-xs text-[var(--muted-foreground)]">
+            {copy.previewNote}
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Glass Stats Banner aligned with sakamoto.id (2001 / 170+ / 360K) -->
+    <div class="sakura-glass mt-10 grid divide-y divide-[var(--border)] rounded-[var(--radius-lg)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+      {copy.stats.map((stat) => (
+        <div class="flex flex-col items-center justify-center px-6 py-5 text-center">
+          <p class="tabular-nums text-3xl font-extrabold leading-none tracking-tight text-[var(--sakura-navy)] dark:text-[#65a9f0]">
+            {stat.value}
+          </p>
+          <p class="mt-2 text-xs font-semibold text-[var(--sakura-body)] sm:text-sm">
+            {stat.label}
+          </p>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+
+<!-- Mengenal Metode Sakamoto (5-Card Japanese Editorial Deck) -->
+<MethodDeck locale={locale} />
+
+<!-- SAKURA Digital Portals & Highlights -->
+<section id="portals" class="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-16">
+  <div class="max-w-2xl space-y-2">
+    <h2 class="text-2xl font-extrabold tracking-tight text-[var(--sakura-ink)] sm:text-3xl">
+      {copy.portalsHeading}
+    </h2>
+    <p class="text-sm leading-relaxed text-[var(--sakura-body)] sm:text-base">
+      {copy.portalsSubtitle}
+    </p>
+  </div>
+
+  <div class="mt-8 grid gap-6 md:grid-cols-2">
+    <article class="flex flex-col justify-between rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow-md)] sm:p-7">
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-xl font-extrabold text-[var(--sakura-ink)]">{copy.parentCardTitle}</h3>
+          <span class="rounded-full bg-[var(--primary-soft)] px-3 py-1 text-xs font-bold text-[var(--primary)]">
+            {copy.parentCardHost}
+          </span>
+        </div>
+        <p class="text-sm leading-relaxed text-[var(--sakura-body)]">{copy.parentCardDesc}</p>
+        <p class="text-xs font-bold text-[var(--sakura-ink)]">{copy.parentCardAuth}</p>
+      </div>
+      <div class="mt-6">
+        <a
+          href={SITE_CONFIG.portals.parent.url}
+          class="inline-flex min-h-[44px] w-full items-center justify-center rounded-[var(--radius-sm)] bg-[var(--primary)] px-5 text-sm font-bold text-[var(--primary-foreground)] transition-colors hover:bg-[var(--primary-hover)] sm:w-auto"
+        >
+          {copy.parentCardCta} →
+        </a>
+      </div>
+    </article>
+
+    <article class="flex flex-col justify-between rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow-md)] sm:p-7">
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-xl font-extrabold text-[var(--sakura-ink)]">{copy.adminCardTitle}</h3>
+          <span class="rounded-full bg-[var(--surface-muted)] px-3 py-1 text-xs font-bold text-[var(--sakura-ink)]">
+            {copy.adminCardHost}
+          </span>
+        </div>
+        <p class="text-sm leading-relaxed text-[var(--sakura-body)]">{copy.adminCardDesc}</p>
+        <p class="text-xs font-bold text-[var(--sakura-ink)]">{copy.adminCardAuth}</p>
+      </div>
+      <div class="mt-6">
+        <a
+          href={SITE_CONFIG.portals.admin.url}
+          class="inline-flex min-h-[44px] w-full items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--surface)] px-5 text-sm font-bold text-[var(--sakura-ink)] transition-colors hover:bg-[var(--surface-muted)] sm:w-auto"
+        >
+          {copy.adminCardCta} →
+        </a>
+      </div>
+    </article>
+  </div>
+
+  <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    {copy.features.map((feature, idx) => (
+      <div class="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--sakura-section-alt)] p-4">
+        <div class="mb-2.5 inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--primary-soft)] tabular-nums text-[11px] font-bold text-[var(--primary)]">
+          0{idx + 1}
+        </div>
+        <h3 class="text-sm font-bold text-[var(--sakura-ink)]">{feature.title}</h3>
+        <p class="mt-1.5 text-xs leading-relaxed text-[var(--sakura-body)]">{feature.desc}</p>
+      </div>
+    ))}
+  </div>
+</section>
+
+<!-- Branches & Hours (Lavender Center Cards inspired by sakamoto.id) -->
+<section id="branches" class="border-y border-[var(--border)] bg-[var(--sakura-section-alt)] py-14 md:py-16">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6">
+    <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div class="max-w-2xl space-y-2">
+        <h2 class="text-2xl font-extrabold tracking-tight text-[var(--sakura-ink)] sm:text-3xl">
+          {copy.branchesHeading}
+        </h2>
+        <p class="text-sm leading-relaxed text-[var(--sakura-body)] sm:text-base">
+          {copy.branchesSubtitle}
+        </p>
+      </div>
+      <button
+        type="button"
+        data-open-trial
+        class="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] bg-[var(--sakura-cyan)] px-5 text-sm font-extrabold text-[var(--sakura-cyan-ink)] shadow-[var(--shadow-xs)] transition-opacity hover:opacity-90"
+      >
+        {copy.trialHeroBtn}
+      </button>
+    </div>
+
+    <div class="mt-8 grid gap-6 lg:grid-cols-3">
+      {SITE_CONFIG.branches.map((branch) => (
+        <article class="flex flex-col justify-between rounded-[var(--radius-md)] border border-[var(--sakura-center-border)] bg-[var(--sakura-center-bg)] p-6 shadow-[var(--shadow-xs)]">
+          <div>
+            <span class="inline-block rounded-full bg-[var(--surface)]/80 px-2.5 py-0.5 text-[11px] font-bold text-[var(--sakura-ink)]">
+              {branch.code}
+            </span>
+            <h3 class="mt-3 text-lg font-extrabold uppercase tracking-tight text-[var(--sakura-ink)]">
+              {branch.name}
+            </h3>
+            <p class="mt-2 flex items-start gap-2 text-xs leading-relaxed text-[var(--sakura-body)] sm:text-sm">
+              <svg viewBox="0 0 24 24" class="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-7-5.686-7-11a7 7 0 1 1 14 0c0 5.314-7 11-7 11Z" />
+                <circle cx="12" cy="10" r="2.5" />
+              </svg>
+              <span>{branch.address}</span>
+            </p>
+            <p class="mt-2 tabular-nums text-sm font-bold text-[var(--sakura-ink)]">
+              <a href={branch.phoneHref} class="hover:text-[var(--sakura-link-blue)] hover:underline">
+                {branch.phoneDisplay}
+              </a>
+            </p>
+            {branch.legalEntity && (
+              <p class="mt-1 text-xs text-[var(--muted-foreground)]">{branch.legalEntity}</p>
+            )}
+            <p class="mt-3 text-xs leading-relaxed text-[var(--sakura-body)]">
+              {branch.description[locale]}
+            </p>
+          </div>
+
+          <div class="mt-5 flex flex-wrap gap-2">
+            <button
+              type="button"
+              data-open-trial
+              data-branch={branch.code}
+              class="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[var(--radius-sm)] bg-[#4169e1] px-4 text-xs font-bold text-white transition-opacity hover:opacity-90"
+            >
+              {copy.trialCardBtn}
+            </button>
+            <a
+              href={`https://wa.me/${branch.whatsappNumber}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-[44px] items-center justify-center rounded-[var(--radius-sm)] bg-[var(--sakura-wa)] px-4 text-xs font-bold text-[var(--sakura-wa-ink)] transition-colors hover:bg-[var(--sakura-wa-hover)]"
+            >
+              {copy.waBtn}
+            </a>
+            <a
+              href={branch.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-[44px] items-center justify-center rounded-[var(--radius-sm)] bg-[var(--sakura-link-blue)] px-4 text-xs font-bold text-[#f5f6ff] transition-colors hover:bg-[var(--sakura-link-blue-hover)]"
+            >
+              {copy.mapsBtn}
+            </a>
+          </div>
+        </article>
+      ))}
+
+      <div class="flex flex-col justify-between rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow-xs)]">
+        <div>
+          <h3 class="text-lg font-extrabold text-[var(--sakura-ink)]">{copy.hoursTitle}</h3>
+          <dl class="mt-4 space-y-3 text-sm">
+            <div class="flex items-start justify-between gap-3">
+              <dt class="text-[var(--muted-foreground)]">{copy.weekdaysLabel}</dt>
+              <dd class="tabular-nums text-right font-bold text-[var(--sakura-ink)]">
+                {SITE_CONFIG.operatingHours.weekdays}
+              </dd>
+            </div>
+            <div class="flex items-start justify-between gap-3">
+              <dt class="text-[var(--muted-foreground)]">{copy.breakLabel}</dt>
+              <dd class="tabular-nums text-right font-bold text-[var(--sakura-ink)]">
+                {SITE_CONFIG.operatingHours.weekdayBreak}
+              </dd>
+            </div>
+            <div class="flex items-start justify-between gap-3">
+              <dt class="text-[var(--muted-foreground)]">{copy.saturdayLabel}</dt>
+              <dd class="tabular-nums text-right font-bold text-[var(--sakura-ink)]">
+                {SITE_CONFIG.operatingHours.saturday}
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        <p class="mt-6 border-t border-[var(--border)] pt-4 text-xs leading-relaxed text-[var(--muted-foreground)]">
+          {copy.contactNote}{' '}
+          <a
+            href={`mailto:${SITE_CONFIG.supportEmail}`}
+            class="font-bold text-[var(--sakura-link-rose)] hover:underline"
+          >
+            {SITE_CONFIG.supportEmail}
+          </a>
+          .
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Visi, Misi & Filosofi (Color-coded cards aligned with sakamoto.id) -->
+<VisionMissionSection locale={locale} />
+
+<!-- Invite-Only & Google OAuth Compliance Banner -->
+<section class="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+  <div class="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow-xs)] sm:flex sm:items-center sm:justify-between sm:gap-8 sm:p-8">
+    <div class="max-w-2xl space-y-2">
+      <h2 class="text-lg font-extrabold text-[var(--sakura-ink)]">{copy.inviteHeading}</h2>
+      <p class="text-sm leading-relaxed text-[var(--sakura-body)]">{copy.inviteText}</p>
+    </div>
+    <div class="mt-5 flex flex-wrap gap-3 sm:mt-0 sm:shrink-0">
+      <a
+        href={getRoutePath('privacy', 'en')}
+        class="inline-flex min-h-[44px] items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--sakura-section-alt)] px-4 text-sm font-bold text-[var(--sakura-ink)] transition-colors hover:bg-[var(--surface-muted)]"
+      >
+        {copy.invitePrivacyCta}
+      </a>
+      <a
+        href={getRoutePath('terms', 'en')}
+        class="inline-flex min-h-[44px] items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--sakura-section-alt)] px-4 text-sm font-bold text-[var(--sakura-ink)] transition-colors hover:bg-[var(--surface-muted)]"
+      >
+        {copy.inviteTermsCta}
+      </a>
+    </div>
+  </div>
+</section>

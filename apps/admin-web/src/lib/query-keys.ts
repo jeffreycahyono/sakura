@@ -1,0 +1,41 @@
+import type {
+  ListBranchesQuery,
+  ListImpersonationAuditQuery,
+  ListImpersonationTargetsQuery,
+  ListRoomsQuery,
+  ListSecurityAuditQuery,
+  ListUsersQuery,
+} from '@sakura/shared';
+
+export const queryKeys = {
+  auth: {
+    me: ['auth', 'me'] as const,
+  },
+  impersonation: {
+    all: ['impersonation'] as const,
+    targets: (query?: Partial<ListImpersonationTargetsQuery>) =>
+      ['impersonation', 'targets', query ?? {}] as const,
+  },
+  audit: {
+    all: ['audit'] as const,
+    impersonation: (query?: Partial<ListImpersonationAuditQuery>) =>
+      ['audit', 'impersonation', query ?? {}] as const,
+    security: (query?: Partial<ListSecurityAuditQuery>) =>
+      ['audit', 'security', query ?? {}] as const,
+  },
+  branches: {
+    all: ['branches'] as const,
+    list: (query?: ListBranchesQuery) => ['branches', 'list', query ?? {}] as const,
+    detail: (id: string) => ['branches', 'detail', id] as const,
+  },
+  rooms: {
+    all: ['rooms'] as const,
+    byBranch: (branchId: string, query?: ListRoomsQuery) =>
+      ['rooms', 'branch', branchId, query ?? {}] as const,
+  },
+  users: {
+    all: ['users'] as const,
+    list: (query?: Partial<ListUsersQuery>) => ['users', 'list', query ?? {}] as const,
+    detail: (id: string) => ['users', 'detail', id] as const,
+  },
+};
