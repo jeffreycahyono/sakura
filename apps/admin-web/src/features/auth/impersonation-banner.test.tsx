@@ -75,7 +75,6 @@ describe('ImpersonationBanner', () => {
       capabilities: restoredMe.capabilities,
       isLoading: false,
       isAuthenticated: true,
-      loginWithPassword: vi.fn(),
       logout: vi.fn(),
       startImpersonation: vi.fn(),
       stopImpersonation: stopMock,

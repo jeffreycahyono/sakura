@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import {
@@ -197,27 +198,47 @@ describe('Auth, 5-Role RBAC & Audited Impersonation (AUTH_MODE=enforced + real P
     if (adminPool) await adminPool.end();
   });
 
-  async function loginAs(email: string, password = TEST_PASSWORD): Promise<string> {
-    const res = await app.inject({
-      method: 'POST',
-      url: '/api/v1/auth/login',
-      payload: { email, password },
+  async function loginAs(email: string): Promise<string> {
+    const [user] = await adminDb
+      .select({ id: users.id })
+      .from(users)
+      .where(sql`LOWER(${users.email}) = LOWER(${email})`)
+      .limit(1);
+    if (!user) throw new Error(`Seeded test user not found: ${email}`);
+
+    const sessionId = crypto.randomUUID();
+    const token = crypto.randomBytes(32).toString('base64url');
+    await adminDb.insert(authSessions).values({
+      id: sessionId,
+      token,
+      userId: user.id,
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60_000),
     });
-    expect(res.statusCode).toBe(200);
-    return extractCookiePair(res.headers['set-cookie']);
+    return `sakura.session_token=${token}`;
   }
 
-  it('rejects unauthenticated requests when AUTH_MODE=enforced and allows login/me/logout', async () => {
+  it('rejects unauthenticated requests, disables password login, and allows session me/logout', async () => {
     const unauth = await app.inject({ method: 'GET', url: '/api/v1/branches' });
     expect(unauth.statusCode).toBe(401);
 
-    const badLogin = await app.inject({
+    const disabledPasswordLogin = await app.inject({
       method: 'POST',
       url: '/api/v1/auth/login',
-      payload: { email: 'jeffreycahyono@gmail.com', password: 'wrong' },
+      payload: { email: 'jeffreycahyono@gmail.com', password: TEST_PASSWORD },
     });
-    expect(badLogin.statusCode).toBe(401);
-    expect(apiErrorResponseSchema.parse(badLogin.json()).code).toBe('INVALID_CREDENTIALS');
+    expect(disabledPasswordLogin.statusCode).toBe(403);
+    expect(apiErrorResponseSchema.parse(disabledPasswordLogin.json()).code).toBe(
+      'PASSWORD_LOGIN_DISABLED',
+    );
+
+    const disabledBetterAuthEmail = await app.inject({
+      method: 'POST',
+      url: '/api/auth/sign-in/email',
+      headers: { 'content-type': 'application/json', origin: 'http://localhost:5173' },
+      payload: { email: 'jeffreycahyono@gmail.com', password: TEST_PASSWORD },
+    });
+    expect(disabledBetterAuthEmail.statusCode).toBeGreaterThanOrEqual(400);
+    expect(disabledBetterAuthEmail.statusCode).toBeLessThan(500);
 
     const cookie = await loginAs('jeffreycahyono@gmail.com');
     const meRes = await app.inject({

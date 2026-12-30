@@ -61,3 +61,12 @@ export class CurrentPasswordInvalidError extends ValidationDomainError {
     super('CURRENT_PASSWORD_INVALID', 'Kata sandi saat ini tidak sesuai.');
   }
 }
+
+export class PasswordLoginDisabledError extends ForbiddenDomainError {
+  constructor() {
+    super(
+      'PASSWORD_LOGIN_DISABLED',
+      'Login dengan kata sandi dinonaktifkan. Gunakan Masuk dengan Google (Gmail terdaftar).',
+    );
+  }
+}

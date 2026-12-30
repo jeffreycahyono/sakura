@@ -97,7 +97,7 @@ export class BetterAuthService implements OnModuleDestroy {
         modelName: 'verification',
       },
       emailAndPassword: {
-        enabled: true,
+        enabled: false,
         disableSignUp: true,
       },
       socialProviders:

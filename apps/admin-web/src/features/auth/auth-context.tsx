@@ -5,7 +5,6 @@ import type {
   AuthMeResponse,
   AuthUserSummary,
   ImpersonationSessionInfo,
-  LoginWithPasswordInput,
   StartImpersonationInput,
   UserRole,
 } from '@sakura/shared';
@@ -21,7 +20,6 @@ export interface AuthContextValue {
   capabilities: AuthCapabilities;
   isLoading: boolean;
   isAuthenticated: boolean;
-  loginWithPassword: (input: LoginWithPasswordInput) => Promise<AuthMeResponse>;
   logout: () => Promise<void>;
   startImpersonation: (input: StartImpersonationInput) => Promise<AuthMeResponse>;
   stopImpersonation: () => Promise<AuthMeResponse>;
@@ -104,15 +102,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [queryClient],
   );
 
-  const loginWithPassword = useCallback(
-    async (input: LoginWithPasswordInput): Promise<AuthMeResponse> => {
-      const next = await sakuraApi.auth.loginWithPassword(input);
-      applySessionAndPurgeTenantCache(next);
-      return next;
-    },
-    [applySessionAndPurgeTenantCache],
-  );
-
   const logout = useCallback(async (): Promise<void> => {
     try {
       await sakuraApi.auth.logout();
@@ -151,7 +140,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       capabilities: session?.capabilities ?? EMPTY_CAPABILITIES,
       isLoading: meQuery.isLoading,
       isAuthenticated: session !== null,
-      loginWithPassword,
       logout,
       startImpersonation,
       stopImpersonation,
@@ -160,7 +148,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [
       session,
       meQuery.isLoading,
-      loginWithPassword,
       logout,
       startImpersonation,
       stopImpersonation,

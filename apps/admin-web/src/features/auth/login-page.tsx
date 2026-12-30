@@ -1,11 +1,6 @@
 import { useState } from 'react';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { AlertCircle, LogIn } from 'lucide-react';
-import { toast } from 'sonner';
-import { loginWithPasswordSchema, type LoginWithPasswordInput } from '@sakura/shared';
-import type { z } from 'zod';
+import { Navigate, useLocation } from 'react-router-dom';
+import { AlertCircle } from 'lucide-react';
 import {
   Button,
   Card,
@@ -13,30 +8,16 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  Input,
-  Label,
-  SAKURA_BRAND,
-  SakuraLogo,
 } from '@sakura/ui';
 import { sakuraApi } from '../../lib/api';
 import { extractErrorMessage } from '../organization/view-models';
 import { getDefaultRouteForRole, useAuth } from './auth-context';
 
 export function LoginPage() {
-  const { isAuthenticated, effectiveUser, loginWithPassword } = useAuth();
-  const navigate = useNavigate();
+  const { isAuthenticated, effectiveUser } = useAuth();
   const location = useLocation();
   const [formError, setFormError] = useState<string | null>(null);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
-
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<z.input<typeof loginWithPasswordSchema>, unknown, LoginWithPasswordInput>({
-    resolver: zodResolver(loginWithPasswordSchema),
-    defaultValues: { email: '', password: '' },
-  });
 
   if (isAuthenticated && effectiveUser) {
     const returnTo =
@@ -45,22 +26,6 @@ export function LoginPage() {
         : getDefaultRouteForRole(effectiveUser.role);
     return <Navigate to={returnTo} replace />;
   }
-
-  const onSubmit = handleSubmit(async (values) => {
-    setFormError(null);
-    try {
-      const next = await loginWithPassword(values);
-      toast.success(`Selamat datang, ${next.effectiveUser.fullName}.`);
-      const destination =
-        typeof (location.state as { from?: unknown } | null)?.from === 'string' &&
-        (location.state as { from: string }).from !== '/login'
-          ? (location.state as { from: string }).from
-          : getDefaultRouteForRole(next.effectiveUser.role);
-      navigate(destination, { replace: true });
-    } catch (err) {
-      setFormError(extractErrorMessage(err, 'Email atau kata sandi salah.'));
-    }
-  });
 
   const handleGoogleSignIn = async () => {
     setFormError(null);
@@ -77,7 +42,7 @@ export function LoginPage() {
       setFormError(
         extractErrorMessage(
           err,
-          'Login Google belum tersedia. Silakan gunakan email & kata sandi.',
+          'Login Google sedang tidak tersedia. Silakan coba lagi beberapa saat lagi.',
         ),
       );
       setIsGoogleLoading(false);
@@ -88,15 +53,14 @@ export function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-[var(--background)] px-4 py-10">
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center">
-          <SakuraLogo size={60} className="shadow-[var(--shadow-sm)] rounded-[22%]" />
+          <div className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-md)] bg-[var(--primary)] text-xl font-bold text-white shadow-[var(--shadow-sm)]">
+            S
+          </div>
           <h1 className="mt-4 text-2xl font-bold tracking-tight text-[var(--foreground)]">
-            {SAKURA_BRAND.name}
+            SAKURA
           </h1>
-          <p className="mt-1 max-w-sm text-sm font-medium text-[var(--foreground)]/80">
-            {SAKURA_BRAND.fullName}
-          </p>
-          <p className="mt-1 text-xs font-medium text-[var(--muted-foreground)]">
-            {SAKURA_BRAND.organization}
+          <p className="mt-1 text-sm text-[var(--muted-foreground)]">
+            Sakamoto Center · JMC Kopo TKI &amp; Kota Baru Parahyangan
           </p>
         </div>
 
@@ -107,7 +71,7 @@ export function LoginPage() {
               Khusus akun Super Admin, Owner, Admin Cabang, dan Guru yang telah terdaftar.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-5">
+          <CardContent className="space-y-4">
             {formError && (
               <div
                 role="alert"
@@ -123,7 +87,7 @@ export function LoginPage() {
               variant="secondary"
               className="min-h-[44px] w-full justify-center gap-2.5"
               onClick={() => void handleGoogleSignIn()}
-              disabled={isGoogleLoading || isSubmitting}
+              disabled={isGoogleLoading}
             >
               <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                 <path
@@ -146,50 +110,10 @@ export function LoginPage() {
               {isGoogleLoading ? 'Mengarahkan ke Google...' : 'Masuk dengan Google'}
             </Button>
 
-            <div className="relative flex items-center py-1">
-              <div className="flex-grow border-t border-[var(--border)]" />
-              <span className="mx-3 shrink-0 text-xs font-medium text-[var(--muted-foreground)]">
-                atau dengan email &amp; kata sandi
-              </span>
-              <div className="flex-grow border-t border-[var(--border)]" />
-            </div>
-
-            <form onSubmit={onSubmit} className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="login-email">Email</Label>
-                <Input
-                  id="login-email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="nama@sakamoto-center.id"
-                  className="min-h-[44px]"
-                  {...register('email')}
-                />
-                {errors.email && (
-                  <p className="text-xs text-[var(--destructive)]">{errors.email.message}</p>
-                )}
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="login-password">Kata Sandi</Label>
-                <Input
-                  id="login-password"
-                  type="password"
-                  autoComplete="current-password"
-                  placeholder="Masukkan kata sandi"
-                  className="min-h-[44px]"
-                  {...register('password')}
-                />
-                {errors.password && (
-                  <p className="text-xs text-[var(--destructive)]">{errors.password.message}</p>
-                )}
-              </div>
-
-              <Button type="submit" className="min-h-[44px] w-full" disabled={isSubmitting}>
-                <LogIn className="h-4 w-4" />
-                {isSubmitting ? 'Memverifikasi...' : 'Masuk'}
-              </Button>
-            </form>
+            <p className="text-center text-xs leading-relaxed text-[var(--muted-foreground)]">
+              Demi keamanan, login kata sandi dinonaktifkan. Gunakan akun Gmail resmi yang telah
+              didaftarkan oleh Owner atau Admin Cabang Anda.
+            </p>
           </CardContent>
         </Card>
 

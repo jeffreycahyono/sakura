@@ -16,7 +16,6 @@ vi.mock('../../lib/api', () => ({
   sakuraApi: {
     auth: {
       me: (...args: unknown[]) => mockMe(...args),
-      loginWithPassword: vi.fn(),
       logout: vi.fn(),
     },
     impersonation: {

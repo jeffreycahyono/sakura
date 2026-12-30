@@ -6,7 +6,6 @@ import type { AuthMeResponse } from '@sakura/shared';
 import { AuthProvider, useAuth } from './auth-context';
 
 const mockMe = vi.fn();
-const mockLogin = vi.fn();
 const mockLogout = vi.fn();
 const mockStartImpersonation = vi.fn();
 const mockStopImpersonation = vi.fn();
@@ -15,7 +14,6 @@ vi.mock('../../lib/api', () => ({
   sakuraApi: {
     auth: {
       me: (...args: unknown[]) => mockMe(...args),
-      loginWithPassword: (...args: unknown[]) => mockLogin(...args),
       logout: (...args: unknown[]) => mockLogout(...args),
     },
     impersonation: {
@@ -87,17 +85,6 @@ function Probe() {
       <button
         type="button"
         onClick={() =>
-          void auth.loginWithPassword({
-            email: 'jeffreycahyono@gmail.com',
-            password: 'SakuraDev123!',
-          })
-        }
-      >
-        login
-      </button>
-      <button
-        type="button"
-        onClick={() =>
           void auth.startImpersonation({ targetUserId: dinaUser.id, reason: 'Live test' })
         }
       >
@@ -116,20 +103,17 @@ function Probe() {
 describe('AuthProvider live session transitions (regression test)', () => {
   beforeEach(() => {
     mockMe.mockReset();
-    mockLogin.mockReset();
     mockLogout.mockReset();
     mockStartImpersonation.mockReset();
     mockStopImpersonation.mockReset();
   });
 
-  it('immediately updates auth state without page reload on login, impersonate, stop, and logout while purging tenant cache', async () => {
+  it('immediately updates auth state without page reload on impersonate, stop, and logout while purging tenant cache', async () => {
     const user = userEvent.setup();
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    // Seed non-auth tenant cache to verify purging
-    queryClient.setQueryData(['branches', 'list', {}], [{ code: 'OLD' }]);
+    queryClient.setQueryData(['branches', 'list', {}], [{ code: 'TKI' }, { code: 'KBP' }]);
 
-    mockMe.mockResolvedValue(null);
-    mockLogin.mockResolvedValue(saSession);
+    mockMe.mockResolvedValue(saSession);
     mockStartImpersonation.mockResolvedValue(impDinaSession);
     mockStopImpersonation.mockResolvedValue(saSession);
     mockLogout.mockResolvedValue(undefined);
@@ -142,19 +126,12 @@ describe('AuthProvider live session transitions (regression test)', () => {
       </QueryClientProvider>,
     );
 
-    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('anonymous'));
-
-    // 1. Login
-    await user.click(screen.getByRole('button', { name: 'login' }));
     await waitFor(() => {
       expect(screen.getByTestId('status')).toHaveTextContent('authenticated');
       expect(screen.getByTestId('effective')).toHaveTextContent('Jeffrey Cahyono');
-      expect(screen.getByTestId('role')).toHaveTextContent('SUPER_ADMIN');
     });
-    expect(queryClient.getQueryData(['branches', 'list', {}])).toBeUndefined();
 
-    // 2. Start impersonation
-    queryClient.setQueryData(['branches', 'list', {}], [{ code: 'TKI' }, { code: 'KBP' }]);
+    // 1. Start impersonation
     await user.click(screen.getByRole('button', { name: 'impersonate' }));
     await waitFor(() => {
       expect(screen.getByTestId('effective')).toHaveTextContent('Dina');
@@ -162,14 +139,14 @@ describe('AuthProvider live session transitions (regression test)', () => {
     });
     expect(queryClient.getQueryData(['branches', 'list', {}])).toBeUndefined();
 
-    // 3. Stop impersonation
+    // 2. Stop impersonation
     await user.click(screen.getByRole('button', { name: 'stop' }));
     await waitFor(() => {
       expect(screen.getByTestId('effective')).toHaveTextContent('Jeffrey Cahyono');
       expect(screen.getByTestId('role')).toHaveTextContent('SUPER_ADMIN');
     });
 
-    // 4. Logout
+    // 3. Logout
     await user.click(screen.getByRole('button', { name: 'logout' }));
     await waitFor(() => {
       expect(screen.getByTestId('status')).toHaveTextContent('anonymous');

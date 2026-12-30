@@ -12,13 +12,9 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
-  changePasswordSchema,
-  loginWithPasswordSchema,
   waOtpRequestSchema,
   waOtpVerifySchema,
   type AuthMeResponse,
-  type ChangePasswordInput,
-  type LoginWithPasswordInput,
   type WaOtpRequestInput,
   type WaOtpRequestResponse,
   type WaOtpVerifyInput,
@@ -36,6 +32,7 @@ import {
 import { AuthService } from '../application/auth.service';
 import { BetterAuthService } from '../application/better-auth.service';
 import { WaOtpService } from '../application/wa-otp.service';
+import { PasswordLoginDisabledError } from '../domain/auth.errors';
 
 function extractReqMeta(req: FastifyRequest) {
   const ua = req.headers['user-agent'];
@@ -63,16 +60,10 @@ export class AuthController {
 
   @Public()
   @Post('api/v1/auth/login')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Login staf dengan email & kata sandi' })
-  async login(
-    @Body(new ZodValidationPipe(loginWithPasswordSchema)) body: LoginWithPasswordInput,
-    @Req() req: FastifyRequest,
-    @Res({ passthrough: true }) reply: FastifyReply,
-  ): Promise<AuthMeResponse> {
-    const { token, authMe } = await this.authService.loginWithPassword(body, extractReqMeta(req));
-    appendSetCookieHeaders(reply, buildSessionCookieHeader(token));
-    return authMe;
+  @HttpCode(HttpStatus.FORBIDDEN)
+  @ApiOperation({ summary: 'Login dengan email & kata sandi (dinonaktifkan demi keamanan)' })
+  async login(): Promise<never> {
+    throw new PasswordLoginDisabledError();
   }
 
   @Post('api/v1/auth/logout')
@@ -89,15 +80,10 @@ export class AuthController {
 
   @Post('api/v1/auth/password/change')
   @DisallowImpersonation()
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Ganti kata sandi akun sendiri (diblokir saat Mode Login Sebagai)' })
-  async changePassword(
-    @Actor() actor: ActorContext,
-    @Body(new ZodValidationPipe(changePasswordSchema)) body: ChangePasswordInput,
-    @Req() req: FastifyRequest,
-  ): Promise<{ ok: true }> {
-    await this.authService.changePassword(actor, body, extractReqMeta(req));
-    return { ok: true };
+  @HttpCode(HttpStatus.FORBIDDEN)
+  @ApiOperation({ summary: 'Ganti kata sandi (dinonaktifkan — gunakan Google OAuth2)' })
+  async changePassword(): Promise<never> {
+    throw new PasswordLoginDisabledError();
   }
 
   @Public()

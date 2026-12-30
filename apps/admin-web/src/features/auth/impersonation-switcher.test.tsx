@@ -115,7 +115,6 @@ describe('ImpersonationSwitcher', () => {
       },
       isLoading: false,
       isAuthenticated: true,
-      loginWithPassword: vi.fn(),
       logout: vi.fn(),
       startImpersonation: startMock,
       stopImpersonation: vi.fn(),

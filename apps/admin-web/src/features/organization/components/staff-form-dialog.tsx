@@ -279,11 +279,11 @@ export function StaffFormDialog({
               )}
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="staff-email">Email</Label>
+              <Label htmlFor="staff-email">Email (Akun Google / Gmail)</Label>
               <Input
                 id="staff-email"
                 type="email"
-                placeholder="nama@sakamoto-center.id"
+                placeholder="nama@gmail.com"
                 {...register('email')}
               />
               {errors.email && (
@@ -291,21 +291,6 @@ export function StaffFormDialog({
               )}
             </div>
           </div>
-
-          {!editingUser && (
-            <div className="space-y-1.5">
-              <Label htmlFor="staff-password">Kata Sandi Awal (Opsional)</Label>
-              <Input
-                id="staff-password"
-                type="password"
-                placeholder="Minimal 8 karakter (kosongkan jika hanya login Google)"
-                {...register('password')}
-              />
-              {errors.password && (
-                <p className="text-xs text-[var(--destructive)]">{errors.password.message}</p>
-              )}
-            </div>
-          )}
 
           {role === 'TEACHER' && (
             <div className="space-y-4 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-muted)]/40 p-3.5">
