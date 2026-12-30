@@ -10,10 +10,14 @@
     "dev": "turbo run dev",
     "build": "turbo run build",
     "preview": "turbo run preview",
-    "check": "turbo run check",
-    "test": "turbo run test",
-    "test:unit": "turbo run test:unit",
+    "check": "turbo run check && pnpm release:check",
+    "test": "turbo run test && pnpm release:test",
+    "test:unit": "turbo run test:unit && pnpm release:test",
     "test:integration": "turbo run test:integration",
+    "release": "tsx tools/release/src/cli.ts",
+    "release:dry": "tsx tools/release/src/cli.ts --dry-run",
+    "release:check": "tsc -p tools/release/tsconfig.json --noEmit",
+    "release:test": "vitest run -c tools/release/vitest.config.ts",
     "db:migrate": "pnpm --filter @sakura/db migrate",
     "db:clear": "pnpm --filter @sakura/db clear",
     "db:seed": "pnpm --filter @sakura/db seed",
@@ -25,15 +29,20 @@
     "landing:preview": "pnpm --filter @sakura/landing preview",
     "landing:deploy": "pnpm --filter @sakura/landing run deploy:prod",
     "landing:deploy:preview": "pnpm --filter @sakura/landing run deploy:preview",
-    "landing:release": "pnpm --filter @sakura/landing run release",
-    "landing:release:patch": "pnpm --filter @sakura/landing run release:patch",
-    "landing:release:minor": "pnpm --filter @sakura/landing run release:minor",
-    "landing:release:major": "pnpm --filter @sakura/landing run release:major",
     "docs:dev": "pnpm --filter @sakura/docs dev",
     "docs:build": "pnpm --filter @sakura/docs build",
     "docs:preview": "pnpm --filter @sakura/docs preview"
   },
   "devDependencies": {
-    "turbo": "^2.11.13"
+    "@semantic-release/commit-analyzer": "^13.0.1",
+    "@semantic-release/release-notes-generator": "^14.1.1",
+    "@types/node": "^22.20.8",
+    "@types/semver": "^7.8.0",
+    "conventional-changelog-conventionalcommits": "^9.3.1",
+    "semver": "^7.8.6",
+    "tsx": "^4.23.16",
+    "turbo": "^2.11.13",
+    "typescript": "~5.8.3",
+    "vitest": "^3.2.7"
   }
 }

@@ -4,6 +4,13 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: 'Git ref to deploy'
+        required: false
+        type: string
+        default: ''
 
 concurrency:
   group: deploy-landing-${{ github.ref }}
@@ -17,10 +24,12 @@ jobs:
   deploy:
     name: Build & Deploy @sakura/landing
     runs-on: ubuntu-latest
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'landing-v') || startsWith(github.event.release.tag_name, 'v')
+    if: github.event_name == 'workflow_call' || github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'landing-v') || startsWith(github.event.release.tag_name, 'v')
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || '' }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4

@@ -1,0 +1,83 @@
+name: Semantic Release (Per-Workspace)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run release planner in dry-run mode (no commits, tags, or releases)'
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  deployments: write
+
+jobs:
+  release:
+    name: Detect Changes & Release Workspaces
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip ci]')
+    outputs:
+      has_releases: ${{ steps.run_release.outputs.has_releases }}
+      released_json: ${{ steps.run_release.outputs.released_json }}
+      landing_released: ${{ steps.run_release.outputs.landing_released }}
+      api_released: ${{ steps.run_release.outputs.api_released }}
+      admin_web_released: ${{ steps.run_release.outputs.admin_web_released }}
+      docs_released: ${{ steps.run_release.outputs.docs_released }}
+      shared_released: ${{ steps.run_release.outputs.shared_released }}
+      db_released: ${{ steps.run_release.outputs.db_released }}
+      api_client_released: ${{ steps.run_release.outputs.api_client_released }}
+      ui_released: ${{ steps.run_release.outputs.ui_released }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run quality gate (check, unit tests, build)
+        run: pnpm check && pnpm test:unit && pnpm build
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Run monorepo semantic release
+        id: run_release
+        env:
+          GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            pnpm release:dry
+          else
+            pnpm release
+          fi
+
+  deploy-landing:
+    name: Deploy @sakura/landing
+    needs: release
+    if: needs.release.outputs.landing_released == 'true' && inputs.dry_run != true
+    uses: ./.github/workflows/deploy-landing.yml
+    with:
+      ref: main
+    secrets: inherit

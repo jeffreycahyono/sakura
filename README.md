@@ -61,3 +61,23 @@ pnpm check
 pnpm test
 pnpm build
 ```
+
+## Versioning & Semantic Release
+
+Setiap aplikasi (`apps/*`) dan paket bersama (`packages/*`) memiliki versi **independen** dengan format tag git `<slug>-vX.Y.Z` (contoh: `landing-v0.2.0`, `api-v0.2.0`, `db-v0.1.1`, `admin-web-v0.2.0`).
+
+- **Aturan Conventional Commits** (dianalisis otomatis oleh `@semantic-release/commit-analyzer` + `@semantic-release/release-notes-generator`):
+  - `fix:`, `fix(scope):`, `perf:`, `revert:` → **patch** (`0.1.0` → `0.1.1`)
+  - `feat:`, `feat(scope):` → **minor** (`0.1.0` → `0.2.0`)
+  - `feat!:`, `fix!:`, atau footer `BREAKING CHANGE:` → **major** (`0.1.0` → `1.0.0`)
+  - `chore:`, `docs:`, `refactor:`, `test:`, `ci:`, `style:`, `build:` → tidak memicu rilis
+- **Cascading Dependency Bump**: Ketika paket di `packages/*` (mis. `@sakura/ui` atau `@sakura/shared`) mengalami rilis, seluruh workspace yang bergantung padanya secara otomatis mendapatkan **patch bump** (atau tetap menggunakan bump yang lebih tinggi jika memiliki perubahan langsung) dan mencatat perubahan dependensi di `CHANGELOG.md`.
+- **Otomatisasi CI/CD**:
+  - Setiap push ke `main` menjalankan `.github/workflows/release.yml` (quality gate → bump versi & `CHANGELOG.md` → satu commit `[skip ci]` → tag git per workspace → GitHub Release).
+  - Jika `@sakura/landing` dirilis, `deploy-landing.yml` otomatis dipanggil via `workflow_call` untuk deploy ke Cloudflare Pages.
+- **Pratinjau lokal (tanpa mengubah file/git)**:
+
+```bash
+pnpm release:dry   # Lihat rencana rilis per workspace berdasarkan riwayat git
+pnpm release:test  # Jalankan unit & integration test tool rilis
+```
