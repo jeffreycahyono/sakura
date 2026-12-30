@@ -80,6 +80,19 @@ sakura/
 * **RLS:** Every authenticated API request wraps database queries in a transaction setting `SET LOCAL app.current_user_id` and `SET LOCAL app.current_branch_id`, enforcing branch isolation directly in PostgreSQL.
 * **Search:** Enable `pg_trgm` and `unaccent` extensions in PostgreSQL migrations for fast `ILIKE` / similarity search across student names, parent phone numbers, book codes, and invoice numbers.
 
+### 3.5 Timezone Standard & Date/Time Display Policy
+* **Default Application Timezone (`Asia/Jakarta` / UTC+7 / WIB):** All times displayed and written across SAKURA (`admin-web`, `parents-pwa`, generated PDFs, and WhatsApp notifications) default to **Jakarta time (`Asia/Jakarta`, UTC+7 / WIB)**.
+* **Global Constant (No Per-Branch DB Column):** Configured as a single global application constant (`Asia/Jakarta`) in `@sakura/shared`; no `timezone` column is added to `branches` at this stage since both TKI and KBP operate in Bandung (WIB).
+* **Storage & Server Evaluation:**
+  * Audit and event timestamps are stored in PostgreSQL as `TIMESTAMPTZ` in **UTC** and formatted at the presentation boundary.
+  * Pure calendar dates use `DATE` (`YYYY-MM-DD`) and recurring class slots use `TIME` (`HH:mm`), always interpreted in `Asia/Jakarta` (UTC+7).
+  * All server-side business rules and scheduled jobs (operating hours, `Happy Hour` `17:00–18:00`, invoice overdue cut-off on the 10th at `12:00 WIB`, July 1st coupon reset, BullMQ reminders) are **always evaluated in `Asia/Jakarta` (UTC+7)**.
+* **Optional Client-Side Device Timezone Toggle:** Users accessing the web/PWA apps from outside WIB (e.g., WITA/WIT or abroad) may toggle display timestamps to their **device/browser local timezone** as a client-side UI preference. When toggled, the displayed timezone label dynamically reflects the active local zone so users never confuse local time with WIB; underlying business cut-offs remain anchored to `Asia/Jakarta`.
+* **Timezone Label & 24-Hour Bilingual Format:**
+  * Display an **explicit timezone label** (`WIB` by default, or the active local zone when toggled) on timestamps and critical deadlines (invoice due dates, payment timestamps, audit logs, WhatsApp notifications, official PDFs).
+  * Keep recurring **schedule slots compact** (e.g., `15:00–16:00`, with timezone context shown in the section/table header when helpful).
+  * Use a **uniform 24-hour clock format** across both Indonesian (`ID`) and English (`EN`) interfaces and PDFs (e.g., `17:00 WIB`, `15:00–16:00`) to avoid AM/PM ambiguity.
+
 ---
 
 ## 4. Licensing & Cost Summary

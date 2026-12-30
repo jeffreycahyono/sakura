@@ -105,7 +105,8 @@ Design every domain capability around **pure functions** separated from I/O and 
 - **Single Source of Truth for Contracts**: Define domain enums, request/response DTOs, and validation schemas with **Zod** in `@sakura/shared` and infer TypeScript types with `z.infer<typeof ...>`.
 - **Currency & Time Discipline**:
   - Store Indonesian Rupiah (IDR) as integer `BIGINT` (in TypeScript, `number` within safe integer bounds or `bigint` as standardized in `@sakura/shared`), never floating-point.
-  - Store timestamps as `TIMESTAMPTZ` in UTC; format to `Asia/Jakarta` (WIB) only at the presentation boundary or in explicit timezone-aware pure helpers.
+  - **Default Timezone (`Asia/Jakarta` / UTC+7 / WIB)**: All times displayed/written across the app, PDFs, and WhatsApp notifications default to **Jakarta time (`Asia/Jakarta`, UTC+7 / WIB)** via a global constant in `@sakura/shared` (no `branches.timezone` DB column). Users may optionally toggle UI display to their device/browser local timezone, while all server-side business rules and scheduled jobs remain evaluated in `Asia/Jakarta`.
+  - **Formatting**: Store timestamps as `TIMESTAMPTZ` in UTC; format at the presentation boundary using a **uniform 24-hour clock** across both `ID` and `EN` (e.g., `17:00 WIB`). Show the explicit timezone label (`WIB` or active local zone when toggled) on timestamps and critical deadlines (invoices, audit logs, WA messages), and keep recurring schedule slots compact (e.g., `15:00–16:00`).
   - Use ISO `YYYY-MM-DD` strings for calendar `DATE` fields and `HH:mm` / `HH:mm:ss` for class slot `TIME` fields.
 
 ---

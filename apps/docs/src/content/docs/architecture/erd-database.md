@@ -33,10 +33,12 @@ Dokumen ini merupakan spesifikasi rancangan basis data relasional (**PostgreSQL 
 
 1. **Kunci Primer (`Primary Key`)**: Seluruh tabel utama menggunakan `UUID` dengan generator bawaan PostgreSQL `gen_random_uuid()` (atau UUIDv7 untuk urutan kronologis indeks B-Tree yang optimal).
 2. **Penamaan Tabel & Kolom**: Menggunakan format `snake_case`, nama tabel berbentuk jamak (`branches`, `users`, `students`), dan kunci asing menggunakan pola `<singular_entity>_id` (atau nama peran eksplisit seperti `primary_teacher_id`, `actual_teacher_id`).
-3. **Tipe Waktu & Nominal Uang**:
-   * Waktu kejadian (*audit timestamps*): `TIMESTAMPTZ` (`TIMESTAMP WITH TIME ZONE`), selalu disimpan dalam UTC dan ditampilkan dalam `Asia/Jakarta` (WIB).
+3. **Tipe Waktu, Zona Waktu Default (`Asia/Jakarta` / UTC+7) & Nominal Uang**:
+   * **Standar Zona Waktu Default**: Seluruh waktu yang tertulis di aplikasi, dokumen PDF, dan notifikasi WhatsApp secara *default* menggunakan waktu **Jakarta (`Asia/Jakarta`, UTC+7 / WIB)** yang ditetapkan sebagai **konstanta global aplikasi** (belum memerlukan kolom `timezone` terpisah pada tabel `branches`). Pengguna pada antarmuka web/PWA tetap dapat mengaktifkan *toggle* opsional ke zona waktu perangkat lokalnya, sementara seluruh validasi aturan bisnis dan *scheduled jobs* di server tetap mengacu pada `Asia/Jakarta`.
+   * **Format & Label Tampilan**: Menggunakan **format 24-jam secara seragam** baik untuk Bahasa Indonesia (`ID`) maupun English (`EN`) (contoh: `17:00 WIB`), dengan label zona waktu eksplisit (`WIB` atau zona lokal saat *toggle* aktif) pada *timestamp* & batas waktu kritis (invoice, audit log, notifikasi WA) serta tampilan ringkas pada slot jadwal rutin (`15:00–16:00`).
+   * Waktu kejadian (*audit timestamps*): `TIMESTAMPTZ` (`TIMESTAMP WITH TIME ZONE`), selalu disimpan dalam **UTC** dan diformat pada lapisan presentasi (default `Asia/Jakarta` / WIB).
    * Tanggal kalender murni (tanggal lahir, tanggal sesi, hari libur): `DATE`.
-   * Jam slot kelas (mis. `15:00` – `16:00`): `TIME`.
+   * Jam slot kelas (mis. `15:00` – `16:00` WIB): `TIME`.
    * Nominal mata uang Rupiah: `BIGINT` (menyimpan satuan Rupiah bulat, contoh `1850000`, bebas galat *floating-point*).
 4. **Pemodelan Peran Pengguna (`SUPER_ADMIN`, `OWNER`, `BRANCH_ADMIN`, `TEACHER`, `PARENT`) & *Eager User Creation***:
    * Seluruh kredensial akun yang dapat *login* ke aplikasi disimpan secara terpusat di tabel **`users`** (terintegrasi dengan **Better Auth** via `auth_sessions`, `auth_accounts`, `auth_verifications`) dan dibedakan oleh kolom `role` (`user_role_enum`: `'SUPER_ADMIN'`, `'OWNER'`, `'BRANCH_ADMIN'`, `'TEACHER'`, `'PARENT'`).
