@@ -168,4 +168,44 @@ describe('api-client Domain 2 (multi-parent household)', () => {
     await client.students.delete(STUDENT_ID);
     expect(fetchImpl.mock.calls[1]?.[1]?.method).toBe('DELETE');
   });
+
+  it('calls studentSync endpoints including multipart extractFile', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(
+        mockJsonResponse({
+          googleSheets: {
+            serviceAccountConfigured: false,
+            serviceAccountEmail: null,
+            publicLinkFallbackEnabled: true,
+          },
+          agyAssist: { configured: true, healthy: true, defaultModel: 'flash' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        mockJsonResponse({
+          sourceType: 'FILE_UPLOAD',
+          sourceLabel: 'siswa.csv',
+          spreadsheetId: null,
+          sheetNames: [],
+          selectedSheetName: null,
+          headers: ['Nama', 'Tingkat'],
+          rows: [['Rara', 'Grade 4']],
+          suggestedMapping: { fullName: 'Nama', grade: 'Tingkat' },
+          totalExtractedRows: 1,
+        }),
+      );
+
+    const client = createSakuraApiClient({ baseUrl: 'http://localhost:4000', fetchImpl });
+    const caps = await client.studentSync.capabilities();
+    expect(caps.agyAssist.healthy).toBe(true);
+
+    const extracted = await client.studentSync.extractFile({
+      file: new Blob(['Nama,Tingkat\nRara,Grade 4'], { type: 'text/csv' }),
+      filename: 'siswa.csv',
+      headerRowIndex: 1,
+    });
+    expect(extracted.totalExtractedRows).toBe(1);
+    expect(fetchImpl.mock.calls[1]?.[1]?.body).toBeInstanceOf(FormData);
+  });
 });

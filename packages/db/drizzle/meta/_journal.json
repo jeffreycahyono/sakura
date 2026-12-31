@@ -50,6 +50,13 @@
       "when": 1767090300000,
       "tag": "0006_multi_parent_members",
       "breakpoints": false
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1767090400000,
+      "tag": "0007_student_sync_profiles_and_runs",
+      "breakpoints": false
     }
   ]
 }

@@ -15,6 +15,7 @@ import { UsersPage } from './features/organization/pages/users-page';
 import { ParentDetailPage } from './features/students/pages/parent-detail-page';
 import { ParentsPage } from './features/students/pages/parents-page';
 import { StudentDetailPage } from './features/students/pages/student-detail-page';
+import { StudentSyncPage } from './features/students/pages/student-sync-page';
 import { StudentsPage } from './features/students/pages/students-page';
 
 const queryClient = new QueryClient({
@@ -94,6 +95,14 @@ export function App() {
                 element={
                   <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'OWNER', 'BRANCH_ADMIN', 'TEACHER']}>
                     <StudentsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/students/sync"
+                element={
+                  <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'OWNER', 'BRANCH_ADMIN']}>
+                    <StudentSyncPage />
                   </ProtectedRoute>
                 }
               />

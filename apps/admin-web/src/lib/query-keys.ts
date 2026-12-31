@@ -55,4 +55,9 @@ export const queryKeys = {
     list: (query?: Partial<ListStudentsQuery>) => ['students', 'list', query ?? {}] as const,
     detail: (id: string) => ['students', 'detail', id] as const,
   },
+  studentSync: {
+    all: ['student-sync'] as const,
+    capabilities: ['student-sync', 'capabilities'] as const,
+    profile: (branchId?: string) => ['student-sync', 'profile', branchId ?? 'default'] as const,
+  },
 };

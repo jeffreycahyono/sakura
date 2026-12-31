@@ -1,15 +1,29 @@
 import {
+  aiSuggestMappingResponseSchema,
   curriculumGradeListResponseSchema,
+  extractSyncSourceResponseSchema,
+  googleSheetInspectResponseSchema,
   paginatedParentsResponseSchema,
   paginatedStudentsResponseSchema,
   parentDetailSchema,
   parentMeResponseSchema,
   removeParentMemberResponseSchema,
   studentDetailSchema,
+  studentSyncCapabilitiesResponseSchema,
+  studentSyncCommitResponseSchema,
+  studentSyncPreviewResponseSchema,
+  studentSyncProfileSchema,
+  studentSyncProfileWithRunsSchema,
+  type AiSuggestMappingInput,
+  type AiSuggestMappingResponse,
   type CreateParentFormInput,
   type CreateParentMemberFormInput,
   type CreateStudentFormInput,
   type CurriculumGradeDto,
+  type ExtractSyncSourceInput,
+  type ExtractSyncSourceResponse,
+  type GoogleSheetInspectInput,
+  type GoogleSheetInspectResponse,
   type ListParentsQuery,
   type ListStudentsQuery,
   type PaginatedParentsResponse,
@@ -18,9 +32,17 @@ import {
   type ParentMeResponse,
   type RemoveParentMemberResponse,
   type StudentDetailDto,
+  type StudentSyncCapabilitiesResponse,
+  type StudentSyncCommitInput,
+  type StudentSyncCommitResponse,
+  type StudentSyncPreviewInput,
+  type StudentSyncPreviewResponse,
+  type StudentSyncProfileDto,
+  type StudentSyncProfileWithRunsResponse,
   type UpdateParentFormInput,
   type UpdateParentMemberFormInput,
   type UpdateStudentFormInput,
+  type UpsertStudentSyncProfileInput,
 } from '@sakura/shared';
 import type { createHttpClient } from './http.js';
 
@@ -115,6 +137,78 @@ export function createStudentsApiModules(request: RequestFn) {
           `/api/v1/students/${encodeURIComponent(id)}/restore`,
           { method: 'POST' },
           studentDetailSchema,
+        ),
+    },
+    studentSync: {
+      capabilities: (): Promise<StudentSyncCapabilitiesResponse> =>
+        request(
+          '/api/v1/students/sync/capabilities',
+          { method: 'GET' },
+          studentSyncCapabilitiesResponseSchema,
+        ),
+      getProfile: (branchId?: string): Promise<StudentSyncProfileWithRunsResponse> =>
+        request(
+          '/api/v1/students/sync/profile',
+          { method: 'GET', query: branchId ? { branchId } : undefined },
+          studentSyncProfileWithRunsSchema,
+        ),
+      saveProfile: (input: UpsertStudentSyncProfileInput): Promise<StudentSyncProfileDto> =>
+        request(
+          '/api/v1/students/sync/profile',
+          { method: 'PUT', body: input },
+          studentSyncProfileSchema,
+        ),
+      inspectGoogleSheet: (input: GoogleSheetInspectInput): Promise<GoogleSheetInspectResponse> =>
+        request(
+          '/api/v1/students/sync/google-sheet/inspect',
+          { method: 'POST', body: input },
+          googleSheetInspectResponseSchema,
+        ),
+      extractJson: (input: ExtractSyncSourceInput): Promise<ExtractSyncSourceResponse> =>
+        request(
+          '/api/v1/students/sync/extract',
+          { method: 'POST', body: input },
+          extractSyncSourceResponseSchema,
+        ),
+      extractFile: (input: {
+        file: File | Blob;
+        filename?: string;
+        branchId?: string;
+        sheetName?: string;
+        headerRowIndex?: number;
+      }): Promise<ExtractSyncSourceResponse> => {
+        const form = new FormData();
+        if (input.branchId) form.append('branchId', input.branchId);
+        if (input.sheetName) form.append('sheetName', input.sheetName);
+        if (input.headerRowIndex) form.append('headerRowIndex', String(input.headerRowIndex));
+        if (input.filename) {
+          form.append('file', input.file, input.filename);
+        } else {
+          form.append('file', input.file);
+        }
+        return request(
+          '/api/v1/students/sync/extract',
+          { method: 'POST', body: form },
+          extractSyncSourceResponseSchema,
+        );
+      },
+      aiSuggestMapping: (input: AiSuggestMappingInput): Promise<AiSuggestMappingResponse> =>
+        request(
+          '/api/v1/students/sync/ai-suggest-mapping',
+          { method: 'POST', body: input },
+          aiSuggestMappingResponseSchema,
+        ),
+      preview: (input: StudentSyncPreviewInput): Promise<StudentSyncPreviewResponse> =>
+        request(
+          '/api/v1/students/sync/preview',
+          { method: 'POST', body: input },
+          studentSyncPreviewResponseSchema,
+        ),
+      commit: (input: StudentSyncCommitInput): Promise<StudentSyncCommitResponse> =>
+        request(
+          '/api/v1/students/sync/commit',
+          { method: 'POST', body: input },
+          studentSyncCommitResponseSchema,
         ),
     },
   };

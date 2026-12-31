@@ -7,7 +7,7 @@ import {
   useReactTable,
   type ColumnDef,
 } from '@tanstack/react-table';
-import { GraduationCap, Pencil, Plus, RotateCcw, Search } from 'lucide-react';
+import { FileSpreadsheet, GraduationCap, Pencil, Plus, RotateCcw, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   BOOK_LANGUAGES,
@@ -305,15 +305,23 @@ export function StudentsPage() {
         }
         action={
           canManage ? (
-            <Button
-              onClick={() => {
-                setEditingStudentId(null);
-                setDialogOpen(true);
-              }}
-            >
-              <Plus className="h-4 w-4" />
-              Daftarkan Siswa
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="secondary" asChild>
+                <Link to="/students/sync">
+                  <FileSpreadsheet className="h-4 w-4" />
+                  Sinkronisasi Sheet
+                </Link>
+              </Button>
+              <Button
+                onClick={() => {
+                  setEditingStudentId(null);
+                  setDialogOpen(true);
+                }}
+              >
+                <Plus className="h-4 w-4" />
+                Daftarkan Siswa
+              </Button>
+            </div>
           ) : undefined
         }
       />
