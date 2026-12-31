@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.0](https://github.com/jeffreycahyono/sakura/compare/docs-v0.2.0...docs-v0.3.0) (2026-12-31)
+
+### Features
+
+* docs.sakuracenter.id with basic auth ([12dd9a2](https://github.com/jeffreycahyono/sakura/commit/12dd9a2bff1d840527d71c61bca5f4ba428c479e))
+* Multi-Login Orang Tua (parents + parent_members) ([0accf9f](https://github.com/jeffreycahyono/sakura/commit/0accf9f0033974a3545524e6129eb6ebbb2473a8))
+* Sinkronisasi Data Siswa google sheets dan file upload ([7853e1c](https://github.com/jeffreycahyono/sakura/commit/7853e1cd8f25830810b43e26bf06ba3c5e50f48d))
+* WAHA whatsapp integration ([7b5e445](https://github.com/jeffreycahyono/sakura/commit/7b5e445d5c108975c112d4538b57fa621be972dc))
+
 ## [0.2.0](https://github.com/jeffreycahyono/sakura/compare/5633f7b98c6d34c99c21187e0f4aab9cea21217c...docs-v0.2.0) (2026-12-30)
 
 ### Features

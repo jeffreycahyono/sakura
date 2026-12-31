@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.3.0](https://github.com/jeffreycahyono/sakura/compare/api-v0.2.0...api-v0.3.0) (2026-12-31)
+
+### Features
+
+* Akses cepat Orang Tua & Guru dari tabel dan detail siswa & Mengganti kolom "Jumlah Anak" menjadi "Nama Anak" di tabel orang tua ([c59a307](https://github.com/jeffreycahyono/sakura/commit/c59a307bda2f07c7f874e35b50e5b829bb7c18d7))
+* domain 2 - Master Orang Tua, Siswa, UPT & Mutasi Cabang ([8767576](https://github.com/jeffreycahyono/sakura/commit/8767576cfce28091c570d558fdd883b4b43e4249))
+* Multi-Login Orang Tua (parents + parent_members) ([0accf9f](https://github.com/jeffreycahyono/sakura/commit/0accf9f0033974a3545524e6129eb6ebbb2473a8))
+* Sinkronisasi Data Siswa google sheets dan file upload ([7853e1c](https://github.com/jeffreycahyono/sakura/commit/7853e1cd8f25830810b43e26bf06ba3c5e50f48d))
+* WAHA whatsapp integration ([7b5e445](https://github.com/jeffreycahyono/sakura/commit/7b5e445d5c108975c112d4538b57fa621be972dc))
+
+### Internal Workspace Dependencies
+
+* **`@sakura/db`**: `0.1.1` → `0.2.0` (db-v0.2.0, minor)
+* **`@sakura/shared`**: `0.1.0` → `0.2.0` (shared-v0.2.0, minor)
+
 ## [0.2.0](https://github.com/jeffreycahyono/sakura/compare/5633f7b98c6d34c99c21187e0f4aab9cea21217c...api-v0.2.0) (2026-12-30)
 
 ### Features

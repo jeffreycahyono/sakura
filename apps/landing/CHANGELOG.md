@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 (2026-12-31)
+
+### Internal Workspace Dependencies
+
+* **`@sakura/ui`**: `0.1.0` → `0.1.1` (ui-v0.1.1, patch)
+
 ## [0.3.0](https://github.com/jeffreycahyono/sakura/compare/landing-v0.2.0...landing-v0.3.0) (2026-12-30)
 
 ### Features
