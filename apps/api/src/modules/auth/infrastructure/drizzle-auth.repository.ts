@@ -4,6 +4,7 @@ import {
   authSessions,
   branches,
   impersonationAuditLogs,
+  parentMembers,
   users,
   withSystemAuthContext,
   type DbClient,
@@ -88,7 +89,29 @@ export class DrizzleAuthRepository implements AuthRepository {
           ),
         )
         .limit(1);
-      return row ?? null;
+
+      if (!row) return null;
+      if (row.branchId && row.branchCode) return row;
+
+      // Fallback: resolve parent household branch via parent_members when users.branch_id is null
+      const [pm] = await tx
+        .select({
+          branchId: parentMembers.branchId,
+          branchCode: branches.code,
+          branchName: branches.name,
+        })
+        .from(parentMembers)
+        .innerJoin(branches, eq(parentMembers.branchId, branches.id))
+        .where(eq(parentMembers.userId, row.id))
+        .limit(1);
+
+      if (!pm) return row;
+      return {
+        ...row,
+        branchId: row.branchId ?? pm.branchId,
+        branchCode: row.branchCode ?? pm.branchCode,
+        branchName: row.branchName ?? pm.branchName,
+      };
     });
   }
 

@@ -108,6 +108,7 @@ export interface WhatsappOtpSender {
   sendOtp(params: {
     phoneWhatsapp: string;
     code: string;
+    branchId: string | null;
     branchCode: string | null;
   }): Promise<void>;
 }

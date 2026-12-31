@@ -6,9 +6,11 @@ import {
   Bell,
   CheckCircle2,
   Mail,
+  MessageSquare,
   Pencil,
   Phone,
   Plus,
+  Send,
   Star,
   Trash2,
   UserPlus,
@@ -54,6 +56,7 @@ import {
   StudentStatusBadge,
 } from '../components/student-status-badge';
 import { getParentRelationshipLabel } from '../view-models';
+import { SendMessageDialog } from '../../whatsapp/components/send-message-dialog';
 
 export function ParentDetailPage() {
   const { id = '' } = useParams();
@@ -70,6 +73,9 @@ export function ParentDetailPage() {
   const [memberDialogOpen, setMemberDialogOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<ParentMemberDto | null>(null);
   const [removingMember, setRemovingMember] = useState<ParentMemberDto | null>(null);
+  const [waMember, setWaMember] = useState<ParentMemberDto | null>(null);
+  const [waMode, setWaMode] = useState<'TEMPLATE' | 'CUSTOM'>('TEMPLATE');
+  const [waTemplateCode, setWaTemplateCode] = useState<string | undefined>(undefined);
 
   const parentQuery = useQuery({
     queryKey: queryKeys.parents.detail(id),
@@ -330,6 +336,34 @@ export function ParentDetailPage() {
 
               {canManage && (
                 <div className="flex flex-wrap gap-1.5 border-t border-[var(--border)] pt-2.5">
+                  {member.phoneWhatsapp && (
+                    <>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          setWaMode('TEMPLATE');
+                          setWaTemplateCode('PARENT_PORTAL_INVITE');
+                          setWaMember(member);
+                        }}
+                      >
+                        <Send className="h-3.5 w-3.5" />
+                        Undangan Portal
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setWaMode('CUSTOM');
+                          setWaTemplateCode(undefined);
+                          setWaMember(member);
+                        }}
+                      >
+                        <MessageSquare className="h-3.5 w-3.5" />
+                        Chat WA
+                      </Button>
+                    </>
+                  )}
                   <Button
                     variant="secondary"
                     size="sm"
@@ -530,6 +564,27 @@ export function ParentDetailPage() {
               await createStudentMutation.mutateAsync(values);
             }}
             onUpdate={async () => undefined}
+          />
+
+          <SendMessageDialog
+            open={Boolean(waMember)}
+            onOpenChange={(open) => {
+              if (!open) setWaMember(null);
+            }}
+            defaultMode={waMode}
+            defaultTemplateCode={waTemplateCode}
+            defaultParentMember={
+              waMember && waMember.phoneWhatsapp
+                ? {
+                    id: waMember.id,
+                    fullName: waMember.fullName,
+                    phoneWhatsapp: waMember.phoneWhatsapp,
+                    receiveWaNotifications: waMember.receiveWaNotifications,
+                    branchId: parent.branchId,
+                    studentNames: parent.children.map((c) => c.fullName).join(', ') || 'Ananda',
+                  }
+                : null
+            }
           />
         </>
       )}

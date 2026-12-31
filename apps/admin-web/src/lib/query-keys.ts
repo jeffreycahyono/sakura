@@ -5,8 +5,12 @@ import type {
   ListParentsQuery,
   ListRoomsQuery,
   ListSecurityAuditQuery,
+  ListStaffNotificationsQuery,
   ListStudentsQuery,
   ListUsersQuery,
+  ListWhatsappConversationsQuery,
+  ListWhatsappMessagesQuery,
+  ListWhatsappTemplatesQuery,
 } from '@sakura/shared';
 
 export const queryKeys = {
@@ -59,5 +63,23 @@ export const queryKeys = {
     all: ['student-sync'] as const,
     capabilities: ['student-sync', 'capabilities'] as const,
     profile: (branchId?: string) => ['student-sync', 'profile', branchId ?? 'default'] as const,
+  },
+  whatsapp: {
+    all: ['whatsapp'] as const,
+    sessions: ['whatsapp', 'sessions'] as const,
+    readiness: ['whatsapp', 'readiness'] as const,
+    templates: (query?: Partial<ListWhatsappTemplatesQuery>) =>
+      ['whatsapp', 'templates', query ?? {}] as const,
+    conversations: (query?: Partial<ListWhatsappConversationsQuery>) =>
+      ['whatsapp', 'conversations', query ?? {}] as const,
+    conversationDetail: (id: string) => ['whatsapp', 'conversations', 'detail', id] as const,
+    messages: (conversationId: string, query?: Partial<ListWhatsappMessagesQuery>) =>
+      ['whatsapp', 'messages', conversationId, query ?? {}] as const,
+  },
+  notifications: {
+    all: ['notifications'] as const,
+    list: (query?: Partial<ListStaffNotificationsQuery>) =>
+      ['notifications', 'list', query ?? {}] as const,
+    unreadCount: ['notifications', 'unread-count'] as const,
   },
 };

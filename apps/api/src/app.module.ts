@@ -9,8 +9,10 @@ import { GlobalHttpExceptionFilter } from './common/errors/http-exception.filter
 import { HealthController } from './common/health/health.controller';
 import { AuthModule } from './modules/auth/auth.module';
 import { OrganizationModule } from './modules/organization/organization.module';
+import { RealtimeModule } from './modules/realtime/realtime.module';
 import { StorageModule } from './modules/storage/storage.module';
 import { StudentsModule } from './modules/students/students.module';
+import { WhatsappModule } from './modules/whatsapp/whatsapp.module';
 
 @Module({
   imports: [
@@ -34,8 +36,10 @@ import { StudentsModule } from './modules/students/students.module';
     DatabaseModule,
     StorageModule,
     AuthModule,
+    RealtimeModule,
     OrganizationModule,
     StudentsModule,
+    WhatsappModule,
   ],
   controllers: [HealthController],
   providers: [

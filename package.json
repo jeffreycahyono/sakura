@@ -7,7 +7,7 @@
     "pnpm": ">=9.0.0"
   },
   "scripts": {
-    "dev": "turbo run dev",
+    "dev": "pnpm waha:tunnel:ensure && turbo run dev",
     "build": "turbo run build",
     "preview": "turbo run preview",
     "check": "turbo run check && pnpm release:check",
@@ -23,6 +23,9 @@
     "db:seed": "pnpm --filter @sakura/db seed",
     "db:reset": "pnpm --filter @sakura/db reset",
     "api:dev": "pnpm --filter @sakura/api dev",
+    "waha:tunnel": "node tools/dev/waha-webhook-tunnel.mjs",
+    "waha:tunnel:ensure": "node tools/dev/waha-webhook-tunnel.mjs --ensure",
+    "waha:tunnel:stop": "node tools/dev/waha-webhook-tunnel.mjs --stop",
     "admin:dev": "pnpm --filter @sakura/admin-web dev",
     "landing:dev": "pnpm --filter @sakura/landing dev",
     "landing:build": "pnpm --filter @sakura/landing build",

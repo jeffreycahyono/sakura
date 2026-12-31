@@ -49,7 +49,7 @@ sakura/
 | **Authentication** | **Better Auth** (Google OAuth2 + Custom WA OTP) | Supports Gmail login, WhatsApp OTP login (sent via WAHA), and account linking so both methods resolve to the same Parent record, plus multi-branch RBAC for staff. |
 | **Parents Web App** | **React + Vite + `vite-plugin-pwa`** + Tailwind + shadcn/ui | Installable mobile PWA with offline shell caching and free Web Push notifications (VAPID) for schedules, invoices, and monthly reports. |
 | **Admin Web App** | **React + Vite + TanStack Table v8 + TanStack Query** + shadcn/ui | Desktop: expandable/nested tables (Teacher → Session → Students → Subtopics) with inline editing. Mobile: responsive Master-Detail cards + slide-over Drawers for comfortable phone usage. |
-| **WhatsApp Engine** | **WAHA (1 Container, Multi-Session)** | Single WAHA instance supporting multiple concurrent WhatsApp sessions so each Sakamoto branch can connect its own official branch WA number. *(Note: Multi-session requires **WAHA Plus**).* |
+| **WhatsApp Engine** | **WAHA Core >= 2026.6.1 (1 Container, Multi-Session)** | Single open-source WAHA Core instance supporting multiple concurrent WhatsApp sessions so each Sakamoto branch can connect its own official branch WA number. *(Since version 2026.6.1, all former Plus features including multi-session are merged into WAHA Core—there is no separate WAHA Plus tier).* |
 | **WA Bot Intelligence** | **TypeScript Worker + Vercel AI SDK + Gemma 4** | Interprets natural Indonesian/English requests from Parents & Admins via structured tool-calling, executes typed calls against `apps/api`, and replies through the corresponding branch WAHA session. |
 | **Object Storage** | **IDrive e2 (S3-Compatible)** | Stores all managed images & documents (branch logos, director/teacher signatures, avatars, UPT worksheets, 3-page monthly PDF reports, payment proofs, reward images) in a private bucket using canonical S3 object keys tracked in `storage_objects` (PostgreSQL RLS) and short-lived presigned `GET` URLs. See [Panduan Setup IDrive e2 S3 Storage](/architecture/idrive-e2-s3-setup/). |
 | **PDF Generation** | **Playwright (Chromium)** or **`@react-pdf/renderer`** | Runs inside a BullMQ background worker to render the 3-page Golden Reference monthly Rapor and upload it to IDrive e2. |
@@ -106,7 +106,7 @@ sakura/
 ### Paid / External Services
 1. **VPS / Cloud Server** — Hosts `apps/api`, `apps/wa-bot`, `apps/docs`, PWAs, PostgreSQL, Valkey, and the WAHA container.
 2. **Domain & SSL** — Required for HTTPS, PWA installation, and Google OAuth callbacks.
-3. **WAHA Plus** — Required for **multi-session** support inside a single WAHA container (WAHA Core is limited to 1 session).
+3. **WAHA Core (>= 2026.6.1)** — Single open-source edition that includes multi-session and all former Plus features (no separate WAHA Plus license fee).
 4. **IDrive e2** — Pay-as-you-go S3-compatible object storage for PDF reports and media.
 5. **Gemma 4 Inference** — Free if self-hosted (e.g., Ollama on GPU server), or pay-per-token if called via a hosted Gemini/Gemma API endpoint.
 6. **Free External Services:** Google OAuth2 (Gmail login) and Web Push API (PWA notifications) have **no per-use fees**.

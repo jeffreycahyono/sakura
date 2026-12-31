@@ -32,6 +32,10 @@ export const SECURITY_AUDIT_EVENT_TYPES = [
   'IMPERSONATION_STOPPED',
   'IMPERSONATED_MUTATION',
   'ROLE_CHANGED',
+  'WA_SESSION_INITIALIZED',
+  'WA_SESSION_LOGOUT',
+  'WA_MESSAGE_SENT',
+  'WA_TEST_OTP_SENT',
 ] as const;
 export type SecurityAuditEventType = (typeof SECURITY_AUDIT_EVENT_TYPES)[number];
 
@@ -83,3 +87,62 @@ export type StorageCategory = (typeof STORAGE_CATEGORIES)[number];
 
 export const STORAGE_OBJECT_STATUSES = ['UPLOADED', 'DELETED'] as const;
 export type StorageObjectStatus = (typeof STORAGE_OBJECT_STATUSES)[number];
+
+export const WA_SESSION_STATUSES = [
+  'NOT_CREATED',
+  'STOPPED',
+  'STARTING',
+  'SCAN_QR_CODE',
+  'WORKING',
+  'FAILED',
+] as const;
+export type WaSessionStatus = (typeof WA_SESSION_STATUSES)[number];
+
+export const WA_TEMPLATE_CATEGORIES = [
+  'ONBOARDING',
+  'AUTH_OTP',
+  'ACADEMIC',
+  'BILLING',
+  'CUSTOM',
+] as const;
+export type WaTemplateCategory = (typeof WA_TEMPLATE_CATEGORIES)[number];
+
+export const WA_TEMPLATE_LANGUAGES = ['ID', 'EN'] as const;
+export type WaTemplateLanguage = (typeof WA_TEMPLATE_LANGUAGES)[number];
+
+export const WA_MESSAGE_DIRECTIONS = ['INBOUND', 'OUTBOUND'] as const;
+export type WaMessageDirection = (typeof WA_MESSAGE_DIRECTIONS)[number];
+
+export const WA_MESSAGE_KINDS = ['TEXT', 'TEMPLATE', 'OTP', 'MEDIA', 'SYSTEM'] as const;
+export type WaMessageKind = (typeof WA_MESSAGE_KINDS)[number];
+
+export const WA_DELIVERY_STATUSES = [
+  'QUEUED',
+  'SENT',
+  'DELIVERED',
+  'READ',
+  'FAILED',
+  'RECEIVED',
+] as const;
+export type WaDeliveryStatus = (typeof WA_DELIVERY_STATUSES)[number];
+
+export const WA_CONVERSATION_STATUSES = ['OPEN', 'RESOLVED', 'ARCHIVED'] as const;
+export type WaConversationStatus = (typeof WA_CONVERSATION_STATUSES)[number];
+
+export const WA_CONVERSATION_FILTERS = [
+  'ALL',
+  'REGISTERED_PARENT',
+  'UNKNOWN',
+  'UNREAD',
+] as const;
+export type WaConversationFilter = (typeof WA_CONVERSATION_FILTERS)[number];
+
+export const STAFF_NOTIFICATION_TYPES = [
+  'WA_INBOUND_PARENT',
+  'WA_INBOUND_UNKNOWN',
+  'WA_SESSION_DISCONNECTED',
+] as const;
+export type StaffNotificationType = (typeof STAFF_NOTIFICATION_TYPES)[number];
+
+export const SAKURA_DEFAULT_TIMEZONE = 'Asia/Jakarta';
+export const SAKURA_DEFAULT_TZ_LABEL = 'WIB';

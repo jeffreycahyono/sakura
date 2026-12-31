@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageSquare,
   ShieldCheck,
   UserCheck,
   UserRound,
@@ -27,6 +28,7 @@ import { useAuth } from '../../features/auth/auth-context';
 import { ImpersonationBanner } from '../../features/auth/impersonation-banner';
 import { ImpersonationSwitcher } from '../../features/auth/impersonation-switcher';
 import { getRoleBadgeVariant, getRoleLabel } from '../../features/organization/view-models';
+import { NotificationBell } from '../../features/realtime/notification-bell';
 
 interface NavItem {
   to: string;
@@ -109,6 +111,7 @@ export function AppShell() {
       { to: '/users', label: 'Staf & Pengguna', icon: Users, end: false },
       { to: '/parents', label: 'Orang Tua', icon: UserRound, end: false },
       { to: '/students', label: 'Siswa', icon: GraduationCap, end: false },
+      { to: '/whatsapp', label: 'WhatsApp', icon: MessageSquare, end: false },
     ];
 
     if (role === 'SUPER_ADMIN' && !impersonation) {
@@ -207,6 +210,7 @@ export function AppShell() {
           </div>
 
           <div className="flex items-center gap-2">
+            <NotificationBell />
             {capabilities.canImpersonate && !impersonation && (
               <Button
                 variant="secondary"

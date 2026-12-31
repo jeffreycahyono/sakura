@@ -68,6 +68,7 @@ export class WaOtpService {
       await this.otpSender.sendOtp({
         phoneWhatsapp: input.phoneWhatsapp,
         code,
+        branchId: parentUser.branchId,
         branchCode: parentUser.branchCode,
       });
 

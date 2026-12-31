@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { ArrowLeft, Building2, DoorOpen, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, Building2, DoorOpen, MessageSquare, SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   updateBranchSchema,
@@ -36,6 +36,7 @@ import { sakuraApi } from '../../../lib/api';
 import { queryKeys } from '../../../lib/query-keys';
 import { BranchRoomsTab } from '../components/branch-rooms-tab';
 import { extractErrorMessage } from '../view-models';
+import { getSessionStatusMeta } from '../../whatsapp/view-models';
 
 function BranchProfileForm({ branch }: { branch: BranchWithCountsDto }) {
   const queryClient = useQueryClient();
@@ -439,6 +440,12 @@ export function BranchDetailPage() {
     enabled: Boolean(id),
   });
 
+  const waSessionsQuery = useQuery({
+    queryKey: queryKeys.whatsapp.sessions,
+    queryFn: () => sakuraApi.whatsapp.sessions.list(),
+    retry: false,
+  });
+
   if (branchQuery.isLoading) {
     return (
       <div className="space-y-4" aria-label="Memuat detail cabang">
@@ -470,6 +477,9 @@ export function BranchDetailPage() {
 
   const branch = branchQuery.data;
 
+  const branchWaSession = waSessionsQuery.data?.sessions.find((s) => s.branchId === branch.id);
+  const waMeta = branchWaSession ? getSessionStatusMeta(branchWaSession.status) : null;
+
   return (
     <div>
       <PageHeader
@@ -497,6 +507,28 @@ export function BranchDetailPage() {
           </div>
         }
       />
+
+      <Card className="mb-6">
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <div className="flex items-center gap-3">
+            <MessageSquare className="h-5 w-5 text-[var(--primary)]" />
+            <div>
+              <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                <span>Koneksi WhatsApp Cabang</span>
+                {waMeta && <Badge variant={waMeta.variant}>{waMeta.label}</Badge>}
+              </div>
+              <p className="text-xs text-[var(--muted-foreground)]">
+                {branchWaSession
+                  ? `Sesi ${branchWaSession.sessionName}${branchWaSession.connectedPhone ? ` · ${branchWaSession.connectedPhone}` : ''}`
+                  : 'Kelola sesi WAHA Core, tautkan perangkat via QR/Pairing Code, dan pantau pesan masuk.'}
+              </p>
+            </div>
+          </div>
+          <Button variant="secondary" size="sm" asChild>
+            <Link to="/whatsapp/sessions">Kelola WhatsApp</Link>
+          </Button>
+        </CardContent>
+      </Card>
 
       <Tabs defaultValue="profile">
         <TabsList>

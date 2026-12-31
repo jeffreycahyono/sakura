@@ -43,6 +43,8 @@ import { ImpersonationController } from './presentation/impersonation.controller
     AUDIT_REPOSITORY,
     AUDIT_LOGGER,
     SESSION_RESOLVER,
+    OTP_STORE,
+    WHATSAPP_OTP_SENDER,
     AuditService,
     AuthService,
     ImpersonationService,

@@ -2,20 +2,29 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { WhatsappOtpSender } from '../domain/auth.repositories';
 
 /**
- * Default WAHA-ready OTP sender.
- * When WAHA_BASE_URL is configured (with WAHA_API_KEY), dispatches via the branch's
- * WAHA session (`branch-<code>` or `default`). In local dev/test without WAHA, logs a
- * non-production debug notice without exposing secrets in production logs.
+ * Default WAHA-ready OTP sender with optional production bridge registration
+ * (registered by WhatsappModule on startup to avoid circular module imports).
  */
 @Injectable()
 export class WahaOtpSender implements WhatsappOtpSender {
   private readonly logger = new Logger(WahaOtpSender.name);
+  private bridge: WhatsappOtpSender | null = null;
+
+  registerBridge(bridge: WhatsappOtpSender): void {
+    this.bridge = bridge;
+  }
 
   async sendOtp(params: {
     phoneWhatsapp: string;
     code: string;
+    branchId: string | null;
     branchCode: string | null;
   }): Promise<void> {
+    if (this.bridge) {
+      await this.bridge.sendOtp(params);
+      return;
+    }
+
     const wahaBaseUrl = process.env.WAHA_BASE_URL?.trim();
     const wahaApiKey = process.env.WAHA_API_KEY?.trim();
 
@@ -28,7 +37,8 @@ export class WahaOtpSender implements WhatsappOtpSender {
       return;
     }
 
-    const session = params.branchCode ? `branch-${params.branchCode.toLowerCase()}` : 'default';
+    const prefix = process.env.WAHA_SESSION_PREFIX?.trim() || 'sakura';
+    const session = params.branchCode ? `${prefix}-${params.branchCode.toLowerCase()}` : 'default';
     const chatId = `${params.phoneWhatsapp.replace(/^\+/, '')}@c.us`;
 
     const response = await fetch(`${wahaBaseUrl.replace(/\/+$/, '')}/api/sendText`, {

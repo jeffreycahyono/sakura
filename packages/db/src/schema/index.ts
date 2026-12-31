@@ -5,3 +5,4 @@ export * from './storage.js';
 export * from './curriculum.js';
 export * from './students.js';
 export * from './student-sync.js';
+export * from './whatsapp.js';

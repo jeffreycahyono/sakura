@@ -31,6 +31,8 @@ export interface ParentFormDialogProps {
   editingParent: ParentDto | null;
   branches: BranchWithCountsDto[];
   lockedBranchId?: string | null;
+  defaultFullName?: string;
+  defaultPhoneWhatsapp?: string;
   onCreate: (values: CreateParentInput) => Promise<void>;
   onUpdateHousehold: (id: string, values: UpdateParentInput) => Promise<void>;
   isSubmitting: boolean;
@@ -42,6 +44,8 @@ export function ParentFormDialog({
   editingParent,
   branches,
   lockedBranchId = null,
+  defaultFullName = '',
+  defaultPhoneWhatsapp = '',
   onCreate,
   onUpdateHousehold,
   isSubmitting,
@@ -109,8 +113,8 @@ export function ParentFormDialog({
         notes: '',
         members: [
           {
-            fullName: '',
-            phoneWhatsapp: '',
+            fullName: defaultFullName,
+            phoneWhatsapp: defaultPhoneWhatsapp,
             email: '',
             relationship: 'MOTHER',
             isPrimaryContact: true,
@@ -120,7 +124,7 @@ export function ParentFormDialog({
         ],
       });
     }
-  }, [open, editingParent, lockedBranchId, branches, reset]);
+  }, [open, editingParent, lockedBranchId, branches, defaultFullName, defaultPhoneWhatsapp, reset]);
 
   const addSecondGuardian = () => {
     setHasSecondGuardian(true);

@@ -1,5 +1,5 @@
 import { apiErrorResponseSchema } from '@sakura/shared';
-import type { ZodSchema } from 'zod';
+import type { ZodType, ZodTypeDef } from 'zod';
 
 export class ApiClientError extends Error {
   constructor(
@@ -52,7 +52,7 @@ export function createHttpClient(config: HttpClientConfig) {
   async function request<T>(
     path: string,
     options: RequestOptions,
-    schema?: ZodSchema<T>,
+    schema?: ZodType<T, ZodTypeDef, unknown>,
   ): Promise<T> {
     const url = buildUrl(config.baseUrl, path, options.query);
     const customHeaders = config.getHeaders?.() ?? {};

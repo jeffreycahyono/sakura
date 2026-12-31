@@ -13,7 +13,7 @@ export async function createApp(): Promise<NestFastifyApplication> {
       logger: false,
       requestIdHeader: 'x-request-id',
     }),
-    { bufferLogs: true },
+    { bufferLogs: true, rawBody: true },
   );
 
   app.useLogger(app.get(Logger));

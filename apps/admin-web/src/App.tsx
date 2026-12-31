@@ -17,6 +17,8 @@ import { ParentsPage } from './features/students/pages/parents-page';
 import { StudentDetailPage } from './features/students/pages/student-detail-page';
 import { StudentSyncPage } from './features/students/pages/student-sync-page';
 import { StudentsPage } from './features/students/pages/students-page';
+import { RealtimeProvider } from './features/realtime/realtime-context';
+import { WhatsappPage } from './features/whatsapp/pages/whatsapp-page';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -32,7 +34,8 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <BrowserRouter>
-          <Routes>
+          <RealtimeProvider>
+            <Routes>
             <Route path="/login" element={<LoginPage />} />
 
             <Route
@@ -115,6 +118,22 @@ export function App() {
                 }
               />
               <Route
+                path="/whatsapp"
+                element={
+                  <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'OWNER', 'BRANCH_ADMIN']}>
+                    <WhatsappPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/whatsapp/*"
+                element={
+                  <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'OWNER', 'BRANCH_ADMIN']}>
+                    <WhatsappPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
                 path="/audit"
                 element={
                   <ProtectedRoute allowedRoles={['SUPER_ADMIN']} disallowImpersonation>
@@ -140,7 +159,8 @@ export function App() {
               />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
-          </Routes>
+            </Routes>
+          </RealtimeProvider>
         </BrowserRouter>
       </AuthProvider>
       <Toaster richColors position="top-right" />

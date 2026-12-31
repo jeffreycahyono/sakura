@@ -8,6 +8,13 @@ import {
   STORAGE_OBJECT_STATUSES,
   STUDENT_STATUSES,
   USER_ROLES,
+  WA_CONVERSATION_STATUSES,
+  WA_DELIVERY_STATUSES,
+  WA_MESSAGE_DIRECTIONS,
+  WA_MESSAGE_KINDS,
+  WA_SESSION_STATUSES,
+  WA_TEMPLATE_CATEGORIES,
+  WA_TEMPLATE_LANGUAGES,
 } from '@sakura/shared';
 
 export const userRoleEnum = pgEnum('user_role_enum', USER_ROLES);
@@ -20,4 +27,14 @@ export const storageCategoryEnum = pgEnum('storage_category_enum', STORAGE_CATEG
 export const storageObjectStatusEnum = pgEnum(
   'storage_object_status_enum',
   STORAGE_OBJECT_STATUSES,
+);
+export const waSessionStatusEnum = pgEnum('wa_session_status_enum', WA_SESSION_STATUSES);
+export const waTemplateCategoryEnum = pgEnum('wa_template_category_enum', WA_TEMPLATE_CATEGORIES);
+export const waTemplateLanguageEnum = pgEnum('wa_template_language_enum', WA_TEMPLATE_LANGUAGES);
+export const waMessageDirectionEnum = pgEnum('wa_message_direction_enum', WA_MESSAGE_DIRECTIONS);
+export const waMessageKindEnum = pgEnum('wa_message_kind_enum', WA_MESSAGE_KINDS);
+export const waDeliveryStatusEnum = pgEnum('wa_delivery_status_enum', WA_DELIVERY_STATUSES);
+export const waConversationStatusEnum = pgEnum(
+  'wa_conversation_status_enum',
+  WA_CONVERSATION_STATUSES,
 );
