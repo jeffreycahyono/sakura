@@ -2,30 +2,40 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   branches,
   curriculumGrades,
+  parentMembers,
   parents,
   students,
   users,
   withRlsContext,
+  withSystemAuthContext,
   type DbClient,
   type SakuraTx,
 } from '@sakura/db';
 import type { ListParentsQuery, StudentGender } from '@sakura/shared';
-import { and, asc, eq, ilike, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { ActorContext } from '../../../common/auth/actor-context';
 import { DB_CLIENT } from '../../../common/database/database.module';
 import { UserContactAlreadyExistsError } from '../../organization/domain/organization.policies';
+import {
+  CannotRemoveLastParentMemberError,
+  ParentMemberNotFoundError,
+} from '../domain/students.policies';
 import type {
+  CreateParentMemberRepoInput,
   CreateParentRepoInput,
   PaginatedRepoResult,
   ParentChildSummaryEntity,
   ParentDetailEntity,
   ParentEntity,
+  ParentMemberEntity,
+  ParentMeEntity,
   ParentRepository,
+  RemoveParentMemberRepoResult,
+  UpdateParentMemberRepoInput,
   UpdateParentRepoInput,
 } from '../domain/students.repositories';
 
-const parentUserAlias = alias(users, 'parent_user');
 const primaryTeacherAlias = alias(users, 'primary_teacher');
 
 function isPgUniqueViolation(err: unknown): { constraint?: string } | null {
@@ -55,6 +65,43 @@ function mapUniqueViolationToError(
     throw new UserContactAlreadyExistsError('phoneWhatsapp', contacts.phoneWhatsapp ?? '');
   }
   throw err;
+}
+
+async function fetchMembersByParentIds(
+  tx: SakuraTx,
+  parentIds: string[],
+): Promise<Map<string, ParentMemberEntity[]>> {
+  const map = new Map<string, ParentMemberEntity[]>();
+  if (parentIds.length === 0) return map;
+
+  const rows = await tx
+    .select({
+      id: parentMembers.id,
+      parentId: parentMembers.parentId,
+      userId: parentMembers.userId,
+      fullName: users.fullName,
+      phoneWhatsapp: users.phoneWhatsapp,
+      email: users.email,
+      emailVerified: users.emailVerified,
+      isActive: users.isActive,
+      lastLoginAt: users.lastLoginAt,
+      relationship: parentMembers.relationship,
+      isPrimaryContact: parentMembers.isPrimaryContact,
+      receiveWaNotifications: parentMembers.receiveWaNotifications,
+      createdAt: parentMembers.createdAt,
+      updatedAt: parentMembers.updatedAt,
+    })
+    .from(parentMembers)
+    .innerJoin(users, eq(parentMembers.userId, users.id))
+    .where(inArray(parentMembers.parentId, parentIds))
+    .orderBy(desc(parentMembers.isPrimaryContact), asc(parentMembers.createdAt), asc(parentMembers.id));
+
+  for (const row of rows) {
+    const list = map.get(row.parentId) ?? [];
+    list.push(row);
+    map.set(row.parentId, list);
+  }
+  return map;
 }
 
 async function fetchChildrenForParent(
@@ -95,18 +142,64 @@ async function fetchChildrenForParent(
   }));
 }
 
-const parentSelectFields = {
+function buildParentEntity(
+  row: {
+    id: string;
+    branchId: string;
+    branchCode: string;
+    branchName: string;
+    familyLabel: string | null;
+    phoneSecondary: string | null;
+    address: string | null;
+    notes: string | null;
+    childrenCount: number;
+    createdAt: Date;
+    updatedAt: Date;
+  },
+  members: ParentMemberEntity[],
+): ParentEntity {
+  const fallbackMember: ParentMemberEntity = members[0] ?? {
+    id: row.id,
+    parentId: row.id,
+    userId: row.id,
+    fullName: row.familyLabel ?? 'Wali Murid',
+    phoneWhatsapp: null,
+    email: null,
+    emailVerified: false,
+    isActive: true,
+    lastLoginAt: null,
+    relationship: 'GUARDIAN',
+    isPrimaryContact: true,
+    receiveWaNotifications: true,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+  const primaryMember = members.find((m) => m.isPrimaryContact) ?? fallbackMember;
+  return {
+    id: row.id,
+    branchId: row.branchId,
+    branchCode: row.branchCode,
+    branchName: row.branchName,
+    familyLabel: row.familyLabel,
+    displayName: row.familyLabel ?? primaryMember.fullName,
+    phoneSecondary: row.phoneSecondary,
+    address: row.address,
+    notes: row.notes,
+    childrenCount: Number(row.childrenCount),
+    membersCount: members.length,
+    primaryMember,
+    members,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+const householdSelectFields = {
   id: parents.id,
-  userId: parents.userId,
   branchId: parents.branchId,
   branchCode: branches.code,
   branchName: branches.name,
-  fullName: parentUserAlias.fullName,
-  phoneWhatsapp: parentUserAlias.phoneWhatsapp,
-  email: parentUserAlias.email,
-  emailVerified: parentUserAlias.emailVerified,
-  isActive: parentUserAlias.isActive,
-  lastLoginAt: parentUserAlias.lastLoginAt,
+  familyLabel: parents.familyLabel,
   phoneSecondary: parents.phoneSecondary,
   address: parents.address,
   notes: parents.notes,
@@ -135,16 +228,36 @@ export class DrizzleParentRepository implements ParentRepository {
         conditions.push(eq(parents.branchId, query.branchId));
       }
       if (query.isActive !== undefined) {
-        conditions.push(eq(parentUserAlias.isActive, query.isActive));
+        conditions.push(
+          query.isActive
+            ? sql`EXISTS (
+                SELECT 1 FROM parent_members pm
+                JOIN users u ON u.id = pm.user_id
+                WHERE pm.parent_id = ${parents.id} AND u.is_active = TRUE
+              )`
+            : sql`NOT EXISTS (
+                SELECT 1 FROM parent_members pm
+                JOIN users u ON u.id = pm.user_id
+                WHERE pm.parent_id = ${parents.id} AND u.is_active = TRUE
+              )`,
+        );
       }
       if (query.search && query.search.trim().length > 0) {
         const pattern = `%${query.search.trim()}%`;
         conditions.push(
           or(
-            ilike(parentUserAlias.fullName, pattern),
-            ilike(parentUserAlias.phoneWhatsapp, pattern),
-            ilike(parentUserAlias.email, pattern),
+            ilike(parents.familyLabel, pattern),
             ilike(parents.phoneSecondary, pattern),
+            sql`EXISTS (
+              SELECT 1 FROM parent_members pm
+              JOIN users u ON u.id = pm.user_id
+              WHERE pm.parent_id = ${parents.id}
+                AND (
+                  u.full_name ILIKE ${pattern}
+                  OR u.phone_whatsapp ILIKE ${pattern}
+                  OR u.email ILIKE ${pattern}
+                )
+            )`,
             sql`EXISTS (
               SELECT 1 FROM students s
               WHERE s.parent_id = ${parents.id}
@@ -165,21 +278,24 @@ export class DrizzleParentRepository implements ParentRepository {
       const [countRow] = await tx
         .select({ total: sql<number>`COUNT(*)::int` })
         .from(parents)
-        .innerJoin(parentUserAlias, eq(parents.userId, parentUserAlias.id))
         .where(whereClause);
 
       const rows = await tx
-        .select(parentSelectFields)
+        .select(householdSelectFields)
         .from(parents)
-        .innerJoin(parentUserAlias, eq(parents.userId, parentUserAlias.id))
         .innerJoin(branches, eq(parents.branchId, branches.id))
         .where(whereClause)
-        .orderBy(asc(parentUserAlias.fullName))
+        .orderBy(desc(parents.createdAt), asc(parents.id))
         .limit(query.pageSize)
         .offset(offset);
 
+      const memberMap = await fetchMembersByParentIds(
+        tx,
+        rows.map((r) => r.id),
+      );
+
       return {
-        data: rows.map((row) => ({ ...row, childrenCount: Number(row.childrenCount) })),
+        data: rows.map((row) => buildParentEntity(row, memberMap.get(row.id) ?? [])),
         total: Number(countRow?.total ?? 0),
       };
     });
@@ -188,83 +304,229 @@ export class DrizzleParentRepository implements ParentRepository {
   async findById(actor: ActorContext, id: string): Promise<ParentDetailEntity | null> {
     return withRlsContext(this.dbClient.db, actor, async (tx) => {
       const [row] = await tx
-        .select(parentSelectFields)
+        .select(householdSelectFields)
         .from(parents)
-        .innerJoin(parentUserAlias, eq(parents.userId, parentUserAlias.id))
         .innerJoin(branches, eq(parents.branchId, branches.id))
         .where(eq(parents.id, id))
         .limit(1);
 
       if (!row) return null;
-      const children = await fetchChildrenForParent(tx, row.id);
-      return {
-        ...row,
-        childrenCount: Number(row.childrenCount),
-        children,
-      };
+      const [memberMap, children] = await Promise.all([
+        fetchMembersByParentIds(tx, [row.id]),
+        fetchChildrenForParent(tx, row.id),
+      ]);
+      const base = buildParentEntity(row, memberMap.get(row.id) ?? []);
+      return { ...base, children };
     });
   }
 
-  async findByUserId(actor: ActorContext, userId: string): Promise<ParentDetailEntity | null> {
-    return withRlsContext(this.dbClient.db, actor, async (tx) => {
-      const [row] = await tx
-        .select(parentSelectFields)
-        .from(parents)
-        .innerJoin(parentUserAlias, eq(parents.userId, parentUserAlias.id))
-        .innerJoin(branches, eq(parents.branchId, branches.id))
-        .where(eq(parents.userId, userId))
+  async findMeByUserId(actor: ActorContext, userId: string): Promise<ParentMeEntity | null> {
+    const owned = await withRlsContext(this.dbClient.db, actor, async (tx) => {
+      const [membership] = await tx
+        .select({
+          id: parentMembers.id,
+          parentId: parentMembers.parentId,
+          userId: parentMembers.userId,
+          fullName: users.fullName,
+          phoneWhatsapp: users.phoneWhatsapp,
+          email: users.email,
+          emailVerified: users.emailVerified,
+          relationship: parentMembers.relationship,
+          isPrimaryContact: parentMembers.isPrimaryContact,
+          receiveWaNotifications: parentMembers.receiveWaNotifications,
+        })
+        .from(parentMembers)
+        .innerJoin(users, eq(parentMembers.userId, users.id))
+        .where(eq(parentMembers.userId, userId))
+        .orderBy(desc(parentMembers.isPrimaryContact), asc(parentMembers.createdAt))
         .limit(1);
 
-      if (!row) return null;
-      const children = await fetchChildrenForParent(tx, row.id);
-      return {
-        ...row,
-        childrenCount: Number(row.childrenCount),
-        children,
-      };
+      if (!membership) return null;
+
+      const [household] = await tx
+        .select({
+          id: parents.id,
+          branchId: parents.branchId,
+          branchCode: branches.code,
+          branchName: branches.name,
+          familyLabel: parents.familyLabel,
+          phoneSecondary: parents.phoneSecondary,
+          address: parents.address,
+        })
+        .from(parents)
+        .innerJoin(branches, eq(parents.branchId, branches.id))
+        .where(eq(parents.id, membership.parentId))
+        .limit(1);
+
+      if (!household) return null;
+
+      const children = await fetchChildrenForParent(tx, household.id);
+      return { household, membership, children };
     });
+
+    if (!owned) return null;
+
+    // Fetch non-sensitive co-guardian summaries strictly scoped by the already RLS-verified parentId.
+    // This keeps parent_members RLS policy completely non-recursive (no self-subquery).
+    const coGuardians = await withSystemAuthContext(this.dbClient.db, async (tx) => {
+      return tx
+        .select({
+          fullName: users.fullName,
+          relationship: parentMembers.relationship,
+          isPrimaryContact: parentMembers.isPrimaryContact,
+        })
+        .from(parentMembers)
+        .innerJoin(users, eq(parentMembers.userId, users.id))
+        .where(
+          and(
+            eq(parentMembers.parentId, owned.household.id),
+            ne(parentMembers.userId, userId),
+          ),
+        )
+        .orderBy(desc(parentMembers.isPrimaryContact), asc(parentMembers.createdAt));
+    });
+
+    return {
+      ...owned.household,
+      displayName: owned.household.familyLabel ?? owned.membership.fullName,
+      currentMember: owned.membership,
+      coGuardians,
+      children: owned.children,
+    };
   }
 
-  async createWithUser(
+  async createWithUsers(
     actor: ActorContext,
     input: CreateParentRepoInput,
   ): Promise<ParentDetailEntity> {
     const createdParentId = await withRlsContext(this.dbClient.db, actor, async (tx) => {
+      const [createdParent] = await tx
+        .insert(parents)
+        .values({
+          branchId: input.branchId,
+          familyLabel: input.familyLabel,
+          phoneSecondary: input.phoneSecondary,
+          address: input.address,
+          notes: input.notes,
+        })
+        .returning({ id: parents.id });
+
+      if (!createdParent) {
+        throw new Error('Failed to create parent household record.');
+      }
+
+      for (const member of input.members) {
+        try {
+          const [createdUser] = await tx
+            .insert(users)
+            .values({
+              role: 'PARENT',
+              branchId: input.branchId,
+              fullName: member.fullName,
+              phoneWhatsapp: member.phoneWhatsapp,
+              email: member.email,
+              // Staff-provisioned parent email is trusted so Google OAuth2 auto-links immediately.
+              emailVerified: Boolean(member.email),
+              isActive: member.isActive,
+            })
+            .returning({ id: users.id });
+
+          if (!createdUser) {
+            throw new Error('Failed to create parent user account.');
+          }
+
+          await tx.insert(parentMembers).values({
+            parentId: createdParent.id,
+            userId: createdUser.id,
+            branchId: input.branchId,
+            relationship: member.relationship,
+            isPrimaryContact: member.isPrimaryContact,
+            receiveWaNotifications: member.receiveWaNotifications,
+          });
+        } catch (err) {
+          mapUniqueViolationToError(err, {
+            email: member.email,
+            phoneWhatsapp: member.phoneWhatsapp,
+          });
+        }
+      }
+
+      return createdParent.id;
+    });
+
+    const detail = await this.findById(actor, createdParentId);
+    if (!detail) {
+      throw new Error('Failed to reload created parent household.');
+    }
+    return detail;
+  }
+
+  async updateHousehold(
+    actor: ActorContext,
+    id: string,
+    input: UpdateParentRepoInput,
+  ): Promise<ParentDetailEntity | null> {
+    const updated = await withRlsContext(this.dbClient.db, actor, async (tx) => {
+      const patch: Partial<typeof parents.$inferInsert> = {
+        updatedAt: new Date(),
+      };
+      if (input.familyLabel !== undefined) patch.familyLabel = input.familyLabel;
+      if (input.phoneSecondary !== undefined) patch.phoneSecondary = input.phoneSecondary;
+      if (input.address !== undefined) patch.address = input.address;
+      if (input.notes !== undefined) patch.notes = input.notes;
+
+      const [row] = await tx
+        .update(parents)
+        .set(patch)
+        .where(eq(parents.id, id))
+        .returning({ id: parents.id });
+      return Boolean(row);
+    });
+
+    if (!updated) return null;
+    return this.findById(actor, id);
+  }
+
+  async addMember(
+    actor: ActorContext,
+    parentId: string,
+    branchId: string,
+    input: CreateParentMemberRepoInput,
+  ): Promise<ParentDetailEntity> {
+    await withRlsContext(this.dbClient.db, actor, async (tx) => {
       try {
+        if (input.isPrimaryContact) {
+          await tx
+            .update(parentMembers)
+            .set({ isPrimaryContact: false, updatedAt: new Date() })
+            .where(and(eq(parentMembers.parentId, parentId), eq(parentMembers.isPrimaryContact, true)));
+        }
+
         const [createdUser] = await tx
           .insert(users)
           .values({
             role: 'PARENT',
-            branchId: input.branchId,
+            branchId,
             fullName: input.fullName,
             phoneWhatsapp: input.phoneWhatsapp,
             email: input.email,
-            // Staff-provisioned parent email is trusted so Google OAuth2 auto-links immediately.
             emailVerified: Boolean(input.email),
             isActive: input.isActive,
           })
           .returning({ id: users.id });
 
         if (!createdUser) {
-          throw new Error('Failed to create parent user record.');
+          throw new Error('Failed to create parent member user account.');
         }
 
-        const [createdParent] = await tx
-          .insert(parents)
-          .values({
-            userId: createdUser.id,
-            branchId: input.branchId,
-            phoneSecondary: input.phoneSecondary,
-            address: input.address,
-            notes: input.notes,
-          })
-          .returning({ id: parents.id });
-
-        if (!createdParent) {
-          throw new Error('Failed to create parent profile record.');
-        }
-
-        return createdParent.id;
+        await tx.insert(parentMembers).values({
+          parentId,
+          userId: createdUser.id,
+          branchId,
+          relationship: input.relationship,
+          isPrimaryContact: input.isPrimaryContact,
+          receiveWaNotifications: input.receiveWaNotifications,
+        });
       } catch (err) {
         mapUniqueViolationToError(err, {
           email: input.email,
@@ -273,23 +535,24 @@ export class DrizzleParentRepository implements ParentRepository {
       }
     });
 
-    const detail = await this.findById(actor, createdParentId);
+    const detail = await this.findById(actor, parentId);
     if (!detail) {
-      throw new Error('Failed to reload created parent profile.');
+      throw new Error('Failed to reload household after adding member.');
     }
     return detail;
   }
 
-  async updateWithUser(
+  async updateMember(
     actor: ActorContext,
-    id: string,
-    input: UpdateParentRepoInput,
+    parentId: string,
+    memberId: string,
+    input: UpdateParentMemberRepoInput,
   ): Promise<ParentDetailEntity | null> {
     const updated = await withRlsContext(this.dbClient.db, actor, async (tx) => {
       const [existing] = await tx
-        .select({ id: parents.id, userId: parents.userId })
-        .from(parents)
-        .where(eq(parents.id, id))
+        .select()
+        .from(parentMembers)
+        .where(and(eq(parentMembers.id, memberId), eq(parentMembers.parentId, parentId)))
         .limit(1);
 
       if (!existing) return false;
@@ -303,20 +566,29 @@ export class DrizzleParentRepository implements ParentRepository {
       }
       if (input.isActive !== undefined) userPatch.isActive = input.isActive;
 
-      const parentPatch: Partial<typeof parents.$inferInsert> = {};
-      if (input.phoneSecondary !== undefined) parentPatch.phoneSecondary = input.phoneSecondary;
-      if (input.address !== undefined) parentPatch.address = input.address;
-      if (input.notes !== undefined) parentPatch.notes = input.notes;
+      const memberPatch: Partial<typeof parentMembers.$inferInsert> = {};
+      if (input.relationship !== undefined) memberPatch.relationship = input.relationship;
+      if (input.receiveWaNotifications !== undefined) {
+        memberPatch.receiveWaNotifications = input.receiveWaNotifications;
+      }
 
       try {
+        if (input.isPrimaryContact === true && !existing.isPrimaryContact) {
+          await tx
+            .update(parentMembers)
+            .set({ isPrimaryContact: false, updatedAt: new Date() })
+            .where(and(eq(parentMembers.parentId, parentId), eq(parentMembers.isPrimaryContact, true)));
+          memberPatch.isPrimaryContact = true;
+        }
+
         if (Object.keys(userPatch).length > 0) {
           userPatch.updatedAt = new Date();
           await tx.update(users).set(userPatch).where(eq(users.id, existing.userId));
         }
 
-        if (Object.keys(parentPatch).length > 0) {
-          parentPatch.updatedAt = new Date();
-          await tx.update(parents).set(parentPatch).where(eq(parents.id, existing.id));
+        if (Object.keys(memberPatch).length > 0) {
+          memberPatch.updatedAt = new Date();
+          await tx.update(parentMembers).set(memberPatch).where(eq(parentMembers.id, existing.id));
         }
       } catch (err) {
         mapUniqueViolationToError(err, {
@@ -329,7 +601,68 @@ export class DrizzleParentRepository implements ParentRepository {
     });
 
     if (!updated) return null;
-    return this.findById(actor, id);
+    return this.findById(actor, parentId);
+  }
+
+  async removeMember(
+    actor: ActorContext,
+    parentId: string,
+    memberId: string,
+  ): Promise<RemoveParentMemberRepoResult | null> {
+    const promotedId = await withRlsContext(this.dbClient.db, actor, async (tx) => {
+      const members = await tx
+        .select()
+        .from(parentMembers)
+        .where(eq(parentMembers.parentId, parentId))
+        .orderBy(asc(parentMembers.createdAt), asc(parentMembers.id));
+
+      const target = members.find((m) => m.id === memberId);
+      if (!target) {
+        throw new ParentMemberNotFoundError(memberId);
+      }
+      if (members.length <= 1) {
+        throw new CannotRemoveLastParentMemberError();
+      }
+
+      await tx.delete(parentMembers).where(eq(parentMembers.id, target.id));
+
+      let newlyPromotedId: string | null = null;
+      if (target.isPrimaryContact) {
+        const nextPrimary = members.find((m) => m.id !== target.id);
+        if (nextPrimary) {
+          await tx
+            .update(parentMembers)
+            .set({ isPrimaryContact: true, updatedAt: new Date() })
+            .where(eq(parentMembers.id, nextPrimary.id));
+          newlyPromotedId = nextPrimary.id;
+        }
+      }
+
+      // If this PARENT user has no remaining family memberships, deactivate login safely
+      const remainingLinks = await tx
+        .select({ id: parentMembers.id })
+        .from(parentMembers)
+        .where(eq(parentMembers.userId, target.userId))
+        .limit(1);
+
+      if (remainingLinks.length === 0) {
+        await tx
+          .update(users)
+          .set({ isActive: false, updatedAt: new Date() })
+          .where(and(eq(users.id, target.userId), eq(users.role, 'PARENT')));
+      }
+
+      return newlyPromotedId;
+    });
+
+    const parent = await this.findById(actor, parentId);
+    if (!parent) return null;
+
+    const promotedPrimaryMember = promotedId
+      ? (parent.members.find((m) => m.id === promotedId) ?? null)
+      : null;
+
+    return { parent, promotedPrimaryMember };
   }
 }
 

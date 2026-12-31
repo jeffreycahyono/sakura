@@ -1,12 +1,15 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Plus, Trash2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import {
+  PARENT_RELATIONSHIPS,
   createParentSchema,
   type BranchWithCountsDto,
   type CreateParentFormInput,
   type CreateParentInput,
   type ParentDto,
+  type UpdateParentInput,
 } from '@sakura/shared';
 import {
   Button,
@@ -19,8 +22,8 @@ import {
   Input,
   Label,
   Select,
-  Switch,
 } from '@sakura/ui';
+import { getParentRelationshipLabel } from '../view-models';
 
 export interface ParentFormDialogProps {
   open: boolean;
@@ -28,7 +31,8 @@ export interface ParentFormDialogProps {
   editingParent: ParentDto | null;
   branches: BranchWithCountsDto[];
   lockedBranchId?: string | null;
-  onSubmit: (values: CreateParentInput) => Promise<void>;
+  onCreate: (values: CreateParentInput) => Promise<void>;
+  onUpdateHousehold: (id: string, values: UpdateParentInput) => Promise<void>;
   isSubmitting: boolean;
 }
 
@@ -38,80 +42,144 @@ export function ParentFormDialog({
   editingParent,
   branches,
   lockedBranchId = null,
-  onSubmit,
+  onCreate,
+  onUpdateHousehold,
   isSubmitting,
 }: ParentFormDialogProps) {
+  const isEditing = Boolean(editingParent);
+  const [hasSecondGuardian, setHasSecondGuardian] = useState(false);
+
   const {
     register,
     handleSubmit,
     reset,
-    watch,
     setValue,
     formState: { errors },
   } = useForm<CreateParentFormInput, unknown, CreateParentInput>({
     resolver: zodResolver(createParentSchema),
     defaultValues: {
       branchId: lockedBranchId ?? branches[0]?.id ?? null,
-      fullName: '',
-      phoneWhatsapp: '',
-      email: '',
+      familyLabel: '',
       phoneSecondary: '',
       address: '',
       notes: '',
-      isActive: true,
+      members: [
+        {
+          fullName: '',
+          phoneWhatsapp: '',
+          email: '',
+          relationship: 'MOTHER',
+          isPrimaryContact: true,
+          receiveWaNotifications: true,
+          isActive: true,
+        },
+      ],
     },
   });
 
   useEffect(() => {
     if (!open) return;
+    setHasSecondGuardian(false);
+
     if (editingParent) {
       reset({
         branchId: editingParent.branchId,
-        fullName: editingParent.fullName,
-        phoneWhatsapp: editingParent.phoneWhatsapp ?? '',
-        email: editingParent.email ?? '',
+        familyLabel: editingParent.familyLabel ?? '',
         phoneSecondary: editingParent.phoneSecondary ?? '',
         address: editingParent.address ?? '',
         notes: editingParent.notes ?? '',
-        isActive: editingParent.isActive,
+        members: [
+          {
+            fullName: editingParent.primaryMember.fullName,
+            phoneWhatsapp: editingParent.primaryMember.phoneWhatsapp ?? '+6281200000000',
+            email: editingParent.primaryMember.email ?? '',
+            relationship: editingParent.primaryMember.relationship,
+            isPrimaryContact: true,
+            receiveWaNotifications: editingParent.primaryMember.receiveWaNotifications,
+            isActive: editingParent.primaryMember.isActive,
+          },
+        ],
       });
     } else {
       reset({
         branchId: lockedBranchId ?? branches[0]?.id ?? null,
-        fullName: '',
-        phoneWhatsapp: '',
-        email: '',
+        familyLabel: '',
         phoneSecondary: '',
         address: '',
         notes: '',
-        isActive: true,
+        members: [
+          {
+            fullName: '',
+            phoneWhatsapp: '',
+            email: '',
+            relationship: 'MOTHER',
+            isPrimaryContact: true,
+            receiveWaNotifications: true,
+            isActive: true,
+          },
+        ],
       });
     }
   }, [open, editingParent, lockedBranchId, branches, reset]);
 
-  const isActive = watch('isActive') ?? true;
+  const addSecondGuardian = () => {
+    setHasSecondGuardian(true);
+    setValue('members.1', {
+      fullName: '',
+      phoneWhatsapp: '',
+      email: '',
+      relationship: 'FATHER',
+      isPrimaryContact: false,
+      receiveWaNotifications: true,
+      isActive: true,
+    });
+  };
+
+  const removeSecondGuardian = () => {
+    setHasSecondGuardian(false);
+    setValue('members', [
+      {
+        fullName: '',
+        phoneWhatsapp: '',
+        email: '',
+        relationship: 'MOTHER',
+        isPrimaryContact: true,
+        receiveWaNotifications: true,
+        isActive: true,
+      },
+    ]);
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
+      <DialogContent className="max-h-[92vh] max-w-xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {editingParent ? 'Edit Profil Orang Tua / Wali' : 'Tambah Orang Tua / Wali Baru'}
+            {isEditing ? 'Edit Informasi Keluarga' : 'Tambah Keluarga / Orang Tua Baru'}
           </DialogTitle>
           <DialogDescription>
-            Sistem otomatis membuat akun login orang tua (Eager User Creation). Nomor WhatsApp
-            dipakai untuk login OTP, dan email yang diisi langsung ditandai terverifikasi agar
-            bisa login via Google OAuth2.
+            {isEditing
+              ? 'Ubah nama keluarga, kontak darurat, atau alamat. Untuk menambah/mengedit akun login Ibu atau Ayah, buka halaman Detail Keluarga.'
+              : 'Daftarkan 1 atau 2 akun login orang tua (mis. Ibu & Ayah) sekaligus. Setiap email yang diisi otomatis terverifikasi untuk login Google OAuth2.'}
           </DialogDescription>
         </DialogHeader>
 
         <form
           onSubmit={handleSubmit(async (values) => {
-            await onSubmit(values);
+            if (isEditing && editingParent) {
+              await onUpdateHousehold(editingParent.id, {
+                familyLabel: values.familyLabel ?? null,
+                phoneSecondary: values.phoneSecondary ?? null,
+                address: values.address ?? null,
+                notes: values.notes ?? null,
+              });
+            } else {
+              await onCreate(values);
+            }
           })}
           className="space-y-4"
         >
-          {!editingParent && !lockedBranchId && (
+          {!isEditing && !lockedBranchId && (
             <div className="space-y-1.5">
               <Label htmlFor="parent-branch">Cabang Terdaftar *</Label>
               <Select id="parent-branch" {...register('branchId')}>
@@ -128,61 +196,181 @@ export function ParentFormDialog({
             </div>
           )}
 
-          <div className="space-y-1.5">
-            <Label htmlFor="parent-full-name">Nama Lengkap Orang Tua / Wali *</Label>
-            <Input
-              id="parent-full-name"
-              placeholder="Contoh: Angelia"
-              {...register('fullName')}
-            />
-            {errors.fullName && (
-              <p className="text-xs text-[var(--destructive)]">{errors.fullName.message}</p>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="parent-wa">No. WhatsApp Utama *</Label>
+              <Label htmlFor="parent-family-label">Nama Keluarga (Opsional)</Label>
               <Input
-                id="parent-wa"
-                className="tabular-nums"
-                placeholder="081234567890"
-                {...register('phoneWhatsapp')}
+                id="parent-family-label"
+                placeholder="Contoh: Keluarga Kaurrany"
+                {...register('familyLabel')}
               />
-              {errors.phoneWhatsapp && (
-                <p className="text-xs text-[var(--destructive)]">{errors.phoneWhatsapp.message}</p>
-              )}
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="parent-phone-2">No. Kontak Cadangan</Label>
+              <Label htmlFor="parent-phone-2">Kontak Darurat Lainnya</Label>
               <Input
                 id="parent-phone-2"
                 className="tabular-nums"
-                placeholder="0812xxxx (Ayah)"
+                placeholder="0812xxxx (Nenek)"
                 {...register('phoneSecondary')}
               />
-              {errors.phoneSecondary && (
-                <p className="text-xs text-[var(--destructive)]">{errors.phoneSecondary.message}</p>
-              )}
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="parent-email">Email Google (Opsional)</Label>
-            <Input
-              id="parent-email"
-              type="email"
-              placeholder="nama@gmail.com"
-              {...register('email')}
-            />
-            <p className="text-[11px] text-[var(--muted-foreground)]">
-              Jika diisi, email otomatis terverifikasi untuk login Gmail / Google OAuth2.
-            </p>
-            {errors.email && (
-              <p className="text-xs text-[var(--destructive)]">{errors.email.message}</p>
-            )}
-          </div>
+          {!isEditing && (
+            <div className="space-y-3">
+              {/* Guardian 1 (Primary) */}
+              <div className="space-y-3 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-muted)]/30 p-3.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold">Akun Login 1 (Kontak Utama)</span>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="space-y-1 sm:col-span-2">
+                    <Label htmlFor="m0-name">Nama Lengkap *</Label>
+                    <Input
+                      id="m0-name"
+                      placeholder="Contoh: Angelia"
+                      {...register('members.0.fullName')}
+                    />
+                    {errors.members?.[0]?.fullName && (
+                      <p className="text-xs text-[var(--destructive)]">
+                        {errors.members[0].fullName.message}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="m0-rel">Hubungan</Label>
+                    <Select id="m0-rel" {...register('members.0.relationship')}>
+                      {PARENT_RELATIONSHIPS.map((rel) => (
+                        <option key={rel} value={rel}>
+                          {getParentRelationshipLabel(rel)}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <Label htmlFor="m0-wa">No. WhatsApp OTP *</Label>
+                    <Input
+                      id="m0-wa"
+                      className="tabular-nums"
+                      placeholder="081234567890"
+                      {...register('members.0.phoneWhatsapp')}
+                    />
+                    {errors.members?.[0]?.phoneWhatsapp && (
+                      <p className="text-xs text-[var(--destructive)]">
+                        {errors.members[0].phoneWhatsapp.message}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="m0-email">Email Google (Opsional)</Label>
+                    <Input
+                      id="m0-email"
+                      type="email"
+                      placeholder="ibu@gmail.com"
+                      {...register('members.0.email')}
+                    />
+                    {errors.members?.[0]?.email && (
+                      <p className="text-xs text-[var(--destructive)]">
+                        {errors.members[0].email.message}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Guardian 2 (Optional) */}
+              {hasSecondGuardian ? (
+                <div className="space-y-3 rounded-[var(--radius-sm)] border border-dashed border-[var(--border)] bg-[var(--surface-muted)]/20 p-3.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold">Akun Login 2 (Ayah / Ibu / Wali)</span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 px-2 text-xs text-[var(--destructive)]"
+                      onClick={removeSecondGuardian}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Hapus
+                    </Button>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div className="space-y-1 sm:col-span-2">
+                      <Label htmlFor="m1-name">Nama Lengkap *</Label>
+                      <Input
+                        id="m1-name"
+                        placeholder="Contoh: Budi Santoso"
+                        {...register('members.1.fullName')}
+                      />
+                      {errors.members?.[1]?.fullName && (
+                        <p className="text-xs text-[var(--destructive)]">
+                          {errors.members[1].fullName.message}
+                        </p>
+                      )}
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="m1-rel">Hubungan</Label>
+                      <Select id="m1-rel" {...register('members.1.relationship')}>
+                        {PARENT_RELATIONSHIPS.map((rel) => (
+                          <option key={rel} value={rel}>
+                            {getParentRelationshipLabel(rel)}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <Label htmlFor="m1-wa">No. WhatsApp OTP *</Label>
+                      <Input
+                        id="m1-wa"
+                        className="tabular-nums"
+                        placeholder="081234567891"
+                        {...register('members.1.phoneWhatsapp')}
+                      />
+                      {errors.members?.[1]?.phoneWhatsapp && (
+                        <p className="text-xs text-[var(--destructive)]">
+                          {errors.members[1].phoneWhatsapp.message}
+                        </p>
+                      )}
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="m1-email">Email Google (Opsional)</Label>
+                      <Input
+                        id="m1-email"
+                        type="email"
+                        placeholder="ayah@gmail.com"
+                        {...register('members.1.email')}
+                      />
+                      {errors.members?.[1]?.email && (
+                        <p className="text-xs text-[var(--destructive)]">
+                          {errors.members[1].email.message}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="w-full border-dashed"
+                  onClick={addSecondGuardian}
+                >
+                  <Plus className="h-4 w-4" />
+                  Tambah Akun Login Orang Tua Kedua (Ayah / Ibu)
+                </Button>
+              )}
+
+              {typeof errors.members?.message === 'string' && (
+                <p className="text-xs text-[var(--destructive)]">{errors.members.message}</p>
+              )}
+            </div>
+          )}
 
           <div className="space-y-1.5">
             <Label htmlFor="parent-address">Alamat Domisili</Label>
@@ -193,9 +381,6 @@ export function ParentFormDialog({
               className="w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
               {...register('address')}
             />
-            {errors.address && (
-              <p className="text-xs text-[var(--destructive)]">{errors.address.message}</p>
-            )}
           </div>
 
           <div className="space-y-1.5">
@@ -207,26 +392,7 @@ export function ParentFormDialog({
               className="w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
               {...register('notes')}
             />
-            {errors.notes && (
-              <p className="text-xs text-[var(--destructive)]">{errors.notes.message}</p>
-            )}
           </div>
-
-          {editingParent && (
-            <div className="flex items-center justify-between rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-muted)]/40 px-3 py-2.5">
-              <div>
-                <div className="text-sm font-medium">Akun Wali Aktif</div>
-                <div className="text-xs text-[var(--muted-foreground)]">
-                  Nonaktifkan jika akun wali tidak lagi diizinkan login.
-                </div>
-              </div>
-              <Switch
-                checked={isActive}
-                onCheckedChange={(checked) => setValue('isActive', checked)}
-                aria-label="Status aktif akun orang tua"
-              />
-            </div>
-          )}
 
           <DialogFooter className="pt-2">
             <Button
@@ -240,9 +406,9 @@ export function ParentFormDialog({
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting
                 ? 'Menyimpan...'
-                : editingParent
+                : isEditing
                   ? 'Simpan Perubahan'
-                  : 'Daftarkan Orang Tua'}
+                  : 'Daftarkan Keluarga'}
             </Button>
           </DialogFooter>
         </form>

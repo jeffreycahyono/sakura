@@ -6,6 +6,7 @@ import {
   getAllowedBookLanguagesForLevel,
   getEligibleInitialSakamotoGrades,
   getFormalGradesForLevel,
+  getParentRelationshipLabel,
   getStudentStatusLabel,
 } from './view-models';
 
@@ -71,5 +72,12 @@ describe('Domain 2 student view-models', () => {
     expect(computeAgeYears('2017-03-16', new Date('2026-12-30T10:00:00Z'))).toBe(9);
     expect(computeAgeYears('2017-12-31', new Date('2026-12-30T16:59:59Z'))).toBe(8);
     expect(computeAgeYears('2017-12-31', new Date('2026-12-30T17:00:01Z'))).toBe(9);
+  });
+
+  it('formats parent relationship labels', () => {
+    expect(getParentRelationshipLabel('MOTHER')).toBe('Ibu');
+    expect(getParentRelationshipLabel('FATHER')).toBe('Ayah');
+    expect(getParentRelationshipLabel('GUARDIAN')).toBe('Wali');
+    expect(getParentRelationshipLabel('OTHER')).toBe('Lainnya');
   });
 });

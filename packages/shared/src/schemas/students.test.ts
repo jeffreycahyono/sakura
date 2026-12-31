@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  createParentMemberSchema,
   createParentSchema,
   createStudentSchema,
   isoDateSchema,
   listStudentsQuerySchema,
+  updateParentMemberSchema,
   updateParentSchema,
   updateStudentSchema,
 } from './students.js';
@@ -12,7 +14,7 @@ const PARENT_ID = '11111111-1111-4111-8111-111111111111';
 const GRADE_ID = '22222222-2222-4222-8222-222222222222';
 const BRANCH_ID = '33333333-3333-4333-8333-333333333333';
 
-describe('Domain 2 Zod schemas', () => {
+describe('Domain 2 Zod schemas (multi-parent household)', () => {
   describe('isoDateSchema', () => {
     it('accepts valid calendar dates and rejects impossible dates', () => {
       expect(isoDateSchema.parse('2026-10-15')).toBe('2026-10-15');
@@ -23,43 +25,95 @@ describe('Domain 2 Zod schemas', () => {
     });
   });
 
-  describe('createParentSchema', () => {
-    it('normalizes phoneWhatsapp to E.164, lowercases email, and keeps free-form phoneSecondary', () => {
-      const parsed = createParentSchema.parse({
+  describe('createParentMemberSchema & updateParentMemberSchema', () => {
+    it('normalizes phoneWhatsapp to E.164, lowercases email, and applies defaults', () => {
+      const parsed = createParentMemberSchema.parse({
         fullName: '  Angelia  ',
         phoneWhatsapp: '0811 1660 976',
         email: '  Angelia@Example.COM ',
-        phoneSecondary: '  087822000078 (papi)  ',
-        branchId: BRANCH_ID,
+        relationship: 'MOTHER',
       });
 
       expect(parsed.fullName).toBe('Angelia');
       expect(parsed.phoneWhatsapp).toBe('+628111660976');
       expect(parsed.email).toBe('angelia@example.com');
-      expect(parsed.phoneSecondary).toBe('087822000078 (papi)');
+      expect(parsed.relationship).toBe('MOTHER');
+      expect(parsed.isPrimaryContact).toBe(false);
+      expect(parsed.receiveWaNotifications).toBe(true);
       expect(parsed.isActive).toBe(true);
     });
 
-    it('allows empty optional email while requiring phoneWhatsapp', () => {
-      const parsed = createParentSchema.parse({
-        fullName: 'Ibu Rara',
-        phoneWhatsapp: '081234567890',
-        email: '   ',
-      });
+    it('supports clearing email on member update', () => {
+      const parsed = updateParentMemberSchema.parse({ email: '   ' });
       expect(parsed.email).toBeNull();
-      expect(createParentSchema.safeParse({ fullName: 'Ibu Rara' }).success).toBe(false);
+    });
+  });
+
+  describe('createParentSchema', () => {
+    it('accepts household with 1 or 2 members (Mother + Father) and keeps free-form phoneSecondary', () => {
+      const parsed = createParentSchema.parse({
+        branchId: BRANCH_ID,
+        familyLabel: '  Keluarga Kaurrany  ',
+        phoneSecondary: '  087822000078 (nenek)  ',
+        members: [
+          {
+            fullName: 'Ibu Rara',
+            phoneWhatsapp: '0811 1660 976',
+            email: 'ibu@example.com',
+            relationship: 'MOTHER',
+            isPrimaryContact: true,
+          },
+          {
+            fullName: 'Ayah Rara',
+            phoneWhatsapp: '0811 1660 977',
+            email: 'ayah@example.com',
+            relationship: 'FATHER',
+            isPrimaryContact: false,
+          },
+        ],
+      });
+
+      expect(parsed.familyLabel).toBe('Keluarga Kaurrany');
+      expect(parsed.phoneSecondary).toBe('087822000078 (nenek)');
+      expect(parsed.members).toHaveLength(2);
+      expect(parsed.members[0]?.phoneWhatsapp).toBe('+628111660976');
+      expect(parsed.members[1]?.phoneWhatsapp).toBe('+628111660977');
+    });
+
+    it('rejects duplicate phone or email across members in the same payload', () => {
+      expect(
+        createParentSchema.safeParse({
+          members: [
+            { fullName: 'Ibu', phoneWhatsapp: '081234567890' },
+            { fullName: 'Ayah', phoneWhatsapp: '+6281234567890' },
+          ],
+        }).success,
+      ).toBe(false);
+
+      expect(
+        createParentSchema.safeParse({
+          members: [
+            { fullName: 'Ibu', phoneWhatsapp: '081234567890', email: 'a@b.com' },
+            { fullName: 'Ayah', phoneWhatsapp: '081234567891', email: 'A@B.COM' },
+          ],
+        }).success,
+      ).toBe(false);
+    });
+
+    it('rejects empty members array', () => {
+      expect(createParentSchema.safeParse({ members: [] }).success).toBe(false);
     });
   });
 
   describe('updateParentSchema', () => {
-    it('supports clearing optional fields with empty strings', () => {
+    it('supports clearing optional household fields with empty strings', () => {
       const parsed = updateParentSchema.parse({
-        email: '',
+        familyLabel: '',
         phoneSecondary: '',
         address: '',
         notes: '',
       });
-      expect(parsed.email).toBeNull();
+      expect(parsed.familyLabel).toBeNull();
       expect(parsed.phoneSecondary).toBeNull();
       expect(parsed.address).toBeNull();
       expect(parsed.notes).toBeNull();
@@ -67,7 +121,7 @@ describe('Domain 2 Zod schemas', () => {
   });
 
   describe('createStudentSchema', () => {
-    it('requires exactly one of parentId or newParent', () => {
+    it('requires exactly one of parentId or newParent (with members)', () => {
       const base = {
         fullName: 'Leandra Mathilda Kaurrany',
         schoolLevel: 'SD' as const,
@@ -82,8 +136,7 @@ describe('Domain 2 Zod schemas', () => {
           ...base,
           parentId: PARENT_ID,
           newParent: {
-            fullName: 'Ibu Rara',
-            phoneWhatsapp: '081234567890',
+            members: [{ fullName: 'Ibu Rara', phoneWhatsapp: '081234567890' }],
           },
         }).success,
       ).toBe(false);
@@ -92,7 +145,13 @@ describe('Domain 2 Zod schemas', () => {
       expect(
         createStudentSchema.safeParse({
           ...base,
-          newParent: { fullName: 'Ibu Rara', phoneWhatsapp: '081234567890' },
+          newParent: {
+            familyLabel: 'Keluarga Kaurrany',
+            members: [
+              { fullName: 'Ibu Rara', phoneWhatsapp: '081234567890', relationship: 'MOTHER' },
+              { fullName: 'Ayah Rara', phoneWhatsapp: '081234567891', relationship: 'FATHER' },
+            ],
+          },
         }).success,
       ).toBe(true);
     });
@@ -113,7 +172,6 @@ describe('Domain 2 Zod schemas', () => {
       expect(parsed.nis).toBe('SS070280002');
       expect(parsed.status).toBe('ACTIVE');
 
-      // Mismatched formal grade vs level
       expect(
         createStudentSchema.safeParse({
           parentId: PARENT_ID,
@@ -125,7 +183,6 @@ describe('Domain 2 Zod schemas', () => {
         }).success,
       ).toBe(false);
 
-      // BILINGUAL forbidden for SD
       expect(
         createStudentSchema.safeParse({
           parentId: PARENT_ID,
@@ -137,7 +194,6 @@ describe('Domain 2 Zod schemas', () => {
         }).success,
       ).toBe(false);
 
-      // BILINGUAL allowed for TK
       expect(
         createStudentSchema.safeParse({
           parentId: PARENT_ID,
@@ -149,7 +205,6 @@ describe('Domain 2 Zod schemas', () => {
         }).success,
       ).toBe(true);
 
-      // Exempt + uptTestedAt rejected
       expect(
         createStudentSchema.safeParse({
           parentId: PARENT_ID,
@@ -165,7 +220,7 @@ describe('Domain 2 Zod schemas', () => {
   });
 
   describe('updateStudentSchema', () => {
-    it('strips ledger balance fields and rejects newParent/branchId', () => {
+    it('strips ledger balance fields', () => {
       const parsed = updateStudentSchema.parse({
         nickname: 'Rara Baru',
         sessionCreditBalance: 999,
@@ -173,8 +228,6 @@ describe('Domain 2 Zod schemas', () => {
       } as Record<string, unknown>);
 
       expect(parsed).toEqual({ nickname: 'Rara Baru' });
-      expect('sessionCreditBalance' in parsed).toBe(false);
-      expect('rewardPointBalance' in parsed).toBe(false);
     });
   });
 

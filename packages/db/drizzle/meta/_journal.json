@@ -43,6 +43,13 @@
       "when": 1767090200000,
       "tag": "0005_domain2_parents_students",
       "breakpoints": false
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1767090300000,
+      "tag": "0006_multi_parent_members",
+      "breakpoints": false
     }
   ]
 }

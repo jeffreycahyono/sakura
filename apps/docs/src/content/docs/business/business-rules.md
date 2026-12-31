@@ -598,7 +598,7 @@ Pemodelan basis data lengkap beserta diagram hubungan entitas (*Entity-Relations
 
 * **[ERD-Detail-Sistem-Sakamoto.md](/architecture/erd-database/)** — memuat **31 tabel** yang terorganisasi ke dalam 7 domain:
   1. **Domain 1 (Organisasi & RBAC)**: `branches`, `rooms`, `users` (menyatukan `OWNER`, `BRANCH_ADMIN`, `TEACHER`, dan akun login `PARENT` sejak Fase 1 / MVP 1).
-  2. **Domain 2 (Wali, Siswa, UPT & Mutasi)**: `parents` (terhubung wajib 1:1 ke `users` via *Eager User Creation*), `students`, `student_branch_transfers`.
+  2. **Domain 2 (Wali, Siswa, UPT & Mutasi)**: `parents` (profil keluarga), `parent_members` (multi-login akun `users` Ibu/Ayah/Wali via *Eager User Creation* dengan `email_verified = TRUE` saat email diisi Admin), `students`, `student_branch_transfers`.
   3. **Domain 3 (Master Kurikulum & Daftar Isi)**: `curriculum_grades`, `books`, `book_topics`.
   4. **Domain 4 (Penjadwalan, Libur, Reschedule & Presensi)**: `teacher_schedule_slots`, `student_recurring_schedules` (lengkap dengan *override* kapasitas Admin), `center_holidays`, `reschedule_requests`, `class_sessions`.
   5. **Domain 5 (Progres Buku, EHB & Rapor Bulanan)**: `student_book_enrollments`, `session_book_progress`, `session_book_progress_topics`, `ehb_attempts`, `monthly_reports`, `monthly_report_book_items`, `assessment_aspects`, `monthly_report_aspect_ratings`, `monthly_report_targets`.

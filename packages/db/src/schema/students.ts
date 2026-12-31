@@ -4,11 +4,13 @@ import {
   char,
   check,
   date,
+  foreignKey,
   index,
   integer,
   pgTable,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
   varchar,
@@ -17,6 +19,7 @@ import { curriculumGrades } from './curriculum.js';
 import {
   bookLanguageEnum,
   classTypeEnum,
+  parentRelationshipEnum,
   schoolLevelEnum,
   studentStatusEnum,
 } from './enums.js';
@@ -26,13 +29,10 @@ export const parents = pgTable(
   'parents',
   {
     id: uuid('id').defaultRandom().primaryKey(),
-    userId: uuid('user_id')
-      .notNull()
-      .unique()
-      .references(() => users.id, { onDelete: 'restrict' }),
     branchId: uuid('branch_id')
       .notNull()
       .references(() => branches.id),
+    familyLabel: varchar('family_label', { length: 150 }),
     phoneSecondary: varchar('phone_secondary', { length: 50 }),
     address: text('address'),
     notes: text('notes'),
@@ -40,11 +40,48 @@ export const parents = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    unique('uq_parents_id_branch').on(table.id, table.branchId),
     index('idx_parents_branch_id').on(table.branchId),
+    index('idx_parents_family_label_trgm').using(
+      'gin',
+      sql`${table.familyLabel} gin_trgm_ops`,
+    ),
     index('idx_parents_phone_secondary_trgm').using(
       'gin',
       sql`${table.phoneSecondary} gin_trgm_ops`,
     ),
+  ],
+);
+
+export const parentMembers = pgTable(
+  'parent_members',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    parentId: uuid('parent_id').notNull(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    branchId: uuid('branch_id')
+      .notNull()
+      .references(() => branches.id),
+    relationship: parentRelationshipEnum('relationship').notNull().default('GUARDIAN'),
+    isPrimaryContact: boolean('is_primary_contact').notNull().default(false),
+    receiveWaNotifications: boolean('receive_wa_notifications').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'fk_parent_members_parent_branch',
+      columns: [table.parentId, table.branchId],
+      foreignColumns: [parents.id, parents.branchId],
+    }).onDelete('cascade'),
+    unique('uq_parent_members_parent_user').on(table.parentId, table.userId),
+    uniqueIndex('uq_parent_members_one_primary')
+      .on(table.parentId)
+      .where(sql`${table.isPrimaryContact} = TRUE`),
+    index('idx_parent_members_user_id').on(table.userId),
+    index('idx_parent_members_branch_id').on(table.branchId),
   ],
 );
 
@@ -141,9 +178,15 @@ export const studentBranchTransfers = pgTable(
 );
 
 export const parentsRelations = relations(parents, ({ one, many }) => ({
-  user: one(users, { fields: [parents.userId], references: [users.id] }),
   branch: one(branches, { fields: [parents.branchId], references: [branches.id] }),
+  members: many(parentMembers),
   students: many(students),
+}));
+
+export const parentMembersRelations = relations(parentMembers, ({ one }) => ({
+  parent: one(parents, { fields: [parentMembers.parentId], references: [parents.id] }),
+  user: one(users, { fields: [parentMembers.userId], references: [users.id] }),
+  branch: one(branches, { fields: [parentMembers.branchId], references: [branches.id] }),
 }));
 
 export const studentsRelations = relations(students, ({ one, many }) => ({
@@ -159,6 +202,8 @@ export const studentsRelations = relations(students, ({ one, many }) => ({
 
 export type ParentRow = typeof parents.$inferSelect;
 export type NewParentRow = typeof parents.$inferInsert;
+export type ParentMemberRow = typeof parentMembers.$inferSelect;
+export type NewParentMemberRow = typeof parentMembers.$inferInsert;
 export type StudentRow = typeof students.$inferSelect;
 export type NewStudentRow = typeof students.$inferInsert;
 export type StudentBranchTransferRow = typeof studentBranchTransfers.$inferSelect;

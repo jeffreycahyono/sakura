@@ -1,6 +1,7 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import {
   formatTodayJakartaIsoDate,
+  normalizeParentMembersPrimary,
   type CreateStudentInput,
   type ListStudentsQuery,
   type PaginatedStudentsResponse,
@@ -24,6 +25,7 @@ import {
   assertValidBookLanguage,
   assertValidFormalGradeMatchesLevel,
   assertValidInitialSakamotoPlacement,
+  assertValidParentMembers,
   assertValidPrimaryTeacher,
   assertValidUptPlacement,
   CurriculumGradeNotFoundError,
@@ -201,17 +203,19 @@ export class StudentsService {
         parentId: existingParentId,
       });
     } else if (input.newParent) {
-      const existingPhone = await this.userRepo.findByPhoneWhatsapp(
-        actor,
-        input.newParent.phoneWhatsapp,
-      );
-      if (existingPhone) {
-        throw new UserContactAlreadyExistsError('phoneWhatsapp', input.newParent.phoneWhatsapp);
-      }
-      if (input.newParent.email) {
-        const existingEmail = await this.userRepo.findByEmail(actor, input.newParent.email);
-        if (existingEmail) {
-          throw new UserContactAlreadyExistsError('email', input.newParent.email);
+      assertValidParentMembers(input.newParent.members);
+      const normalizedMembers = normalizeParentMembersPrimary(input.newParent.members);
+
+      for (const member of normalizedMembers) {
+        const existingPhone = await this.userRepo.findByPhoneWhatsapp(actor, member.phoneWhatsapp);
+        if (existingPhone) {
+          throw new UserContactAlreadyExistsError('phoneWhatsapp', member.phoneWhatsapp);
+        }
+        if (member.email) {
+          const existingEmail = await this.userRepo.findByEmail(actor, member.email);
+          if (existingEmail) {
+            throw new UserContactAlreadyExistsError('email', member.email);
+          }
         }
       }
 
@@ -219,13 +223,19 @@ export class StudentsService {
         actor,
         {
           branchId,
-          fullName: input.newParent.fullName,
-          phoneWhatsapp: input.newParent.phoneWhatsapp,
-          email: input.newParent.email ?? null,
+          familyLabel: input.newParent.familyLabel ?? null,
           phoneSecondary: input.newParent.phoneSecondary ?? null,
           address: input.newParent.address ?? null,
           notes: input.newParent.notes ?? null,
-          isActive: true,
+          members: normalizedMembers.map((m) => ({
+            fullName: m.fullName,
+            phoneWhatsapp: m.phoneWhatsapp,
+            email: m.email ?? null,
+            relationship: m.relationship,
+            isPrimaryContact: m.isPrimaryContact,
+            receiveWaNotifications: m.receiveWaNotifications,
+            isActive: m.isActive,
+          })),
         },
         studentFields,
       );

@@ -43,31 +43,24 @@ Rancangan pada [ERD & Skema Basis Data PostgreSQL](/architecture/erd-database/) 
 
 ---
 
-## 2. Pemisahan Tabel `parents` vs. `users` & Penghapusan Redundansi Field (MVP 1 Parent Login)
+## 2. Pemisahan Tabel `parents` vs. `users` & Dukungan Multi-Login Wali (`parent_members`)
 
 ### Pertanyaan / Konteks
-Pada MVP 1 diputuskan bahwa orang tua sudah langsung menggunakan akun login (via WhatsApp OTP maupun Google OAuth2 dengan Better Auth). Apa kelebihan memisahkan tabel `parents` dari `users`, dan bagaimana menangani kolom yang sebelumnya redundan (`full_name`, `email`, `phone_primary` vs. `phone_whatsapp`)?
+Pada MVP 1 diputuskan bahwa orang tua sudah langsung menggunakan akun login (via WhatsApp OTP maupun Google OAuth2 dengan Better Auth), dan pada revisi Domain 2 diputuskan bahwa **1 siswa (dan seluruh saudara kandungnya) dapat memiliki lebih dari 1 akun login orang tua** (mis. **Ibu** dan **Ayah** secara terpisah). Bagaimana model datanya agar tidak ada redundansi (*data drift*) dan tetap menjaga isolasi RLS?
 
 ### Keputusan
-**Tabel `parents` TETAP dipisahkan dari `users`, dengan menerapkan pola *Eager User Creation* dan menghapus seluruh kolom redundan dari `parents` (Opsi A).**
+**Tabel `parents` TETAP dipisahkan dari `users` sebagai entitas *Keluarga (Household)*, dan dihubungkan ke satu atau lebih akun login `users` melalui tabel penghubung `parent_members` (migrasi `0006_multi_parent_members.sql`).**
 
-### Kelebihan `parents` Tetap Dipisah dari `users`
-1. **Pemisahan *Auth Identity* vs. *Domain Profile***: `users` berfokus pada identitas autentikasi, sesi, dan RBAC (terintegrasi dengan Better Auth), sedangkan `parents` menyimpan profil keluarga (`branch_id`, `phone_secondary`, `address`, `notes`) dan menjadi jangkar relasi ke `students` serta `invoices`.
-2. **Dukungan Multi-Peran (*Dual Role*)**: Apabila suatu saat seorang Guru atau Admin juga mendaftarkan anaknya sebagai siswa, satu akun `users` dapat sekaligus tertaut ke profil `parents` tanpa konflik peran tunggal.
-3. **Kesiapan Multi-Login Keluarga (Ayah & Ibu)**: Pemisahan `parents` memudahkan evolusi di masa depan jika Ayah dan Ibu ingin memiliki akun login terpisah untuk memantau anak yang sama tanpa mengubah relasi `students.parent_id` dan `invoices.parent_id`.
-4. **Isolasi Multi-Cabang (RLS)**: `parents.branch_id` (`NOT NULL`) mengikat profil keluarga ke cabang terdaftar untuk kebutuhan RLS, sedangkan `users.branch_id` untuk peran `PARENT` dapat tetap `NULL` (global) guna mendukung mutasi cabang atau anak lintas cabang.
+### Kelebihan `parents` + `parent_members`
+1. **Satu Siswa & *Sibling* Dapat Memiliki Banyak Akun Login (Ibu, Ayah, Wali)**: Menambahkan akun login Ayah ke `parent_members` otomatis memberi Ayah akses ke seluruh anak (*sibling*) dalam keluarga tersebut tanpa perlu menautkan ulang per siswa atau mengubah `students.parent_id` / `invoices.parent_id`.
+2. **Pemisahan *Auth Identity* vs. *Domain Profile***: `users` menjadi *Single Source of Truth* untuk `full_name`, `phone_whatsapp`, `email`, `email_verified`, dan `is_active` masing-masing wali, sedangkan `parents` fokus menyimpan profil keluarga (`branch_id`, `family_label`, `phone_secondary`, `address`, `notes`).
+3. **Aturan Kontak Utama & Auto-Promotion**: *Partial unique index* memastikan tepat 1 Kontak Utama (`is_primary_contact = TRUE`) per keluarga. Jika Kontak Utama dihapus sementara anggota lain masih ada, sistem otomatis mempromosikan anggota tertua berikutnya menjadi Kontak Utama dan menampilkan notifikasi kepada Admin. Anggota terakhir tidak dapat dihapus.
+4. **Isolasi Multi-Cabang (RLS Non-Rekursif)**: `parent_members` menyimpan `branch_id` dengan *composite FK* `(parent_id, branch_id) -> parents(id, branch_id)`. Kebijakan `SELECT` pada `parent_members` hanya memeriksa `user_id = current_user_id` (tanpa subquery ke `parents`), sehingga kebijakan `parents` dan `students` dapat memeriksa `EXISTS (SELECT 1 FROM parent_members ...)` tanpa risiko rekursi RLS (`42P17`).
 
-### Perubahan Skema & Pencegahan *Data Drift*
-Untuk menghilangkan risiko ketidaksinkronan data (*data drift*) antara kredensial login dan kontak operasional:
-- **`parents.user_id`** diubah menjadi **`NOT NULL` (`UNIQUE`, `FK -> users(id) ON DELETE RESTRICT`)**.
-- **Kolom dihapus dari `parents`**: `full_name`, `phone_primary`, dan `email`.
-- ***Single Source of Truth***: `users.full_name`, `users.phone_whatsapp`, dan `users.email` menjadi sumber data tunggal untuk autentikasi, profil, penagihan invoice, maupun komunikasi WhatsApp.
-- **Struktur ramping tabel `parents`**: `id`, `user_id`, `branch_id`, `phone_secondary`, `address`, `notes`, `created_at`, `updated_at`.
-
-### Alur *Eager User Creation* dengan Better Auth
-1. Saat Admin cabang mendaftarkan wali murid baru, backend otomatis membuat baris `users` (`role = 'PARENT'`, `full_name`, `phone_whatsapp`, `email` opsional) dan baris `parents` dalam **satu transaksi database**.
-2. Orang tua dapat langsung login via **WhatsApp OTP** menggunakan nomor `users.phone_whatsapp` yang sudah didaftarkan Admin.
-3. Apabila orang tua memilih login pertama kali via **Gmail (Google OAuth2)** dan emailnya belum tertaut, aplikasi meminta verifikasi **WA OTP** satu kali untuk menautkan akun Google (tabel `accounts` Better Auth) serta mengisi `users.email` pada baris `users` yang sudah ada.
+### Alur *Eager User Creation* (Selalu Buat Akun `PARENT` Baru)
+1. Saat Admin mendaftarkan keluarga baru (bisa langsung 1 atau 2 wali sekaligus) atau menambah akun wali baru di halaman Detail Keluarga, backend **selalu membuat akun `users` baru** (`role = 'PARENT'`, `branch_id = parents.branch_id`) dan baris `parent_members` dalam **satu transaksi database**.
+2. Email yang diisi Admin otomatis ditandai **`email_verified = TRUE`**, sehingga orang tua dapat langsung masuk via **Google OAuth2 (Gmail)** maupun **WhatsApp OTP**.
+3. Jika suatu saat seorang wali dihapus dari keluarga dan tidak lagi terhubung ke keluarga mana pun, akun `users`-nya dinonaktifkan (`is_active = FALSE`) untuk menjaga histori audit.
 
 ---
 
@@ -93,3 +86,28 @@ Berdasarkan aturan bisnis **RB-ORG-03** dan hasil [Wawancara Sesi 2 — Q&A (29 
 | **Penanganan Kasus Mutasi Sementara** | Jika ada mutasi antar-cabang selama fitur belum rilis, ditangani manual oleh `OWNER` (atau lewat prosedur admin/skrip terbatas) dengan tetap mencatat histori ke `student_branch_transfers` agar data akademik dan RLS tetap konsisten. |
 | **Pindah ke Cabang Eksternal (di luar sistem)** | Jika cabang tujuan belum dikelola dalam SAKURA (misalnya cabang luar), status siswa cukup diubah menjadi `INACTIVE` dengan catatan pindah cabang. |
 | **Rencana Aktivasi** | Alur mutasi otomatis (termasuk verifikasi saldo paket nol `remaining_packages_verified_zero`) dapat diaktifkan pada fase berikutnya setelah modul paket & invoice berjalan. |
+
+---
+
+## 4. Pertanyaan Follow-up untuk Klien (Terbuka)
+
+Daftar pertanyaan berikut perlu dikonfirmasi kepada **Vanny** (Owner), **Dina** (Admin TKI), dan **Bella** (Admin KBP) pada sesi *follow-up* berikutnya sebelum mengunci otomasi terkait.
+
+### 4.1 Mekanisme Pembuatan (*Generation*) NIS Siswa
+
+- **Status:** Menunggu konfirmasi klien
+- **Konteks:** Pada transkrip wawancara [6 Okt 2026](/interviews/2026-10-06-mom-initial/) (`18:30`), NIS hanya disebut sebagai salah satu kolom yang diinput Dina di Excel, dan pada `67:23` biaya cuti Rp 100.000/bulan dijelaskan untuk menjaga keaktifan nomor anggota di kantor pusat. Pada sampel [siswa.tsv](/files/excel-admin-samples/siswa.tsv), nomor tampak berurutan dengan prefiks tetap (`SS070280001`, `SS070280002`, `SS070280003`, dst.).
+- **Pertanyaan untuk Klien:**
+  1. Apakah **NIS diterbitkan/ditentukan oleh Sakamoto Indonesia (Pusat)** lalu baru diinput ke sistem, atau **bebas di-*generate* sendiri oleh masing-masing cabang**?
+  2. Jika di-*generate* oleh cabang, apakah formatnya selalu **`[Kode Center] + [Nomor Urut 4 Digit]`** (contoh TKI: `SS07028XXXX`), dan berapa **kode prefiks resmi untuk cabang KBP** (dan cabang lain bila ada)?
+  3. Jika siswa berstatus `INACTIVE` lalu melakukan **registrasi ulang**, apakah tetap memakai **NIS lama** atau mendapat **NIS baru**?
+  4. Jika siswa **pindah antar-cabang** (mis. KBP ke TKI), apakah **NIS cabang asal dipertahankan** atau diganti mengikuti kode cabang tujuan?
+- **Asumsi Sementara di Kode (Domain 2):** Kolom `students.nis` bersifat **opsional (`nullable`) dan input manual** dengan validasi unik (`UNIQUE` case-insensitive pada `UPPER(nis)`). Desain ini aman untuk kedua skenario: Admin dapat mengosongkannya dulu bila menunggu nomor dari Pusat, atau langsung mengetik manual bila dibuat cabang.
+- **Implikasi Jika Otomasi Diaktifkan Nanti:** Apabila cabang yang membuat NIS, kita dapat menambahkan kolom `branches.nis_prefix` dan generator nomor urut atomik per cabang (opsional, tetap mengizinkan input manual untuk migrasi data lama / siswa pindahan).
+
+### Ringkasan Daftar Follow-up
+
+| No | Topik | Narasumber | Status | Asumsi Sementara Saat Ini |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | Sumber & format pembuatan **NIS siswa** (Pusat vs. Cabang, prefiks KBP, aturan registrasi ulang & mutasi) | Vanny, Dina, Bella | Terbuka | `students.nis` opsional (`nullable`), input manual, `UNIQUE` case-insensitive |
+| 2 | Preferensi **notifikasi WA** untuk multi-wali (`parent_members`) — apakah tagihan & rapor dikirim ke Kontak Utama saja atau ke semua wali yang aktif (`receive_wa_notifications`) | Vanny, Dina, Bella | Terbuka | Disimpan per anggota via flag `receive_wa_notifications` (default `TRUE`) |

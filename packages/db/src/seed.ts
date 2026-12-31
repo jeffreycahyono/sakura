@@ -2,7 +2,16 @@ import './load-env.js';
 import { hashPassword } from 'better-auth/crypto';
 import { eq, sql } from 'drizzle-orm';
 import { createDbClient } from './client.js';
-import { authAccounts, branches, curriculumGrades, parents, rooms, students, users } from './schema/index.js';
+import {
+  authAccounts,
+  branches,
+  curriculumGrades,
+  parentMembers,
+  parents,
+  rooms,
+  students,
+  users,
+} from './schema/index.js';
 
 const DEFAULT_MIGRATION_URL = 'postgresql://postgres:postgres@localhost:5432/sakura_dev';
 const DEFAULT_SUPER_ADMIN_EMAIL = 'jeffreycahyono@gmail.com';
@@ -302,6 +311,17 @@ async function main() {
             isActive: true,
           },
           {
+            branchId: tki.id,
+            role: 'PARENT' as const,
+            email: 'ayah.rara@example.com',
+            emailVerified: true,
+            phoneWhatsapp: '+6281200000103',
+            fullName: 'Ayah Rara (Wali TKI)',
+            nickname: 'Ayah Rara',
+            teacherSpecialization: null,
+            isActive: true,
+          },
+          {
             branchId: kbp.id,
             role: 'PARENT' as const,
             email: 'pak.david@example.com',
@@ -318,7 +338,7 @@ async function main() {
       await db
         .insert(users)
         .values(userRow)
-        .onConflictDoNothing({ target: users.phoneWhatsapp });
+        .onConflictDoNothing();
     }
 
     // 4. Upsert dev credential accounts outside production so local email+password login works
@@ -348,16 +368,21 @@ async function main() {
         `[sakura-db] Seeded dev password credentials for ${staffSeed.length} staff accounts (env SEED_DEV_PASSWORD).`,
       );
 
-      // 5. Seed Domain 2 parent profiles & sample students (sibling pair in TKI + 1 in KBP)
-      const [parentRaraUser] = await db
+      // 5. Seed Domain 2 multi-parent households & sample students (Ibu + Ayah Rara in TKI; Pak David in KBP)
+      const [parentRaraMotherUser] = await db
         .select({ id: users.id })
         .from(users)
-        .where(eq(users.phoneWhatsapp, '+6281200000101'))
+        .where(sql`LOWER(${users.email}) = LOWER('ibu.rara@example.com')`)
+        .limit(1);
+      const [parentRaraFatherUser] = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(sql`LOWER(${users.email}) = LOWER('ayah.rara@example.com')`)
         .limit(1);
       const [parentDavidUser] = await db
         .select({ id: users.id })
         .from(users)
-        .where(eq(users.phoneWhatsapp, '+6281200000102'))
+        .where(sql`LOWER(${users.email}) = LOWER('pak.david@example.com')`)
         .limit(1);
       const [marlinneUser] = await db
         .select({ id: users.id })
@@ -376,46 +401,101 @@ async function main() {
       const gradeSd3 = gradeByCode.get('SD_G3');
       const gradeSd4 = gradeByCode.get('SD_G4');
 
-      if (parentRaraUser) {
+      let parentRaraId: string | null = null;
+      if (parentRaraMotherUser) {
+        const [existingLink] = await db
+          .select({ parentId: parentMembers.parentId })
+          .from(parentMembers)
+          .where(eq(parentMembers.userId, parentRaraMotherUser.id))
+          .limit(1);
+        if (existingLink) {
+          parentRaraId = existingLink.parentId;
+        } else {
+          const [created] = await db
+            .insert(parents)
+            .values({
+              branchId: tki.id,
+              familyLabel: 'Keluarga Kaurrany',
+              phoneSecondary: '08111660977 (Nenek)',
+              address: 'Komplek Cibolerang Blok I No. 37, Bandung',
+              notes: 'Diutamakan konfirmasi jadwal via WhatsApp sore.',
+            })
+            .returning({ id: parents.id });
+          parentRaraId = created?.id ?? null;
+          if (parentRaraId) {
+            await db
+              .insert(parentMembers)
+              .values({
+                parentId: parentRaraId,
+                userId: parentRaraMotherUser.id,
+                branchId: tki.id,
+                relationship: 'MOTHER',
+                isPrimaryContact: true,
+                receiveWaNotifications: true,
+              })
+              .onConflictDoNothing();
+          }
+        }
+      }
+
+      if (parentRaraId && parentRaraFatherUser) {
         await db
-          .insert(parents)
+          .insert(parentMembers)
           .values({
-            userId: parentRaraUser.id,
+            parentId: parentRaraId,
+            userId: parentRaraFatherUser.id,
             branchId: tki.id,
-            phoneSecondary: '08111660977 (Ayah)',
-            address: 'Komplek Cibolerang Blok I No. 37, Bandung',
-            notes: 'Diutamakan konfirmasi jadwal via WhatsApp sore.',
+            relationship: 'FATHER',
+            isPrimaryContact: false,
+            receiveWaNotifications: true,
           })
-          .onConflictDoNothing({ target: parents.userId });
+          .onConflictDoNothing();
       }
 
+      let parentDavidId: string | null = null;
       if (parentDavidUser) {
-        await db
-          .insert(parents)
-          .values({
-            userId: parentDavidUser.id,
-            branchId: kbp.id,
-            phoneSecondary: null,
-            address: 'Kota Baru Parahyangan, Bandung Barat',
-            notes: 'Preferensi rapor versi English.',
-          })
-          .onConflictDoNothing({ target: parents.userId });
+        const [existingLink] = await db
+          .select({ parentId: parentMembers.parentId })
+          .from(parentMembers)
+          .where(eq(parentMembers.userId, parentDavidUser.id))
+          .limit(1);
+        if (existingLink) {
+          parentDavidId = existingLink.parentId;
+        } else {
+          const [created] = await db
+            .insert(parents)
+            .values({
+              branchId: kbp.id,
+              familyLabel: 'Keluarga Yunus',
+              phoneSecondary: null,
+              address: 'Kota Baru Parahyangan, Bandung Barat',
+              notes: 'Preferensi rapor versi English.',
+            })
+            .returning({ id: parents.id });
+          parentDavidId = created?.id ?? null;
+          if (parentDavidId) {
+            await db
+              .insert(parentMembers)
+              .values({
+                parentId: parentDavidId,
+                userId: parentDavidUser.id,
+                branchId: kbp.id,
+                relationship: 'FATHER',
+                isPrimaryContact: true,
+                receiveWaNotifications: true,
+              })
+              .onConflictDoNothing();
+          }
+        }
       }
 
-      const [parentRara] = parentRaraUser
-        ? await db.select().from(parents).where(eq(parents.userId, parentRaraUser.id)).limit(1)
-        : [];
-      const [parentDavid] = parentDavidUser
-        ? await db.select().from(parents).where(eq(parents.userId, parentDavidUser.id)).limit(1)
-        : [];
-
-      if (parentRara && gradeSd4 && gradeTk) {
+      if (parentRaraId && gradeSd4 && gradeTk) {
         await db
           .insert(students)
           .values([
             {
               branchId: tki.id,
-              parentId: parentRara.id,
+              parentId: parentRaraId,
               primaryTeacherId: marlinneUser?.id ?? null,
               nis: 'SS070280002',
               fullName: 'Leandra Mathilda Kaurrany',
@@ -436,7 +516,7 @@ async function main() {
             },
             {
               branchId: tki.id,
-              parentId: parentRara.id,
+              parentId: parentRaraId,
               primaryTeacherId: marlinneUser?.id ?? null,
               nis: 'SS070280099',
               fullName: 'Raka Mathilda Kaurrany',
@@ -459,12 +539,12 @@ async function main() {
           .onConflictDoNothing();
       }
 
-      if (parentDavid && gradeSd3) {
+      if (parentDavidId && gradeSd3) {
         await db
           .insert(students)
           .values({
             branchId: kbp.id,
-            parentId: parentDavid.id,
+            parentId: parentDavidId,
             primaryTeacherId: winnaUser?.id ?? null,
             nis: 'SS080110001',
             fullName: 'David Prasaja Yunus',

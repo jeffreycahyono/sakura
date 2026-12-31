@@ -3,6 +3,8 @@ import {
   validateBookLanguageForLevel,
   validateFormalGradeMatchesLevel,
   validateInitialSakamotoGradePlacement,
+  validateParentMembersList,
+  validateRemoveParentMember,
   validateUptPlacement,
   type BookLanguage,
   type SchoolLevel,
@@ -27,8 +29,28 @@ export class ParentNotFoundError extends NotFoundDomainError {
     super(
       'PARENT_NOT_FOUND',
       parentId
-        ? `Profil orang tua dengan ID '${parentId}' tidak ditemukan.`
-        : 'Profil orang tua tidak ditemukan.',
+        ? `Profil keluarga dengan ID '${parentId}' tidak ditemukan.`
+        : 'Profil keluarga tidak ditemukan.',
+    );
+  }
+}
+
+export class ParentMemberNotFoundError extends NotFoundDomainError {
+  constructor(memberId?: string) {
+    super(
+      'PARENT_MEMBER_NOT_FOUND',
+      memberId
+        ? `Anggota akun wali dengan ID '${memberId}' tidak ditemukan.`
+        : 'Anggota akun wali tidak ditemukan.',
+    );
+  }
+}
+
+export class CannotRemoveLastParentMemberError extends ValidationDomainError {
+  constructor() {
+    super(
+      'CANNOT_REMOVE_LAST_PARENT_MEMBER',
+      'Tidak dapat menghapus akun wali terakhir. Setiap keluarga minimal memiliki 1 akun login orang tua/wali.',
     );
   }
 }
@@ -151,5 +173,25 @@ export function assertValidPrimaryTeacher(
     throw new InvalidPrimaryTeacherError(
       'Guru Pembimbing Utama harus bertugas di cabang yang sama dengan siswa.',
     );
+  }
+}
+
+export function assertValidParentMembers(
+  members: ReadonlyArray<{
+    phoneWhatsapp: string;
+    email?: string | null;
+    isPrimaryContact?: boolean;
+  }>,
+): void {
+  const result = validateParentMembersList(members);
+  if (!result.ok) {
+    throw new StudentDomainRuleError(result.code, result.message);
+  }
+}
+
+export function assertCanRemoveParentMember(totalMembersCount: number): void {
+  const result = validateRemoveParentMember(totalMembersCount);
+  if (!result.ok) {
+    throw new CannotRemoveLastParentMemberError();
   }
 }

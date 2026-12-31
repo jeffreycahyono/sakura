@@ -3,15 +3,18 @@ import {
   BOOK_LANGUAGES,
   CLASS_TYPES,
   FORMAL_SCHOOL_GRADES,
+  PARENT_RELATIONSHIPS,
   SCHOOL_LEVELS,
   STUDENT_GENDERS,
   STUDENT_STATUSES,
 } from '../enums.js';
 import { normalizeEmail, normalizeWhatsappPhone } from '../domain/organization.js';
 import {
+  MAX_PARENT_MEMBERS_PER_HOUSEHOLD,
   normalizeNis,
   validateBookLanguageForLevel,
   validateFormalGradeMatchesLevel,
+  validateParentMembersList,
 } from '../domain/students.js';
 import { paginatedResponseSchema, paginationQuerySchema } from './common.js';
 import { optionalStorageObjectKey } from './storage.js';
@@ -93,7 +96,10 @@ const optionalNis = z.preprocess(
     .string()
     .min(3, 'NIS minimal 3 karakter.')
     .max(30, 'NIS maksimal 30 karakter.')
-    .regex(/^[A-Z0-9_-]+$/, 'NIS hanya boleh berisi huruf, angka, tanda hubung (-), atau garis bawah (_).')
+    .regex(
+      /^[A-Z0-9_-]+$/,
+      'NIS hanya boleh berisi huruf, angka, tanda hubung (-), atau garis bawah (_).',
+    )
     .nullable()
     .optional(),
 );
@@ -186,26 +192,69 @@ export const parentChildSummarySchema = z.object({
 export type ParentChildSummaryDto = z.infer<typeof parentChildSummarySchema>;
 
 // ---------------------------------------------------------------------------
-// Parents
+// Parent Members (multiple login accounts per household: Mother, Father, etc.)
 // ---------------------------------------------------------------------------
 
-export const parentSchema = z.object({
+export const parentMemberSchema = z.object({
   id: z.string().uuid(),
+  parentId: z.string().uuid(),
   userId: z.string().uuid(),
-  branchId: z.string().uuid(),
-  branchCode: z.string(),
-  branchName: z.string(),
   fullName: z.string(),
   phoneWhatsapp: z.string().nullable(),
   email: z.string().nullable(),
   emailVerified: z.boolean(),
   isActive: z.boolean(),
   lastLoginAt: z.string().nullable(),
+  relationship: z.enum(PARENT_RELATIONSHIPS),
+  isPrimaryContact: z.boolean(),
+  receiveWaNotifications: z.boolean(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type ParentMemberDto = z.infer<typeof parentMemberSchema>;
+
+export const createParentMemberSchema = z.object({
+  fullName: z.string().trim().min(2, 'Nama lengkap wali minimal 2 karakter.').max(150),
+  phoneWhatsapp: requiredWhatsappPhone,
+  email: optionalEmail,
+  relationship: z.enum(PARENT_RELATIONSHIPS).default('GUARDIAN'),
+  isPrimaryContact: z.boolean().default(false),
+  receiveWaNotifications: z.boolean().default(true),
+  isActive: z.boolean().default(true),
+});
+export type CreateParentMemberInput = z.infer<typeof createParentMemberSchema>;
+export type CreateParentMemberFormInput = z.input<typeof createParentMemberSchema>;
+
+export const updateParentMemberSchema = z.object({
+  fullName: z.string().trim().min(2, 'Nama lengkap wali minimal 2 karakter.').max(150).optional(),
+  phoneWhatsapp: optionalWhatsappPhone,
+  email: optionalEmail,
+  relationship: z.enum(PARENT_RELATIONSHIPS).optional(),
+  isPrimaryContact: z.boolean().optional(),
+  receiveWaNotifications: z.boolean().optional(),
+  isActive: z.boolean().optional(),
+});
+export type UpdateParentMemberInput = z.infer<typeof updateParentMemberSchema>;
+export type UpdateParentMemberFormInput = z.input<typeof updateParentMemberSchema>;
+
+// ---------------------------------------------------------------------------
+// Parents (Household)
+// ---------------------------------------------------------------------------
+
+export const parentSchema = z.object({
+  id: z.string().uuid(),
+  branchId: z.string().uuid(),
+  branchCode: z.string(),
+  branchName: z.string(),
+  familyLabel: z.string().nullable(),
+  displayName: z.string(),
   phoneSecondary: z.string().nullable(),
   address: z.string().nullable(),
   notes: z.string().nullable(),
   childrenCount: z.number().int().min(0),
-  children: z.array(parentChildSummarySchema).optional(),
+  membersCount: z.number().int().min(1),
+  primaryMember: parentMemberSchema,
+  members: z.array(parentMemberSchema),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -216,6 +265,12 @@ export const parentDetailSchema = parentSchema.extend({
 });
 export type ParentDetailDto = z.infer<typeof parentDetailSchema>;
 
+export const removeParentMemberResponseSchema = z.object({
+  parent: parentDetailSchema,
+  promotedPrimaryMember: parentMemberSchema.nullable(),
+});
+export type RemoveParentMemberResponse = z.infer<typeof removeParentMemberResponseSchema>;
+
 export const paginatedParentsResponseSchema = paginatedResponseSchema(parentSchema);
 export type PaginatedParentsResponse = z.infer<typeof paginatedParentsResponseSchema>;
 
@@ -225,43 +280,70 @@ export const parentPortalChildSchema = parentChildSummarySchema.extend({
 });
 export type ParentPortalChildDto = z.infer<typeof parentPortalChildSchema>;
 
+export const parentCoGuardianSchema = z.object({
+  fullName: z.string(),
+  relationship: z.enum(PARENT_RELATIONSHIPS),
+  isPrimaryContact: z.boolean(),
+});
+export type ParentCoGuardianDto = z.infer<typeof parentCoGuardianSchema>;
+
 export const parentMeResponseSchema = z.object({
   id: z.string().uuid(),
-  userId: z.string().uuid(),
   branchId: z.string().uuid(),
   branchCode: z.string(),
   branchName: z.string(),
-  fullName: z.string(),
-  phoneWhatsapp: z.string().nullable(),
-  email: z.string().nullable(),
-  emailVerified: z.boolean(),
+  familyLabel: z.string().nullable(),
+  displayName: z.string(),
   phoneSecondary: z.string().nullable(),
   address: z.string().nullable(),
+  currentMember: z.object({
+    id: z.string().uuid(),
+    userId: z.string().uuid(),
+    fullName: z.string(),
+    phoneWhatsapp: z.string().nullable(),
+    email: z.string().nullable(),
+    emailVerified: z.boolean(),
+    relationship: z.enum(PARENT_RELATIONSHIPS),
+    isPrimaryContact: z.boolean(),
+    receiveWaNotifications: z.boolean(),
+  }),
+  coGuardians: z.array(parentCoGuardianSchema),
   children: z.array(parentPortalChildSchema),
 });
 export type ParentMeResponse = z.infer<typeof parentMeResponseSchema>;
 
-export const createParentSchema = z.object({
-  branchId: optionalUuid,
-  fullName: z.string().trim().min(2, 'Nama lengkap orang tua minimal 2 karakter.').max(150),
-  phoneWhatsapp: requiredWhatsappPhone,
-  email: optionalEmail,
-  phoneSecondary: optionalTrimmedString(50),
-  address: optionalTrimmedString(1000),
-  notes: optionalTrimmedString(2000),
-  isActive: z.boolean().default(true),
-});
+const membersArraySchema = z
+  .array(createParentMemberSchema)
+  .min(1, 'Minimal 1 akun login orang tua/wali wajib diisi.')
+  .max(MAX_PARENT_MEMBERS_PER_HOUSEHOLD);
+
+export const createParentSchema = z
+  .object({
+    branchId: optionalUuid,
+    familyLabel: optionalTrimmedString(150),
+    phoneSecondary: optionalTrimmedString(50),
+    address: optionalTrimmedString(1000),
+    notes: optionalTrimmedString(2000),
+    members: membersArraySchema,
+  })
+  .superRefine((data, ctx) => {
+    const check = validateParentMembersList(data.members);
+    if (!check.ok) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['members'],
+        message: check.message,
+      });
+    }
+  });
 export type CreateParentInput = z.infer<typeof createParentSchema>;
 export type CreateParentFormInput = z.input<typeof createParentSchema>;
 
 export const updateParentSchema = z.object({
-  fullName: z.string().trim().min(2, 'Nama lengkap orang tua minimal 2 karakter.').max(150).optional(),
-  phoneWhatsapp: optionalWhatsappPhone,
-  email: optionalEmail,
+  familyLabel: optionalTrimmedString(150),
   phoneSecondary: optionalTrimmedString(50),
   address: optionalTrimmedString(1000),
   notes: optionalTrimmedString(2000),
-  isActive: z.boolean().optional(),
 });
 export type UpdateParentInput = z.infer<typeof updateParentSchema>;
 export type UpdateParentFormInput = z.input<typeof updateParentSchema>;
@@ -273,15 +355,31 @@ export const listParentsQuerySchema = paginationQuerySchema.extend({
 });
 export type ListParentsQuery = z.infer<typeof listParentsQuerySchema>;
 
-export const inlineNewParentSchema = z.object({
-  fullName: z.string().trim().min(2, 'Nama lengkap orang tua minimal 2 karakter.').max(150),
-  phoneWhatsapp: requiredWhatsappPhone,
-  email: optionalEmail,
-  phoneSecondary: optionalTrimmedString(50),
-  address: optionalTrimmedString(1000),
-  notes: optionalTrimmedString(2000),
-});
+export const inlineNewParentSchema = z
+  .object({
+    familyLabel: optionalTrimmedString(150),
+    phoneSecondary: optionalTrimmedString(50),
+    address: optionalTrimmedString(1000),
+    notes: optionalTrimmedString(2000),
+    members: membersArraySchema,
+  })
+  .superRefine((data, ctx) => {
+    const check = validateParentMembersList(data.members);
+    if (!check.ok) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['members'],
+        message: check.message,
+      });
+    }
+  });
 export type InlineNewParentInput = z.infer<typeof inlineNewParentSchema>;
+
+export const parentMemberParamsSchema = z.object({
+  id: z.string().uuid('ID keluarga tidak valid.'),
+  memberId: z.string().uuid('ID anggota wali tidak valid.'),
+});
+export type ParentMemberParams = z.infer<typeof parentMemberParamsSchema>;
 
 // ---------------------------------------------------------------------------
 // Students
@@ -295,6 +393,7 @@ export const studentSchema = z.object({
   parentId: z.string().uuid(),
   parentName: z.string(),
   parentPhoneWhatsapp: z.string().nullable(),
+  parentMembersCount: z.number().int().min(1),
   primaryTeacherId: z.string().uuid().nullable(),
   primaryTeacherName: z.string().nullable(),
   primaryTeacherNickname: z.string().nullable(),
@@ -332,13 +431,11 @@ export type StudentDto = z.infer<typeof studentSchema>;
 export const studentDetailSchema = studentSchema.extend({
   parent: z.object({
     id: z.string().uuid(),
-    userId: z.string().uuid(),
-    fullName: z.string(),
-    phoneWhatsapp: z.string().nullable(),
+    familyLabel: z.string().nullable(),
+    displayName: z.string(),
     phoneSecondary: z.string().nullable(),
-    email: z.string().nullable(),
-    emailVerified: z.boolean(),
     address: z.string().nullable(),
+    members: z.array(parentMemberSchema),
   }),
   siblings: z.array(parentChildSummarySchema),
 });
@@ -379,7 +476,7 @@ export const createStudentSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['parentId'],
-        message: 'Pilih satu orang tua terdaftar atau isi data orang tua baru (salah satu wajib).',
+        message: 'Pilih satu keluarga terdaftar atau isi data keluarga baru (salah satu wajib).',
       });
     }
 
@@ -414,7 +511,7 @@ export type CreateStudentFormInput = z.input<typeof createStudentSchema>;
 
 export const updateStudentSchema = z
   .object({
-    parentId: z.string().uuid('ID orang tua tidak valid.').optional(),
+    parentId: z.string().uuid('ID keluarga tidak valid.').optional(),
     primaryTeacherId: optionalUuid,
     nis: optionalNis,
     fullName: z.string().trim().min(2, 'Nama lengkap siswa minimal 2 karakter.').max(150).optional(),

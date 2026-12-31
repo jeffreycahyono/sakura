@@ -43,8 +43,8 @@ Dokumen ini merupakan spesifikasi rancangan basis data relasional (**PostgreSQL 
 4. **Pemodelan Peran Pengguna (`SUPER_ADMIN`, `OWNER`, `BRANCH_ADMIN`, `TEACHER`, `PARENT`) & *Eager User Creation***:
    * Seluruh kredensial akun yang dapat *login* ke aplikasi disimpan secara terpusat di tabel **`users`** (terintegrasi dengan **Better Auth** via `auth_sessions`, `auth_accounts`, `auth_verifications`) dan dibedakan oleh kolom `role` (`user_role_enum`: `'SUPER_ADMIN'`, `'OWNER'`, `'BRANCH_ADMIN'`, `'TEACHER'`, `'PARENT'`).
    * **Audit & Mode *Login Sebagai* (Impersonation)**: Diimplementasikan melalui tabel `auth_sessions` (kolom `impersonated_user_id`, `impersonation_audit_log_id`, `impersonation_expires_at`), **`impersonation_audit_logs`** (append-only, ditutup saat `MANUAL_EXIT`/`SWITCHED_TARGET`/`EXPIRED`/`LOGOUT`/`TARGET_INACTIVE`), dan **`security_audit_logs`** (mencatat event login, logout, perubahan kata sandi, serta mutasi `IMPERSONATED_MUTATION`).
-   * Tabel **`parents`** tetap dipisahkan sebagai entitas profil keluarga/wali murid dan pengelompokan kakak-beradik (*sibling*) yang terhubung wajib 1:1 melalui **`user_id UUID NOT NULL UNIQUE REFERENCES users(id)`**.
-   * **Pola *Eager User Creation* (MVP 1)**: Karena orang tua sudah menggunakan akun login sejak **Fase 1 (MVP 1)**, setiap kali Admin mendaftarkan wali murid baru, backend otomatis membuat baris di `users` (`role = 'PARENT'`) dan baris di `parents` dalam satu transaksi. Atribut `full_name`, `phone_whatsapp`, dan `email` hanya disimpan di `users` (*Single Source of Truth*) untuk **mencegah *data drift***, sementara `parents` fokus pada atribut keluarga (`branch_id`, `phone_secondary`, `address`, `notes`) serta relasi ke `students` dan `invoices`.
+   * Tabel **`parents`** tetap dipisahkan sebagai entitas profil **keluarga (*household*)** dan pengelompokan kakak-beradik (*sibling*). Satu keluarga dapat memiliki **lebih dari satu akun login wali** (mis. Ibu, Ayah, Wali) melalui tabel penghubung **`parent_members`** (`UNIQUE (parent_id, user_id)`, *composite FK* `(parent_id, branch_id)` ke `parents`, serta *partial unique index* yang menjamin maksimal 1 `is_primary_contact = TRUE` per keluarga).
+   * **Pola *Eager User Creation* (MVP 1)**: Setiap kali Admin mendaftarkan keluarga atau menambahkan akun wali baru (`PARENT`), backend otomatis membuat baris baru di `users` (`role = 'PARENT'`, `branch_id = parents.branch_id`, **`email_verified = Boolean(email)`** agar login Google OAuth2 langsung tertaut) dan baris di `parent_members` dalam satu transaksi. Atribut `full_name`, `phone_whatsapp`, dan `email` hanya disimpan di `users` (*Single Source of Truth*) untuk **mencegah *data drift***, sementara `parents` fokus pada atribut keluarga (`branch_id`, `family_label`, `phone_secondary`, `address`, `notes`) serta relasi ke `students` dan `invoices`.
 5. **Isolasi Multi-Cabang (*Row-Level Tenancy*)**:
    * Tabel master kurikulum (`curriculum_grades`, `books`, `book_topics`, `assessment_aspects`) bersifat **global lintas cabang** (mengacu pada standar Sakamoto Pusat).
    * Seluruh tabel operasional memiliki kolom `branch_id UUID NOT NULL REFERENCES branches(id)` dan dilindungi oleh **PostgreSQL Row-Level Security (RLS)** sehingga `BRANCH_ADMIN` dan `TEACHER` hanya dapat membaca/memodifikasi baris milik cabangnya sendiri, sedangkan `OWNER` (`users.branch_id IS NULL`) memiliki akses lintas cabang.
@@ -58,6 +58,9 @@ Dokumen ini merupakan spesifikasi rancangan basis data relasional (**PostgreSQL 
 ```sql
 -- Peran pengguna aplikasi
 CREATE TYPE user_role_enum AS ENUM ('OWNER', 'BRANCH_ADMIN', 'TEACHER', 'PARENT');
+
+-- Relasi akun login wali dalam satu keluarga (parent_members)
+CREATE TYPE parent_relationship_enum AS ENUM ('MOTHER', 'FATHER', 'GUARDIAN', 'OTHER');
 
 -- Jenjang pendidikan formal
 CREATE TYPE school_level_enum AS ENUM ('TK', 'SD', 'SMP');
@@ -357,8 +360,9 @@ Menyatukan kredensial seluruh peran aplikasi (`OWNER`, `BRANCH_ADMIN`, `TEACHER`
 
 ```mermaid
 erDiagram
-    users ||--o| parents : "akun_login_wali"
     branches ||--o{ parents : "terdaftar_di"
+    parents ||--|{ parent_members : "akun_login_wali"
+    users ||--o{ parent_members : "identitas_login"
     parents ||--o{ students : "wali_dari"
     branches ||--o{ students : "cabang_aktif"
     users |o--o{ students : "guru_utama"
@@ -368,11 +372,23 @@ erDiagram
 
     parents {
         uuid id PK
-        uuid user_id FK,UK
         uuid branch_id FK
+        varchar family_label
         varchar phone_secondary
         text address
         text notes
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    parent_members {
+        uuid id PK
+        uuid parent_id FK
+        uuid user_id FK
+        uuid branch_id FK
+        parent_relationship_enum relationship
+        boolean is_primary_contact
+        boolean receive_wa_notifications
         timestamptz created_at
         timestamptz updated_at
     }
@@ -421,17 +437,32 @@ erDiagram
 
 ### 5.2 Spesifikasi Tabel Domain 2
 
-#### 4. Tabel `parents` (Profil Orang Tua / Wali Murid)
-Menyimpan profil keluarga/wali murid dan memungkinkan relasi `1:N` ke banyak anak (*sibling*). Nama lengkap, nomor WhatsApp utama, dan email merujuk langsung pada tabel `users` (*Single Source of Truth* via *Eager User Creation*) untuk mencegah *data drift*.
+#### 4. Tabel `parents` (Profil Keluarga / *Household*)
+Menyimpan profil keluarga dan menjadi jangkar relasi `1:N` ke banyak anak (*sibling*) maupun tagihan (`invoices`). Identitas login setiap wali (Ibu, Ayah, atau Wali) disimpan melalui tabel penghubung **`parent_members`** yang mengacu ke **`users`** (*Single Source of Truth* via *Eager User Creation*).
+
+| Nama Kolom | Tipe PostgreSQL | Wajib | Default | Keterangan & Aturan Bisnis |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | `UUID` | Ya | `gen_random_uuid()` | Primary Key. `UNIQUE (id, branch_id)` untuk *composite FK* dari `parent_members`. |
+| `branch_id` | `UUID` | Ya | — | `FK -> branches(id)`. Cabang tempat keluarga terdaftar (digunakan untuk isolasi RLS cabang). |
+| `family_label` | `VARCHAR(150)` | Tidak | `NULL` | Label keluarga opsional (contoh: `'Keluarga Kaurrany'`); bila kosong, tampilan menggunakan nama Kontak Utama. |
+| `phone_secondary` | `VARCHAR(50)` | Tidak | `NULL` | Nomor kontak darurat lainnya (non-login, contoh: nomor nenek/kerabat). |
+| `address` | `TEXT` | Tidak | `NULL` | Alamat domisili keluarga. |
+| `notes` | `TEXT` | Tidak | `NULL` | Catatan komunikasi internal staf (tidak diekspos ke Portal Orang Tua). |
+| `created_at` | `TIMESTAMPTZ` | Ya | `NOW()` | Waktu pembuatan baris. |
+| `updated_at` | `TIMESTAMPTZ` | Ya | `NOW()` | Waktu pembaruan terakhir. |
+
+#### 4b. Tabel `parent_members` (Akun Login Orang Tua / Wali per Keluarga — Multi-Login)
+Memungkinkan **1 siswa (dan seluruh saudara kandungnya) memiliki beberapa akun login orang tua** secara terpisah (mis. **Ibu** dan **Ayah**) melalui migrasi `0006_multi_parent_members.sql`.
 
 | Nama Kolom | Tipe PostgreSQL | Wajib | Default | Keterangan & Aturan Bisnis |
 | :--- | :--- | :---: | :--- | :--- |
 | `id` | `UUID` | Ya | `gen_random_uuid()` | Primary Key. |
-| `user_id` | `UUID` | Ya | — | `UNIQUE`, `FK -> users(id) ON DELETE RESTRICT`. Dibuat otomatis bersama akun `users` (`role = 'PARENT'`) saat Admin mendaftarkan wali murid baru (*Eager User Creation* sejak MVP 1). |
-| `branch_id` | `UUID` | Ya | — | `FK -> branches(id)`. Cabang tempat keluarga terdaftar (digunakan untuk isolasi RLS cabang). |
-| `phone_secondary` | `VARCHAR(50)` | Tidak | `NULL` | Nomor kontak cadangan / pasangan (contoh: nomor ayah/ibu kedua). |
-| `address` | `TEXT` | Tidak | `NULL` | Alamat domisili keluarga. |
-| `notes` | `TEXT` | Tidak | `NULL` | Catatan komunikasi khusus wali murid. |
+| `parent_id` | `UUID` | Ya | — | `FK (parent_id, branch_id) -> parents(id, branch_id) ON DELETE CASCADE`. |
+| `user_id` | `UUID` | Ya | — | `FK -> users(id) ON DELETE RESTRICT`. `UNIQUE (parent_id, user_id)`. |
+| `branch_id` | `UUID` | Ya | — | `FK -> branches(id)`. Disimpan untuk isolasi RLS **non-rekursif**. |
+| `relationship` | `parent_relationship_enum` | Ya | `'GUARDIAN'` | Hubungan wali: `'MOTHER'`, `'FATHER'`, `'GUARDIAN'`, atau `'OTHER'`. |
+| `is_primary_contact` | `BOOLEAN` | Ya | `FALSE` | *Partial unique index* memastikan maksimal 1 Kontak Utama per keluarga. Jika Kontak Utama dihapus sementara masih ada anggota lain, anggota tertua otomatis dipromosikan. |
+| `receive_wa_notifications` | `BOOLEAN` | Ya | `TRUE` | Mengatur apakah anggota ini menerima pengingat jadwal/tagihan/rapor via WhatsApp. |
 | `created_at` | `TIMESTAMPTZ` | Ya | `NOW()` | Waktu pembuatan baris. |
 | `updated_at` | `TIMESTAMPTZ` | Ya | `NOW()` | Waktu pembaruan terakhir. |
 

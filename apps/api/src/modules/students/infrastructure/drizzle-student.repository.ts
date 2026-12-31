@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   branches,
   curriculumGrades,
+  parentMembers,
   parents,
   students,
   users,
@@ -10,7 +11,7 @@ import {
   type SakuraTx,
 } from '@sakura/db';
 import type { ListStudentsQuery } from '@sakura/shared';
-import { and, asc, eq, ilike, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { ActorContext } from '../../../common/auth/actor-context';
 import { DB_CLIENT } from '../../../common/database/database.module';
@@ -21,6 +22,7 @@ import type {
   CreateStudentRepoInput,
   PaginatedRepoResult,
   ParentChildSummaryEntity,
+  ParentMemberEntity,
   StudentDetailEntity,
   StudentEntity,
   StudentRepository,
@@ -28,7 +30,6 @@ import type {
 } from '../domain/students.repositories';
 import { normalizeStudentGender } from './drizzle-parent.repository';
 
-const parentUserAlias = alias(users, 'student_parent_user');
 const primaryTeacherAlias = alias(users, 'student_primary_teacher');
 const siblingTeacherAlias = alias(users, 'sibling_primary_teacher');
 
@@ -72,8 +73,32 @@ const studentSelectFields = {
   branchCode: branches.code,
   branchName: branches.name,
   parentId: students.parentId,
-  parentName: parentUserAlias.fullName,
-  parentPhoneWhatsapp: parentUserAlias.phoneWhatsapp,
+  parentFamilyLabel: parents.familyLabel,
+  parentName: sql<string>`COALESCE(
+    ${parents.familyLabel},
+    (
+      SELECT u.full_name
+      FROM parent_members pm
+      JOIN users u ON u.id = pm.user_id
+      WHERE pm.parent_id = ${students.parentId}
+      ORDER BY pm.is_primary_contact DESC, pm.created_at ASC
+      LIMIT 1
+    ),
+    'Wali Murid'
+  )`,
+  parentPhoneWhatsapp: sql<string | null>`(
+    SELECT u.phone_whatsapp
+    FROM parent_members pm
+    JOIN users u ON u.id = pm.user_id
+    WHERE pm.parent_id = ${students.parentId}
+    ORDER BY pm.is_primary_contact DESC, pm.created_at ASC
+    LIMIT 1
+  )`,
+  parentMembersCount: sql<number>`(
+    SELECT COUNT(*)::int
+    FROM parent_members pm
+    WHERE pm.parent_id = ${students.parentId}
+  )`,
   primaryTeacherId: students.primaryTeacherId,
   primaryTeacherName: primaryTeacherAlias.fullName,
   primaryTeacherNickname: primaryTeacherAlias.nickname,
@@ -109,6 +134,7 @@ const studentSelectFields = {
 function mapStudentRow(row: {
   gender: string | null;
   activeSakamotoGradeOrder: number;
+  parentMembersCount: number;
   sessionCreditBalance: number;
   rewardPointBalance: number;
   [key: string]: unknown;
@@ -116,10 +142,38 @@ function mapStudentRow(row: {
   return {
     ...(row as unknown as StudentEntity),
     gender: normalizeStudentGender(row.gender),
+    parentMembersCount: Math.max(1, Number(row.parentMembersCount)),
     activeSakamotoGradeOrder: Number(row.activeSakamotoGradeOrder),
     sessionCreditBalance: Number(row.sessionCreditBalance),
     rewardPointBalance: Number(row.rewardPointBalance),
   };
+}
+
+async function fetchHouseholdMembers(
+  tx: SakuraTx,
+  parentId: string,
+): Promise<ParentMemberEntity[]> {
+  return tx
+    .select({
+      id: parentMembers.id,
+      parentId: parentMembers.parentId,
+      userId: parentMembers.userId,
+      fullName: users.fullName,
+      phoneWhatsapp: users.phoneWhatsapp,
+      email: users.email,
+      emailVerified: users.emailVerified,
+      isActive: users.isActive,
+      lastLoginAt: users.lastLoginAt,
+      relationship: parentMembers.relationship,
+      isPrimaryContact: parentMembers.isPrimaryContact,
+      receiveWaNotifications: parentMembers.receiveWaNotifications,
+      createdAt: parentMembers.createdAt,
+      updatedAt: parentMembers.updatedAt,
+    })
+    .from(parentMembers)
+    .innerJoin(users, eq(parentMembers.userId, users.id))
+    .where(eq(parentMembers.parentId, parentId))
+    .orderBy(desc(parentMembers.isPrimaryContact), asc(parentMembers.createdAt), asc(parentMembers.id));
 }
 
 async function fetchSiblings(
@@ -216,8 +270,17 @@ export class DrizzleStudentRepository implements StudentRepository {
             ilike(students.fullName, pattern),
             ilike(students.nickname, pattern),
             ilike(students.nis, pattern),
-            ilike(parentUserAlias.fullName, pattern),
-            ilike(parentUserAlias.phoneWhatsapp, pattern),
+            ilike(parents.familyLabel, pattern),
+            sql`EXISTS (
+              SELECT 1 FROM parent_members pm
+              JOIN users u ON u.id = pm.user_id
+              WHERE pm.parent_id = ${students.parentId}
+                AND (
+                  u.full_name ILIKE ${pattern}
+                  OR u.phone_whatsapp ILIKE ${pattern}
+                  OR u.email ILIKE ${pattern}
+                )
+            )`,
           )!,
         );
       }
@@ -229,7 +292,6 @@ export class DrizzleStudentRepository implements StudentRepository {
         .select({ total: sql<number>`COUNT(*)::int` })
         .from(students)
         .innerJoin(parents, eq(students.parentId, parents.id))
-        .innerJoin(parentUserAlias, eq(parents.userId, parentUserAlias.id))
         .where(whereClause);
 
       const rows = await tx
@@ -237,7 +299,6 @@ export class DrizzleStudentRepository implements StudentRepository {
         .from(students)
         .innerJoin(branches, eq(students.branchId, branches.id))
         .innerJoin(parents, eq(students.parentId, parents.id))
-        .innerJoin(parentUserAlias, eq(parents.userId, parentUserAlias.id))
         .innerJoin(curriculumGrades, eq(students.activeSakamotoGradeId, curriculumGrades.id))
         .leftJoin(primaryTeacherAlias, eq(students.primaryTeacherId, primaryTeacherAlias.id))
         .where(whereClause)
@@ -267,16 +328,12 @@ export class DrizzleStudentRepository implements StudentRepository {
       const [row] = await tx
         .select({
           ...studentSelectFields,
-          parentUserId: parents.userId,
           parentPhoneSecondary: parents.phoneSecondary,
-          parentEmail: parentUserAlias.email,
-          parentEmailVerified: parentUserAlias.emailVerified,
           parentAddress: parents.address,
         })
         .from(students)
         .innerJoin(branches, eq(students.branchId, branches.id))
         .innerJoin(parents, eq(students.parentId, parents.id))
-        .innerJoin(parentUserAlias, eq(parents.userId, parentUserAlias.id))
         .innerJoin(curriculumGrades, eq(students.activeSakamotoGradeId, curriculumGrades.id))
         .leftJoin(primaryTeacherAlias, eq(students.primaryTeacherId, primaryTeacherAlias.id))
         .where(and(...conditions))
@@ -284,20 +341,21 @@ export class DrizzleStudentRepository implements StudentRepository {
 
       if (!row) return null;
 
-      const siblings = await fetchSiblings(tx, row.parentId, row.id);
+      const [members, siblings] = await Promise.all([
+        fetchHouseholdMembers(tx, row.parentId),
+        fetchSiblings(tx, row.parentId, row.id),
+      ]);
       const base = mapStudentRow(row);
 
       return {
         ...base,
         parent: {
           id: row.parentId,
-          userId: row.parentUserId,
-          fullName: row.parentName,
-          phoneWhatsapp: row.parentPhoneWhatsapp,
+          familyLabel: row.parentFamilyLabel,
+          displayName: row.parentFamilyLabel ?? members[0]?.fullName ?? row.parentName,
           phoneSecondary: row.parentPhoneSecondary,
-          email: row.parentEmail,
-          emailVerified: row.parentEmailVerified,
           address: row.parentAddress,
+          members,
         },
         siblings,
       };
@@ -368,40 +426,58 @@ export class DrizzleStudentRepository implements StudentRepository {
     student: Omit<CreateStudentRepoInput, 'parentId'>,
   ): Promise<StudentDetailEntity> {
     const createdId = await withRlsContext(this.dbClient.db, actor, async (tx) => {
-      try {
-        const [createdUser] = await tx
-          .insert(users)
-          .values({
-            role: 'PARENT',
-            branchId: newParent.branchId,
-            fullName: newParent.fullName,
-            phoneWhatsapp: newParent.phoneWhatsapp,
-            email: newParent.email,
-            // Trusted staff-provisioned email enables instant Google OAuth2 auto-linking.
-            emailVerified: Boolean(newParent.email),
-            isActive: newParent.isActive,
-          })
-          .returning({ id: users.id });
+      const [createdParent] = await tx
+        .insert(parents)
+        .values({
+          branchId: newParent.branchId,
+          familyLabel: newParent.familyLabel,
+          phoneSecondary: newParent.phoneSecondary,
+          address: newParent.address,
+          notes: newParent.notes,
+        })
+        .returning({ id: parents.id });
 
-        if (!createdUser) {
-          throw new Error('Failed to create parent user record.');
-        }
+      if (!createdParent) {
+        throw new Error('Failed to create parent household record.');
+      }
 
-        const [createdParent] = await tx
-          .insert(parents)
-          .values({
+      for (const member of newParent.members) {
+        try {
+          const [createdUser] = await tx
+            .insert(users)
+            .values({
+              role: 'PARENT',
+              branchId: newParent.branchId,
+              fullName: member.fullName,
+              phoneWhatsapp: member.phoneWhatsapp,
+              email: member.email,
+              // Trusted staff-provisioned email enables instant Google OAuth2 auto-linking.
+              emailVerified: Boolean(member.email),
+              isActive: member.isActive,
+            })
+            .returning({ id: users.id });
+
+          if (!createdUser) {
+            throw new Error('Failed to create parent user record.');
+          }
+
+          await tx.insert(parentMembers).values({
+            parentId: createdParent.id,
             userId: createdUser.id,
             branchId: newParent.branchId,
-            phoneSecondary: newParent.phoneSecondary,
-            address: newParent.address,
-            notes: newParent.notes,
-          })
-          .returning({ id: parents.id });
-
-        if (!createdParent) {
-          throw new Error('Failed to create parent profile record.');
+            relationship: member.relationship,
+            isPrimaryContact: member.isPrimaryContact,
+            receiveWaNotifications: member.receiveWaNotifications,
+          });
+        } catch (err) {
+          mapUniqueConstraintError(err, {
+            email: member.email,
+            phoneWhatsapp: member.phoneWhatsapp,
+          });
         }
+      }
 
+      try {
         const [createdStudent] = await tx
           .insert(students)
           .values({
@@ -435,11 +511,7 @@ export class DrizzleStudentRepository implements StudentRepository {
 
         return createdStudent.id;
       } catch (err) {
-        mapUniqueConstraintError(err, {
-          nis: student.nis,
-          email: newParent.email,
-          phoneWhatsapp: newParent.phoneWhatsapp,
-        });
+        mapUniqueConstraintError(err, { nis: student.nis });
       }
     });
 

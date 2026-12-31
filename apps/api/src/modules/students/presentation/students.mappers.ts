@@ -3,6 +3,7 @@ import type {
   ParentChildSummaryDto,
   ParentDetailDto,
   ParentDto,
+  ParentMemberDto,
   ParentMeResponse,
   ParentPortalChildDto,
   StudentDetailDto,
@@ -13,6 +14,8 @@ import type {
   ParentChildSummaryEntity,
   ParentDetailEntity,
   ParentEntity,
+  ParentMemberEntity,
+  ParentMeEntity,
   StudentDetailEntity,
   StudentEntity,
 } from '../domain/students.repositories';
@@ -66,24 +69,40 @@ export function mapChildSummaryToPortalDto(
   };
 }
 
-export function mapParentToDto(entity: ParentEntity): ParentDto {
+export function mapParentMemberToDto(entity: ParentMemberEntity): ParentMemberDto {
   return {
     id: entity.id,
+    parentId: entity.parentId,
     userId: entity.userId,
-    branchId: entity.branchId,
-    branchCode: entity.branchCode,
-    branchName: entity.branchName,
     fullName: entity.fullName,
     phoneWhatsapp: entity.phoneWhatsapp,
     email: entity.email,
     emailVerified: entity.emailVerified,
     isActive: entity.isActive,
     lastLoginAt: entity.lastLoginAt ? entity.lastLoginAt.toISOString() : null,
+    relationship: entity.relationship,
+    isPrimaryContact: entity.isPrimaryContact,
+    receiveWaNotifications: entity.receiveWaNotifications,
+    createdAt: entity.createdAt.toISOString(),
+    updatedAt: entity.updatedAt.toISOString(),
+  };
+}
+
+export function mapParentToDto(entity: ParentEntity): ParentDto {
+  return {
+    id: entity.id,
+    branchId: entity.branchId,
+    branchCode: entity.branchCode,
+    branchName: entity.branchName,
+    familyLabel: entity.familyLabel,
+    displayName: entity.displayName,
     phoneSecondary: entity.phoneSecondary,
     address: entity.address,
     notes: entity.notes,
     childrenCount: entity.childrenCount,
-    ...(entity.children ? { children: entity.children.map(mapChildSummaryToDto) } : {}),
+    membersCount: entity.membersCount,
+    primaryMember: mapParentMemberToDto(entity.primaryMember),
+    members: entity.members.map(mapParentMemberToDto),
     createdAt: entity.createdAt.toISOString(),
     updatedAt: entity.updatedAt.toISOString(),
   };
@@ -97,19 +116,18 @@ export function mapParentToDetailDto(entity: ParentDetailEntity): ParentDetailDt
 }
 
 /** Parent-safe projection — strictly omits internal staff `notes`. */
-export function mapParentToMeDto(entity: ParentDetailEntity): ParentMeResponse {
+export function mapParentToMeDto(entity: ParentMeEntity): ParentMeResponse {
   return {
     id: entity.id,
-    userId: entity.userId,
     branchId: entity.branchId,
     branchCode: entity.branchCode,
     branchName: entity.branchName,
-    fullName: entity.fullName,
-    phoneWhatsapp: entity.phoneWhatsapp,
-    email: entity.email,
-    emailVerified: entity.emailVerified,
+    familyLabel: entity.familyLabel,
+    displayName: entity.displayName,
     phoneSecondary: entity.phoneSecondary,
     address: entity.address,
+    currentMember: entity.currentMember,
+    coGuardians: entity.coGuardians,
     children: entity.children.map(mapChildSummaryToPortalDto),
   };
 }
@@ -127,6 +145,7 @@ export function mapStudentToDto(
     parentId: entity.parentId,
     parentName: entity.parentName,
     parentPhoneWhatsapp: entity.parentPhoneWhatsapp,
+    parentMembersCount: entity.parentMembersCount,
     primaryTeacherId: entity.primaryTeacherId,
     primaryTeacherName: entity.primaryTeacherName,
     primaryTeacherNickname: entity.primaryTeacherNickname,
@@ -169,7 +188,14 @@ export function mapStudentToDetailDto(
 ): StudentDetailDto {
   return {
     ...mapStudentToDto(entity, options),
-    parent: entity.parent,
+    parent: {
+      id: entity.parent.id,
+      familyLabel: entity.parent.familyLabel,
+      displayName: entity.parent.displayName,
+      phoneSecondary: entity.parent.phoneSecondary,
+      address: entity.parent.address,
+      members: entity.parent.members.map(mapParentMemberToDto),
+    },
     siblings: entity.siblings.map(mapChildSummaryToDto),
   };
 }

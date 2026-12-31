@@ -22,7 +22,11 @@ import {
   SakamotoGradePill,
   StudentStatusBadge,
 } from '../students/components/student-status-badge';
-import { formatIsoDateDisplay, getBookLanguageLabel } from '../students/view-models';
+import {
+  formatIsoDateDisplay,
+  getBookLanguageLabel,
+  getParentRelationshipLabel,
+} from '../students/view-models';
 import { useAuth } from './auth-context';
 
 export function ParentPortalPreviewPage() {
@@ -78,11 +82,20 @@ export function ParentPortalPreviewPage() {
             </CardHeader>
             <CardContent className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
               <div>
-                <div className="text-xs text-[var(--muted-foreground)]">Nama Wali</div>
-                <div className="font-semibold">{meQuery.data.fullName}</div>
+                <div className="text-xs text-[var(--muted-foreground)]">Wali yang Sedang Login</div>
+                <div className="font-semibold">{meQuery.data.currentMember.fullName}</div>
+                <div className="mt-1 flex flex-wrap gap-1">
+                  <Badge variant="primary">
+                    {getParentRelationshipLabel(meQuery.data.currentMember.relationship)}
+                  </Badge>
+                  {meQuery.data.currentMember.isPrimaryContact && (
+                    <Badge variant="neutral">Kontak Utama</Badge>
+                  )}
+                </div>
               </div>
               <div>
-                <div className="text-xs text-[var(--muted-foreground)]">Cabang Terdaftar</div>
+                <div className="text-xs text-[var(--muted-foreground)]">Keluarga &amp; Cabang</div>
+                <div className="font-medium">{meQuery.data.displayName}</div>
                 <div className="mt-0.5">
                   <Badge variant="outline">
                     {meQuery.data.branchCode} — {meQuery.data.branchName}
@@ -90,12 +103,22 @@ export function ParentPortalPreviewPage() {
                 </div>
               </div>
               <div>
-                <div className="text-xs text-[var(--muted-foreground)]">Kontak WhatsApp / Email</div>
+                <div className="text-xs text-[var(--muted-foreground)]">Kontak &amp; Wali Lain</div>
                 <div className="tabular-nums font-medium">
-                  {formatWhatsappDisplay(meQuery.data.phoneWhatsapp)}
+                  {formatWhatsappDisplay(meQuery.data.currentMember.phoneWhatsapp)}
                 </div>
-                {meQuery.data.email && (
-                  <div className="text-xs text-[var(--muted-foreground)]">{meQuery.data.email}</div>
+                {meQuery.data.currentMember.email && (
+                  <div className="text-xs text-[var(--muted-foreground)]">
+                    {meQuery.data.currentMember.email}
+                  </div>
+                )}
+                {meQuery.data.coGuardians.length > 0 && (
+                  <div className="mt-1.5 text-xs text-[var(--muted-foreground)]">
+                    Wali pendamping:{' '}
+                    {meQuery.data.coGuardians
+                      .map((g) => `${g.fullName} (${getParentRelationshipLabel(g.relationship)})`)
+                      .join(', ')}
+                  </div>
                 )}
               </div>
             </CardContent>

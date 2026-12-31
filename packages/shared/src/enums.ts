@@ -50,6 +50,9 @@ export type StudentStatus = (typeof STUDENT_STATUSES)[number];
 export const STUDENT_GENDERS = ['L', 'P'] as const;
 export type StudentGender = (typeof STUDENT_GENDERS)[number];
 
+export const PARENT_RELATIONSHIPS = ['MOTHER', 'FATHER', 'GUARDIAN', 'OTHER'] as const;
+export type ParentRelationship = (typeof PARENT_RELATIONSHIPS)[number];
+
 export const FORMAL_SCHOOL_GRADES = [
   'TK',
   'Grade 1',

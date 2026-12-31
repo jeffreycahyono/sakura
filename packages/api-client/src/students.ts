@@ -4,8 +4,10 @@ import {
   paginatedStudentsResponseSchema,
   parentDetailSchema,
   parentMeResponseSchema,
+  removeParentMemberResponseSchema,
   studentDetailSchema,
   type CreateParentFormInput,
+  type CreateParentMemberFormInput,
   type CreateStudentFormInput,
   type CurriculumGradeDto,
   type ListParentsQuery,
@@ -14,8 +16,10 @@ import {
   type PaginatedStudentsResponse,
   type ParentDetailDto,
   type ParentMeResponse,
+  type RemoveParentMemberResponse,
   type StudentDetailDto,
   type UpdateParentFormInput,
+  type UpdateParentMemberFormInput,
   type UpdateStudentFormInput,
 } from '@sakura/shared';
 import type { createHttpClient } from './http.js';
@@ -50,6 +54,34 @@ export function createStudentsApiModules(request: RequestFn) {
           `/api/v1/parents/${encodeURIComponent(id)}`,
           { method: 'PATCH', body: input },
           parentDetailSchema,
+        ),
+      addMember: (
+        parentId: string,
+        input: CreateParentMemberFormInput,
+      ): Promise<ParentDetailDto> =>
+        request(
+          `/api/v1/parents/${encodeURIComponent(parentId)}/members`,
+          { method: 'POST', body: input },
+          parentDetailSchema,
+        ),
+      updateMember: (
+        parentId: string,
+        memberId: string,
+        input: UpdateParentMemberFormInput,
+      ): Promise<ParentDetailDto> =>
+        request(
+          `/api/v1/parents/${encodeURIComponent(parentId)}/members/${encodeURIComponent(memberId)}`,
+          { method: 'PATCH', body: input },
+          parentDetailSchema,
+        ),
+      removeMember: (
+        parentId: string,
+        memberId: string,
+      ): Promise<RemoveParentMemberResponse> =>
+        request(
+          `/api/v1/parents/${encodeURIComponent(parentId)}/members/${encodeURIComponent(memberId)}`,
+          { method: 'DELETE' },
+          removeParentMemberResponseSchema,
         ),
     },
     students: {

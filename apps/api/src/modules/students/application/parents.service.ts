@@ -1,11 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type {
-  CreateParentInput,
-  ListParentsQuery,
-  PaginatedParentsResponse,
-  ParentDetailDto,
-  ParentMeResponse,
-  UpdateParentInput,
+import {
+  normalizeParentMembersPrimary,
+  type CreateParentInput,
+  type CreateParentMemberInput,
+  type ListParentsQuery,
+  type PaginatedParentsResponse,
+  type ParentDetailDto,
+  type ParentMeResponse,
+  type RemoveParentMemberResponse,
+  type UpdateParentInput,
+  type UpdateParentMemberInput,
 } from '@sakura/shared';
 import type { ActorContext } from '../../../common/auth/actor-context';
 import {
@@ -19,11 +23,15 @@ import {
   type UserRepository,
 } from '../../organization/domain/repositories';
 import {
+  assertCanRemoveParentMember,
   assertTenantBranchForWrite,
+  assertValidParentMembers,
+  ParentMemberNotFoundError,
   ParentNotFoundError,
 } from '../domain/students.policies';
 import { PARENT_REPOSITORY, type ParentRepository } from '../domain/students.repositories';
 import {
+  mapParentMemberToDto,
   mapParentToDetailDto,
   mapParentToDto,
   mapParentToMeDto,
@@ -54,7 +62,7 @@ export class ParentsService {
     if (!actor.userId) {
       throw new ParentNotFoundError();
     }
-    const parent = await this.parentRepo.findByUserId(actor, actor.userId);
+    const parent = await this.parentRepo.findMeByUserId(actor, actor.userId);
     if (!parent) {
       throw new ParentNotFoundError();
     }
@@ -77,27 +85,37 @@ export class ParentsService {
       throw new BranchNotFoundError(branchId);
     }
 
-    const existingPhone = await this.userRepo.findByPhoneWhatsapp(actor, input.phoneWhatsapp);
-    if (existingPhone) {
-      throw new UserContactAlreadyExistsError('phoneWhatsapp', input.phoneWhatsapp);
-    }
+    assertValidParentMembers(input.members);
+    const normalizedMembers = normalizeParentMembersPrimary(input.members);
 
-    if (input.email) {
-      const existingEmail = await this.userRepo.findByEmail(actor, input.email);
-      if (existingEmail) {
-        throw new UserContactAlreadyExistsError('email', input.email);
+    for (const member of normalizedMembers) {
+      const existingPhone = await this.userRepo.findByPhoneWhatsapp(actor, member.phoneWhatsapp);
+      if (existingPhone) {
+        throw new UserContactAlreadyExistsError('phoneWhatsapp', member.phoneWhatsapp);
+      }
+      if (member.email) {
+        const existingEmail = await this.userRepo.findByEmail(actor, member.email);
+        if (existingEmail) {
+          throw new UserContactAlreadyExistsError('email', member.email);
+        }
       }
     }
 
-    const created = await this.parentRepo.createWithUser(actor, {
+    const created = await this.parentRepo.createWithUsers(actor, {
       branchId,
-      fullName: input.fullName,
-      phoneWhatsapp: input.phoneWhatsapp,
-      email: input.email ?? null,
+      familyLabel: input.familyLabel ?? null,
       phoneSecondary: input.phoneSecondary ?? null,
       address: input.address ?? null,
       notes: input.notes ?? null,
-      isActive: input.isActive,
+      members: normalizedMembers.map((m) => ({
+        fullName: m.fullName,
+        phoneWhatsapp: m.phoneWhatsapp,
+        email: m.email ?? null,
+        relationship: m.relationship,
+        isPrimaryContact: m.isPrimaryContact,
+        receiveWaNotifications: m.receiveWaNotifications,
+        isActive: m.isActive,
+      })),
     });
 
     return mapParentToDetailDto(created);
@@ -115,24 +133,114 @@ export class ParentsService {
 
     assertTenantBranchForWrite(actor, current.branchId);
 
-    if (input.phoneWhatsapp && input.phoneWhatsapp !== current.phoneWhatsapp) {
-      const existingPhone = await this.userRepo.findByPhoneWhatsapp(actor, input.phoneWhatsapp);
-      if (existingPhone && existingPhone.id !== current.userId) {
-        throw new UserContactAlreadyExistsError('phoneWhatsapp', input.phoneWhatsapp);
-      }
-    }
-
-    if (input.email && input.email !== current.email) {
-      const existingEmail = await this.userRepo.findByEmail(actor, input.email);
-      if (existingEmail && existingEmail.id !== current.userId) {
-        throw new UserContactAlreadyExistsError('email', input.email);
-      }
-    }
-
-    const updated = await this.parentRepo.updateWithUser(actor, id, input);
+    const updated = await this.parentRepo.updateHousehold(actor, id, input);
     if (!updated) {
       throw new ParentNotFoundError(id);
     }
     return mapParentToDetailDto(updated);
+  }
+
+  async addMember(
+    actor: ActorContext,
+    parentId: string,
+    input: CreateParentMemberInput,
+  ): Promise<ParentDetailDto> {
+    const household = await this.parentRepo.findById(actor, parentId);
+    if (!household) {
+      throw new ParentNotFoundError(parentId);
+    }
+    assertTenantBranchForWrite(actor, household.branchId);
+
+    const existingPhone = await this.userRepo.findByPhoneWhatsapp(actor, input.phoneWhatsapp);
+    if (existingPhone) {
+      throw new UserContactAlreadyExistsError('phoneWhatsapp', input.phoneWhatsapp);
+    }
+    if (input.email) {
+      const existingEmail = await this.userRepo.findByEmail(actor, input.email);
+      if (existingEmail) {
+        throw new UserContactAlreadyExistsError('email', input.email);
+      }
+    }
+
+    const updated = await this.parentRepo.addMember(actor, parentId, household.branchId, {
+      fullName: input.fullName,
+      phoneWhatsapp: input.phoneWhatsapp,
+      email: input.email ?? null,
+      relationship: input.relationship,
+      isPrimaryContact: input.isPrimaryContact,
+      receiveWaNotifications: input.receiveWaNotifications,
+      isActive: input.isActive,
+    });
+
+    return mapParentToDetailDto(updated);
+  }
+
+  async updateMember(
+    actor: ActorContext,
+    parentId: string,
+    memberId: string,
+    input: UpdateParentMemberInput,
+  ): Promise<ParentDetailDto> {
+    const household = await this.parentRepo.findById(actor, parentId);
+    if (!household) {
+      throw new ParentNotFoundError(parentId);
+    }
+    assertTenantBranchForWrite(actor, household.branchId);
+
+    const existingMember = household.members.find((m) => m.id === memberId);
+    if (!existingMember) {
+      throw new ParentMemberNotFoundError(memberId);
+    }
+
+    if (input.phoneWhatsapp && input.phoneWhatsapp !== existingMember.phoneWhatsapp) {
+      const dupPhone = await this.userRepo.findByPhoneWhatsapp(actor, input.phoneWhatsapp);
+      if (dupPhone && dupPhone.id !== existingMember.userId) {
+        throw new UserContactAlreadyExistsError('phoneWhatsapp', input.phoneWhatsapp);
+      }
+    }
+
+    if (input.email && input.email !== existingMember.email) {
+      const dupEmail = await this.userRepo.findByEmail(actor, input.email);
+      if (dupEmail && dupEmail.id !== existingMember.userId) {
+        throw new UserContactAlreadyExistsError('email', input.email);
+      }
+    }
+
+    const updated = await this.parentRepo.updateMember(actor, parentId, memberId, input);
+    if (!updated) {
+      throw new ParentMemberNotFoundError(memberId);
+    }
+    return mapParentToDetailDto(updated);
+  }
+
+  async removeMember(
+    actor: ActorContext,
+    parentId: string,
+    memberId: string,
+  ): Promise<RemoveParentMemberResponse> {
+    const household = await this.parentRepo.findById(actor, parentId);
+    if (!household) {
+      throw new ParentNotFoundError(parentId);
+    }
+    assertTenantBranchForWrite(actor, household.branchId);
+
+    const exists = household.members.some((m) => m.id === memberId);
+    if (!exists) {
+      throw new ParentMemberNotFoundError(memberId);
+    }
+
+    assertCanRemoveParentMember(household.members.length);
+
+    const result = await this.parentRepo.removeMember(actor, parentId, memberId);
+    if (!result) {
+      throw new ParentMemberNotFoundError(memberId);
+    }
+
+    return {
+      parent: mapParentToDetailDto(result.parent),
+      promotedPrimaryMember: result.promotedPrimaryMember
+        ? mapParentMemberToDto(result.promotedPrimaryMember)
+        : null,
+    };
   }
 }

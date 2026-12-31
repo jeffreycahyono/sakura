@@ -181,3 +181,93 @@ export function resolveTenantBranchId(
     message: 'Peran Anda tidak memiliki izin untuk mengelola data keluarga atau siswa.',
   };
 }
+
+export const MAX_PARENT_MEMBERS_PER_HOUSEHOLD = 5;
+
+export function validateParentMembersList(
+  members: ReadonlyArray<{
+    phoneWhatsapp: string;
+    email?: string | null;
+    isPrimaryContact?: boolean;
+  }>,
+): DomainValidationResult {
+  if (members.length === 0) {
+    return {
+      ok: false,
+      code: 'PARENT_MEMBERS_EMPTY',
+      message: 'Minimal harus ada 1 akun login orang tua/wali pada profil keluarga.',
+    };
+  }
+  if (members.length > MAX_PARENT_MEMBERS_PER_HOUSEHOLD) {
+    return {
+      ok: false,
+      code: 'TOO_MANY_PARENT_MEMBERS',
+      message: `Maksimal ${MAX_PARENT_MEMBERS_PER_HOUSEHOLD} akun login orang tua/wali per keluarga.`,
+    };
+  }
+
+  const seenPhones = new Set<string>();
+  const seenEmails = new Set<string>();
+  let primaryCount = 0;
+
+  for (const member of members) {
+    const normalizedPhone = member.phoneWhatsapp.trim();
+    if (seenPhones.has(normalizedPhone)) {
+      return {
+        ok: false,
+        code: 'DUPLICATE_MEMBER_PHONE',
+        message: `Nomor WhatsApp '${normalizedPhone}' digunakan lebih dari satu kali dalam satu keluarga.`,
+      };
+    }
+    seenPhones.add(normalizedPhone);
+
+    if (member.email) {
+      const normalizedEmail = member.email.trim().toLowerCase();
+      if (normalizedEmail.length > 0) {
+        if (seenEmails.has(normalizedEmail)) {
+          return {
+            ok: false,
+            code: 'DUPLICATE_MEMBER_EMAIL',
+            message: `Email '${normalizedEmail}' digunakan lebih dari satu kali dalam satu keluarga.`,
+          };
+        }
+        seenEmails.add(normalizedEmail);
+      }
+    }
+
+    if (member.isPrimaryContact) {
+      primaryCount += 1;
+    }
+  }
+
+  if (primaryCount > 1) {
+    return {
+      ok: false,
+      code: 'MULTIPLE_PRIMARY_CONTACTS',
+      message: 'Hanya boleh ada 1 Kontak Utama di dalam satu keluarga.',
+    };
+  }
+
+  return { ok: true };
+}
+
+export function normalizeParentMembersPrimary<T extends { isPrimaryContact?: boolean }>(
+  members: readonly T[],
+): Array<T & { isPrimaryContact: boolean }> {
+  const hasPrimary = members.some((m) => m.isPrimaryContact === true);
+  return members.map((member, index) => ({
+    ...member,
+    isPrimaryContact: hasPrimary ? member.isPrimaryContact === true : index === 0,
+  }));
+}
+
+export function validateRemoveParentMember(totalMembersCount: number): DomainValidationResult {
+  if (totalMembersCount <= 1) {
+    return {
+      ok: false,
+      code: 'CANNOT_REMOVE_LAST_PARENT_MEMBER',
+      message: 'Tidak dapat menghapus akun wali terakhir. Setiap keluarga minimal memiliki 1 akun login orang tua/wali.',
+    };
+  }
+  return { ok: true };
+}

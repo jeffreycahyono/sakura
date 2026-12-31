@@ -55,6 +55,7 @@ describe('StudentsPage', () => {
           parentId: USER_ID,
           parentName: 'Ibu Rara',
           parentPhoneWhatsapp: '+6281234567890',
+          parentMembersCount: 2,
           primaryTeacherId: USER_ID,
           primaryTeacherName: 'Marlinne',
           primaryTeacherNickname: 'Ms. Marlinne',

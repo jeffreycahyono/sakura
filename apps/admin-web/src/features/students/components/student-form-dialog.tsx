@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import {
   BOOK_LANGUAGES,
   CLASS_TYPES,
+  PARENT_RELATIONSHIPS,
   SCHOOL_LEVELS,
   STUDENT_GENDERS,
   STUDENT_STATUSES,
@@ -41,6 +42,7 @@ import {
   getEligibleInitialSakamotoGrades,
   getFormalGradesForLevel,
   getGenderLabel,
+  getParentRelationshipLabel,
   getStudentStatusLabel,
 } from '../view-models';
 
@@ -75,6 +77,7 @@ export function StudentFormDialog({
 }: StudentFormDialogProps) {
   const isEditing = Boolean(editingStudent);
   const [parentMode, setParentMode] = useState<'existing' | 'new'>('existing');
+  const [hasSecondInlineGuardian, setHasSecondInlineGuardian] = useState(false);
   const [uptPreviewUrl, setUptPreviewUrl] = useState<string | null>(null);
   const [isUploadingUpt, setIsUploadingUpt] = useState(false);
   const [uptUploadError, setUptUploadError] = useState<string | null>(null);
@@ -118,6 +121,7 @@ export function StudentFormDialog({
   useEffect(() => {
     if (!open) return;
     setUptUploadError(null);
+    setHasSecondInlineGuardian(false);
 
     if (editingStudent) {
       setParentMode('existing');
@@ -152,7 +156,23 @@ export function StudentFormDialog({
         parentId: defaultParentId ?? null,
         newParent:
           !defaultParentId && parents.length === 0
-            ? { fullName: '', phoneWhatsapp: '', email: '', phoneSecondary: '', address: '', notes: '' }
+            ? {
+                familyLabel: '',
+                phoneSecondary: '',
+                address: '',
+                notes: '',
+                members: [
+                  {
+                    fullName: '',
+                    phoneWhatsapp: '',
+                    email: '',
+                    relationship: 'MOTHER',
+                    isPrimaryContact: true,
+                    receiveWaNotifications: true,
+                    isActive: true,
+                  },
+                ],
+              }
             : undefined,
         primaryTeacherId: null,
         nis: '',
@@ -260,17 +280,28 @@ export function StudentFormDialog({
   const handleParentModeSwitch = (mode: 'existing' | 'new') => {
     setParentMode(mode);
     if (mode === 'existing') {
+      setHasSecondInlineGuardian(false);
       setValue('newParent', undefined);
       setValue('parentId', defaultParentId ?? filteredParents[0]?.id ?? null);
     } else {
+      setHasSecondInlineGuardian(false);
       setValue('parentId', null);
       setValue('newParent', {
-        fullName: '',
-        phoneWhatsapp: '',
-        email: '',
+        familyLabel: '',
         phoneSecondary: '',
         address: '',
         notes: '',
+        members: [
+          {
+            fullName: '',
+            phoneWhatsapp: '',
+            email: '',
+            relationship: 'MOTHER',
+            isPrimaryContact: true,
+            receiveWaNotifications: true,
+            isActive: true,
+          },
+        ],
       });
     }
   };
@@ -398,10 +429,11 @@ export function StudentFormDialog({
               <div className="space-y-1.5">
                 <Label htmlFor="student-parent">Orang Tua / Wali *</Label>
                 <Select id="student-parent" {...register('parentId')}>
-                  <option value="">Pilih orang tua / wali...</option>
+                  <option value="">Pilih keluarga...</option>
                   {filteredParents.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.fullName} {p.phoneWhatsapp ? `(${p.phoneWhatsapp})` : ''}
+                      {p.displayName} ({p.membersCount} wali
+                      {p.primaryMember.phoneWhatsapp ? ` · ${p.primaryMember.phoneWhatsapp}` : ''})
                     </option>
                   ))}
                 </Select>
@@ -410,55 +442,150 @@ export function StudentFormDialog({
                 )}
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="new-parent-name">Nama Orang Tua / Wali *</Label>
+              <div className="space-y-3">
+                <div className="space-y-1">
+                  <Label htmlFor="new-parent-family">Nama Keluarga (Opsional)</Label>
                   <Input
-                    id="new-parent-name"
-                    placeholder="Contoh: Angelia"
-                    {...register('newParent.fullName')}
-                  />
-                  {errors.newParent?.fullName && (
-                    <p className="text-xs text-[var(--destructive)]">
-                      {errors.newParent.fullName.message}
-                    </p>
-                  )}
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="new-parent-wa">No. WhatsApp Utama *</Label>
-                  <Input
-                    id="new-parent-wa"
-                    className="tabular-nums"
-                    placeholder="081234567890"
-                    {...register('newParent.phoneWhatsapp')}
-                  />
-                  {errors.newParent?.phoneWhatsapp && (
-                    <p className="text-xs text-[var(--destructive)]">
-                      {errors.newParent.phoneWhatsapp.message}
-                    </p>
-                  )}
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="new-parent-email">Email Google (Opsional)</Label>
-                  <Input
-                    id="new-parent-email"
-                    type="email"
-                    placeholder="nama@gmail.com"
-                    {...register('newParent.email')}
-                  />
-                  <p className="text-[11px] text-[var(--muted-foreground)]">
-                    Otomatis ditandai terverifikasi untuk login Gmail.
-                  </p>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="new-parent-phone2">No. Kontak Cadangan</Label>
-                  <Input
-                    id="new-parent-phone2"
-                    className="tabular-nums"
-                    placeholder="0812xxxx (Ayah)"
-                    {...register('newParent.phoneSecondary')}
+                    id="new-parent-family"
+                    placeholder="Contoh: Keluarga Kaurrany"
+                    {...register('newParent.familyLabel')}
                   />
                 </div>
+                <div className="grid grid-cols-1 gap-3 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] p-3 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <Label htmlFor="new-m0-name">Nama Wali 1 (Utama) *</Label>
+                    <Input
+                      id="new-m0-name"
+                      placeholder="Contoh: Angelia"
+                      {...register('newParent.members.0.fullName')}
+                    />
+                    {errors.newParent?.members?.[0]?.fullName && (
+                      <p className="text-xs text-[var(--destructive)]">
+                        {errors.newParent.members[0].fullName.message}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="new-m0-rel">Hubungan</Label>
+                    <Select id="new-m0-rel" {...register('newParent.members.0.relationship')}>
+                      {PARENT_RELATIONSHIPS.map((rel) => (
+                        <option key={rel} value={rel}>
+                          {getParentRelationshipLabel(rel)}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="new-m0-wa">No. WhatsApp OTP *</Label>
+                    <Input
+                      id="new-m0-wa"
+                      className="tabular-nums"
+                      placeholder="081234567890"
+                      {...register('newParent.members.0.phoneWhatsapp')}
+                    />
+                    {errors.newParent?.members?.[0]?.phoneWhatsapp && (
+                      <p className="text-xs text-[var(--destructive)]">
+                        {errors.newParent.members[0].phoneWhatsapp.message}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="new-m0-email">Email Google (Opsional)</Label>
+                    <Input
+                      id="new-m0-email"
+                      type="email"
+                      placeholder="ibu@gmail.com"
+                      {...register('newParent.members.0.email')}
+                    />
+                  </div>
+                </div>
+
+                {hasSecondInlineGuardian ? (
+                  <div className="grid grid-cols-1 gap-3 rounded-[var(--radius-sm)] border border-dashed border-[var(--border)] bg-[var(--surface)] p-3 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <Label htmlFor="new-m1-name">Nama Wali 2 *</Label>
+                      <Input
+                        id="new-m1-name"
+                        placeholder="Contoh: Budi Santoso"
+                        {...register('newParent.members.1.fullName')}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="new-m1-rel">Hubungan</Label>
+                      <Select id="new-m1-rel" {...register('newParent.members.1.relationship')}>
+                        {PARENT_RELATIONSHIPS.map((rel) => (
+                          <option key={rel} value={rel}>
+                            {getParentRelationshipLabel(rel)}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="new-m1-wa">No. WhatsApp OTP *</Label>
+                      <Input
+                        id="new-m1-wa"
+                        className="tabular-nums"
+                        placeholder="081234567891"
+                        {...register('newParent.members.1.phoneWhatsapp')}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="new-m1-email">Email Google (Opsional)</Label>
+                      <Input
+                        id="new-m1-email"
+                        type="email"
+                        placeholder="ayah@gmail.com"
+                        {...register('newParent.members.1.email')}
+                      />
+                    </div>
+                    <div className="sm:col-span-2 flex justify-end">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="text-xs text-[var(--destructive)]"
+                        onClick={() => {
+                          setHasSecondInlineGuardian(false);
+                          const first = watch('newParent.members.0');
+                          setValue('newParent.members', [
+                            first ?? {
+                              fullName: '',
+                              phoneWhatsapp: '',
+                              email: '',
+                              relationship: 'MOTHER',
+                              isPrimaryContact: true,
+                              receiveWaNotifications: true,
+                              isActive: true,
+                            },
+                          ]);
+                        }}
+                      >
+                        Hapus Wali Kedua
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="w-full border-dashed"
+                    onClick={() => {
+                      setHasSecondInlineGuardian(true);
+                      setValue('newParent.members.1', {
+                        fullName: '',
+                        phoneWhatsapp: '',
+                        email: '',
+                        relationship: 'FATHER',
+                        isPrimaryContact: false,
+                        receiveWaNotifications: true,
+                        isActive: true,
+                      });
+                    }}
+                  >
+                    + Tambah Akun Login Wali Kedua (Ayah / Ibu)
+                  </Button>
+                )}
               </div>
             )}
           </section>

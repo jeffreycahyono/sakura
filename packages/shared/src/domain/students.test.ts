@@ -3,11 +3,14 @@ import {
   canActorManageStudentDomain,
   formatTodayJakartaIsoDate,
   normalizeNis,
+  normalizeParentMembersPrimary,
   parseFormalSchoolGradeOrder,
   resolveTenantBranchId,
   validateBookLanguageForLevel,
   validateFormalGradeMatchesLevel,
   validateInitialSakamotoGradePlacement,
+  validateParentMembersList,
+  validateRemoveParentMember,
   validateUptPlacement,
 } from './students.js';
 
@@ -222,6 +225,70 @@ describe('Domain 2 pure student rules', () => {
       expect(canActorManageStudentDomain('PARENT')).toBe(false);
       expect(resolveTenantBranchId({ role: 'TEACHER', branchId: tkiId }, tkiId).ok).toBe(false);
       expect(resolveTenantBranchId({ role: 'PARENT', branchId: tkiId }, tkiId).ok).toBe(false);
+    });
+  });
+
+  describe('multi-parent household member rules', () => {
+    it('accepts 1 to 5 unique parent members and normalizes exactly one primary', () => {
+      const valid = validateParentMembersList([
+        { phoneWhatsapp: '+6281200000001', email: 'ibu@example.com', isPrimaryContact: false },
+        { phoneWhatsapp: '+6281200000002', email: 'ayah@example.com', isPrimaryContact: false },
+      ]);
+      expect(valid).toEqual({ ok: true });
+
+      const normalized = normalizeParentMembersPrimary([
+        { fullName: 'Ibu', isPrimaryContact: false },
+        { fullName: 'Ayah', isPrimaryContact: false },
+      ]);
+      expect(normalized.map((m) => m.isPrimaryContact)).toEqual([true, false]);
+
+      const keepChosen = normalizeParentMembersPrimary([
+        { fullName: 'Ibu', isPrimaryContact: false },
+        { fullName: 'Ayah', isPrimaryContact: true },
+      ]);
+      expect(keepChosen.map((m) => m.isPrimaryContact)).toEqual([false, true]);
+    });
+
+    it('rejects empty list, >5 members, duplicate phones, duplicate emails, or multiple primaries', () => {
+      expect(validateParentMembersList([]).ok).toBe(false);
+      expect(
+        validateParentMembersList([
+          { phoneWhatsapp: '+6281200000001' },
+          { phoneWhatsapp: '+6281200000002' },
+          { phoneWhatsapp: '+6281200000003' },
+          { phoneWhatsapp: '+6281200000004' },
+          { phoneWhatsapp: '+6281200000005' },
+          { phoneWhatsapp: '+6281200000006' },
+        ]).ok,
+      ).toBe(false);
+
+      const dupPhone = validateParentMembersList([
+        { phoneWhatsapp: '+6281200000001' },
+        { phoneWhatsapp: '+6281200000001' },
+      ]);
+      expect(dupPhone.ok).toBe(false);
+      if (!dupPhone.ok) expect(dupPhone.code).toBe('DUPLICATE_MEMBER_PHONE');
+
+      const dupEmail = validateParentMembersList([
+        { phoneWhatsapp: '+6281200000001', email: 'same@example.com' },
+        { phoneWhatsapp: '+6281200000002', email: 'SAME@example.com' },
+      ]);
+      expect(dupEmail.ok).toBe(false);
+      if (!dupEmail.ok) expect(dupEmail.code).toBe('DUPLICATE_MEMBER_EMAIL');
+
+      const twoPrimaries = validateParentMembersList([
+        { phoneWhatsapp: '+6281200000001', isPrimaryContact: true },
+        { phoneWhatsapp: '+6281200000002', isPrimaryContact: true },
+      ]);
+      expect(twoPrimaries.ok).toBe(false);
+      if (!twoPrimaries.ok) expect(twoPrimaries.code).toBe('MULTIPLE_PRIMARY_CONTACTS');
+    });
+
+    it('rejects removing the last remaining parent member', () => {
+      expect(validateRemoveParentMember(2)).toEqual({ ok: true });
+      const blocked = validateRemoveParentMember(1);
+      expect(blocked.ok).toBe(false);
+      if (!blocked.ok) expect(blocked.code).toBe('CANNOT_REMOVE_LAST_PARENT_MEMBER');
     });
   });
 });

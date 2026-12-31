@@ -50,6 +50,7 @@ import {
   getBookLanguageLabel,
   getClassTypeLabel,
   getGenderLabel,
+  getParentRelationshipLabel,
 } from '../view-models';
 
 export function StudentDetailPage() {
@@ -325,14 +326,36 @@ export function StudentDetailPage() {
                 to={`/parents/${student.parent.id}`}
                 className="font-semibold text-[var(--foreground)] hover:text-[var(--primary)] hover:underline"
               >
-                {student.parent.fullName}
+                {student.parent.displayName}
               </Link>
-              <div className="mt-1 tabular-nums text-xs text-[var(--muted-foreground)]">
-                {formatWhatsappDisplay(student.parent.phoneWhatsapp)}
+              <div className="mt-2 space-y-2">
+                {student.parent.members.map((member) => (
+                  <div
+                    key={member.id}
+                    className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-muted)]/30 p-2.5 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge variant={member.isPrimaryContact ? 'primary' : 'outline'}>
+                        {getParentRelationshipLabel(member.relationship)}
+                      </Badge>
+                      <span className="font-medium text-[var(--foreground)]">
+                        {member.fullName}
+                      </span>
+                      {member.isPrimaryContact && (
+                        <Badge variant="neutral" className="text-[10px]">
+                          Utama
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="mt-1 tabular-nums text-[var(--muted-foreground)]">
+                      {formatWhatsappDisplay(member.phoneWhatsapp)}
+                    </div>
+                    {member.email && (
+                      <div className="truncate text-[var(--muted-foreground)]">{member.email}</div>
+                    )}
+                  </div>
+                ))}
               </div>
-              {student.parent.email && (
-                <div className="text-xs text-[var(--muted-foreground)]">{student.parent.email}</div>
-              )}
             </div>
 
             {student.siblings.length > 0 && (

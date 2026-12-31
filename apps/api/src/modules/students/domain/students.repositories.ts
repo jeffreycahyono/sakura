@@ -3,6 +3,7 @@ import type {
   ClassType,
   ListParentsQuery,
   ListStudentsQuery,
+  ParentRelationship,
   SchoolLevel,
   StudentGender,
   StudentStatus,
@@ -50,23 +51,37 @@ export interface ParentChildSummaryEntity {
   rewardPointBalance: number;
 }
 
-export interface ParentEntity {
+export interface ParentMemberEntity {
   id: string;
+  parentId: string;
   userId: string;
-  branchId: string;
-  branchCode: string;
-  branchName: string;
   fullName: string;
   phoneWhatsapp: string | null;
   email: string | null;
   emailVerified: boolean;
   isActive: boolean;
   lastLoginAt: Date | null;
+  relationship: ParentRelationship;
+  isPrimaryContact: boolean;
+  receiveWaNotifications: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface ParentEntity {
+  id: string;
+  branchId: string;
+  branchCode: string;
+  branchName: string;
+  familyLabel: string | null;
+  displayName: string;
   phoneSecondary: string | null;
   address: string | null;
   notes: string | null;
   childrenCount: number;
-  children?: ParentChildSummaryEntity[];
+  membersCount: number;
+  primaryMember: ParentMemberEntity;
+  members: ParentMemberEntity[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -75,25 +90,73 @@ export interface ParentDetailEntity extends ParentEntity {
   children: ParentChildSummaryEntity[];
 }
 
-export interface CreateParentRepoInput {
+export interface ParentMeEntity {
+  id: string;
   branchId: string;
+  branchCode: string;
+  branchName: string;
+  familyLabel: string | null;
+  displayName: string;
+  phoneSecondary: string | null;
+  address: string | null;
+  currentMember: {
+    id: string;
+    userId: string;
+    fullName: string;
+    phoneWhatsapp: string | null;
+    email: string | null;
+    emailVerified: boolean;
+    relationship: ParentRelationship;
+    isPrimaryContact: boolean;
+    receiveWaNotifications: boolean;
+  };
+  coGuardians: Array<{
+    fullName: string;
+    relationship: ParentRelationship;
+    isPrimaryContact: boolean;
+  }>;
+  children: ParentChildSummaryEntity[];
+}
+
+export interface CreateParentMemberRepoInput {
   fullName: string;
   phoneWhatsapp: string;
   email: string | null;
-  phoneSecondary: string | null;
-  address: string | null;
-  notes: string | null;
+  relationship: ParentRelationship;
+  isPrimaryContact: boolean;
+  receiveWaNotifications: boolean;
   isActive: boolean;
 }
 
-export interface UpdateParentRepoInput {
+export interface UpdateParentMemberRepoInput {
   fullName?: string;
   phoneWhatsapp?: string | null;
   email?: string | null;
+  relationship?: ParentRelationship;
+  isPrimaryContact?: boolean;
+  receiveWaNotifications?: boolean;
+  isActive?: boolean;
+}
+
+export interface CreateParentRepoInput {
+  branchId: string;
+  familyLabel: string | null;
+  phoneSecondary: string | null;
+  address: string | null;
+  notes: string | null;
+  members: CreateParentMemberRepoInput[];
+}
+
+export interface UpdateParentRepoInput {
+  familyLabel?: string | null;
   phoneSecondary?: string | null;
   address?: string | null;
   notes?: string | null;
-  isActive?: boolean;
+}
+
+export interface RemoveParentMemberRepoResult {
+  parent: ParentDetailEntity;
+  promotedPrimaryMember: ParentMemberEntity | null;
 }
 
 export interface StudentEntity {
@@ -104,6 +167,7 @@ export interface StudentEntity {
   parentId: string;
   parentName: string;
   parentPhoneWhatsapp: string | null;
+  parentMembersCount: number;
   primaryTeacherId: string | null;
   primaryTeacherName: string | null;
   primaryTeacherNickname: string | null;
@@ -139,13 +203,11 @@ export interface StudentEntity {
 export interface StudentDetailEntity extends StudentEntity {
   parent: {
     id: string;
-    userId: string;
-    fullName: string;
-    phoneWhatsapp: string | null;
+    familyLabel: string | null;
+    displayName: string;
     phoneSecondary: string | null;
-    email: string | null;
-    emailVerified: boolean;
     address: string | null;
+    members: ParentMemberEntity[];
   };
   siblings: ParentChildSummaryEntity[];
 }
@@ -210,13 +272,30 @@ export interface CurriculumGradeRepository {
 export interface ParentRepository {
   findMany(actor: ActorContext, query: ListParentsQuery): Promise<PaginatedRepoResult<ParentEntity>>;
   findById(actor: ActorContext, id: string): Promise<ParentDetailEntity | null>;
-  findByUserId(actor: ActorContext, userId: string): Promise<ParentDetailEntity | null>;
-  createWithUser(actor: ActorContext, input: CreateParentRepoInput): Promise<ParentDetailEntity>;
-  updateWithUser(
+  findMeByUserId(actor: ActorContext, userId: string): Promise<ParentMeEntity | null>;
+  createWithUsers(actor: ActorContext, input: CreateParentRepoInput): Promise<ParentDetailEntity>;
+  updateHousehold(
     actor: ActorContext,
     id: string,
     input: UpdateParentRepoInput,
   ): Promise<ParentDetailEntity | null>;
+  addMember(
+    actor: ActorContext,
+    parentId: string,
+    branchId: string,
+    input: CreateParentMemberRepoInput,
+  ): Promise<ParentDetailEntity>;
+  updateMember(
+    actor: ActorContext,
+    parentId: string,
+    memberId: string,
+    input: UpdateParentMemberRepoInput,
+  ): Promise<ParentDetailEntity | null>;
+  removeMember(
+    actor: ActorContext,
+    parentId: string,
+    memberId: string,
+  ): Promise<RemoveParentMemberRepoResult | null>;
 }
 
 export interface StudentRepository {

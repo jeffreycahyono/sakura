@@ -7,9 +7,14 @@ import {
   useReactTable,
   type ColumnDef,
 } from '@tanstack/react-table';
-import { CheckCircle2, Mail, Pencil, Phone, Plus, Search, Users } from 'lucide-react';
+import { CheckCircle2, Pencil, Plus, Search, Users } from 'lucide-react';
 import { toast } from 'sonner';
-import { isGlobalRole, type CreateParentInput, type ParentDto } from '@sakura/shared';
+import {
+  isGlobalRole,
+  type CreateParentInput,
+  type ParentDto,
+  type UpdateParentInput,
+} from '@sakura/shared';
 import {
   Badge,
   Button,
@@ -33,6 +38,7 @@ import { sakuraApi } from '../../../lib/api';
 import { queryKeys } from '../../../lib/query-keys';
 import { extractErrorMessage, formatWhatsappDisplay } from '../../organization/view-models';
 import { ParentFormDialog } from '../components/parent-form-dialog';
+import { getParentRelationshipLabel } from '../view-models';
 
 export function ParentsPage() {
   const { effectiveUser } = useAuth();
@@ -77,26 +83,18 @@ export function ParentsPage() {
   const createMutation = useMutation({
     mutationFn: (input: CreateParentInput) => sakuraApi.parents.create(input),
     onSuccess: async () => {
-      toast.success('Profil orang tua & akun login berhasil dibuat.');
+      toast.success('Profil keluarga & akun login wali berhasil dibuat.');
       setDialogOpen(false);
       await queryClient.invalidateQueries({ queryKey: queryKeys.parents.all });
     },
-    onError: (err) => toast.error(extractErrorMessage(err, 'Gagal mendaftarkan orang tua.')),
+    onError: (err) => toast.error(extractErrorMessage(err, 'Gagal mendaftarkan keluarga.')),
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, input }: { id: string; input: CreateParentInput }) =>
-      sakuraApi.parents.update(id, {
-        fullName: input.fullName,
-        phoneWhatsapp: input.phoneWhatsapp,
-        email: input.email,
-        phoneSecondary: input.phoneSecondary,
-        address: input.address,
-        notes: input.notes,
-        isActive: input.isActive,
-      }),
+    mutationFn: ({ id, input }: { id: string; input: UpdateParentInput }) =>
+      sakuraApi.parents.update(id, input),
     onSuccess: async (_, vars) => {
-      toast.success('Data orang tua berhasil diperbarui.');
+      toast.success('Informasi keluarga berhasil diperbarui.');
       setDialogOpen(false);
       setEditingParent(null);
       await Promise.all([
@@ -104,52 +102,53 @@ export function ParentsPage() {
         queryClient.invalidateQueries({ queryKey: queryKeys.parents.detail(vars.id) }),
       ]);
     },
-    onError: (err) => toast.error(extractErrorMessage(err, 'Gagal memperbarui data orang tua.')),
+    onError: (err) => toast.error(extractErrorMessage(err, 'Gagal memperbarui keluarga.')),
   });
 
   const columns = useMemo<ColumnDef<ParentDto>[]>(
     () => [
       {
-        accessorKey: 'fullName',
-        header: 'Orang Tua / Wali',
+        accessorKey: 'displayName',
+        header: 'Keluarga / Wali',
         cell: ({ row }) => (
           <div className="min-w-[180px]">
             <Link
               to={`/parents/${row.original.id}`}
               className="font-semibold text-[var(--foreground)] hover:text-[var(--primary)] hover:underline"
             >
-              {row.original.fullName}
+              {row.original.displayName}
             </Link>
-            <div className="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--muted-foreground)]">
+            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--muted-foreground)]">
               <Badge variant="outline">{row.original.branchCode}</Badge>
-              {!row.original.isActive && <Badge variant="neutral">Nonaktif</Badge>}
+              <Badge variant="neutral" className="tabular-nums">
+                {row.original.membersCount} Akun Login
+              </Badge>
             </div>
           </div>
         ),
       },
       {
-        id: 'contacts',
-        header: 'Kontak & Akses Login',
+        id: 'members',
+        header: 'Akun Login Wali (Ibu / Ayah)',
         cell: ({ row }) => (
-          <div className="space-y-1 text-xs">
-            <div className="flex items-center gap-1.5 tabular-nums font-medium">
-              <Phone className="h-3.5 w-3.5 text-[var(--muted-foreground)]" />
-              <span>{formatWhatsappDisplay(row.original.phoneWhatsapp)}</span>
-            </div>
-            {row.original.email ? (
-              <div className="flex items-center gap-1.5 text-[var(--muted-foreground)]">
-                <Mail className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{row.original.email}</span>
-                {row.original.emailVerified && (
+          <div className="space-y-1.5 text-xs">
+            {row.original.members.map((member) => (
+              <div key={member.id} className="flex flex-wrap items-center gap-1.5">
+                <Badge variant={member.isPrimaryContact ? 'primary' : 'outline'}>
+                  {getParentRelationshipLabel(member.relationship)}
+                </Badge>
+                <span className="font-medium text-[var(--foreground)]">{member.fullName}</span>
+                <span className="tabular-nums text-[var(--muted-foreground)]">
+                  {formatWhatsappDisplay(member.phoneWhatsapp)}
+                </span>
+                {member.email && member.emailVerified && (
                   <CheckCircle2
                     className="h-3.5 w-3.5 shrink-0 text-[var(--success)]"
                     aria-label="Email terverifikasi"
                   />
                 )}
               </div>
-            ) : (
-              <div className="text-[var(--muted-foreground)]">Email belum diatur</div>
-            )}
+            ))}
           </div>
         ),
       },
@@ -157,18 +156,12 @@ export function ParentsPage() {
         accessorKey: 'childrenCount',
         header: 'Jumlah Anak',
         cell: ({ row }) => (
-          <Badge variant={row.original.childrenCount > 0 ? 'primary' : 'neutral'} className="tabular-nums">
+          <Badge
+            variant={row.original.childrenCount > 0 ? 'primary' : 'neutral'}
+            className="tabular-nums"
+          >
             {row.original.childrenCount} Anak
           </Badge>
-        ),
-      },
-      {
-        accessorKey: 'address',
-        header: 'Alamat',
-        cell: ({ row }) => (
-          <span className="line-clamp-2 max-w-[240px] text-xs text-[var(--muted-foreground)]">
-            {row.original.address ?? '—'}
-          </span>
         ),
       },
       {
@@ -183,7 +176,7 @@ export function ParentsPage() {
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label={`Edit ${row.original.fullName}`}
+                aria-label={`Edit ${row.original.displayName}`}
                 onClick={() => {
                   setEditingParent(row.original);
                   setDialogOpen(true);
@@ -199,20 +192,20 @@ export function ParentsPage() {
     [canManage],
   );
 
+  const rows = parentsQuery.data?.data ?? [];
+  const meta = parentsQuery.data?.meta;
+
   const table = useReactTable({
-    data: parentsQuery.data?.data ?? [],
+    data: rows,
     columns,
     getCoreRowModel: getCoreRowModel(),
   });
-
-  const rows = parentsQuery.data?.data ?? [];
-  const meta = parentsQuery.data?.meta;
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Orang Tua & Wali Murid"
-        description="Kelola profil keluarga, relasi kakak-beradik (sibling), dan kesiapan akses login WA OTP / Google OAuth2."
+        description="Satu keluarga dapat memiliki beberapa akun login (mis. Ibu & Ayah) yang berbagi akses ke seluruh anak (sibling)."
         action={
           canManage ? (
             <Button
@@ -222,7 +215,7 @@ export function ParentsPage() {
               }}
             >
               <Plus className="h-4 w-4" />
-              Tambah Orang Tua
+              Tambah Keluarga
             </Button>
           ) : undefined
         }
@@ -235,7 +228,7 @@ export function ParentsPage() {
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted-foreground)]" />
             <Input
               aria-label="Cari orang tua"
-              placeholder="Cari nama wali, WhatsApp, email, atau nama anak..."
+              placeholder="Cari nama keluarga, Ibu/Ayah, WhatsApp, email, atau nama anak..."
               className="pl-9"
               value={search}
               onChange={(e) => {
@@ -272,8 +265,8 @@ export function ParentsPage() {
             }}
           >
             <option value="all">Semua Status</option>
-            <option value="active">Aktif</option>
-            <option value="inactive">Nonaktif</option>
+            <option value="active">Memiliki Akun Aktif</option>
+            <option value="inactive">Semua Nonaktif</option>
           </Select>
         </CardContent>
       </Card>
@@ -286,7 +279,7 @@ export function ParentsPage() {
         </div>
       ) : parentsQuery.isError ? (
         <ErrorState
-          message={extractErrorMessage(parentsQuery.error, 'Gagal memuat daftar orang tua.')}
+          message={extractErrorMessage(parentsQuery.error, 'Gagal memuat daftar keluarga.')}
           onRetry={() => void parentsQuery.refetch()}
         />
       ) : rows.length === 0 ? (
@@ -296,7 +289,7 @@ export function ParentsPage() {
           description={
             search
               ? 'Tidak ada keluarga yang cocok dengan pencarian Anda.'
-              : 'Daftarkan wali murid pertama untuk mulai menambahkan siswa.'
+              : 'Daftarkan keluarga pertama untuk mulai menambahkan siswa.'
           }
           action={
             canManage && !search ? (
@@ -307,7 +300,7 @@ export function ParentsPage() {
                 }}
               >
                 <Plus className="h-4 w-4" />
-                Tambah Orang Tua
+                Tambah Keluarga
               </Button>
             ) : undefined
           }
@@ -355,35 +348,37 @@ export function ParentsPage() {
                         to={`/parents/${parent.id}`}
                         className="text-base font-semibold text-[var(--foreground)] hover:text-[var(--primary)]"
                       >
-                        {parent.fullName}
+                        {parent.displayName}
                       </Link>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
                         <Badge variant="outline">{parent.branchCode}</Badge>
                         <Badge variant="primary" className="tabular-nums">
                           {parent.childrenCount} Anak
                         </Badge>
-                        {!parent.isActive && <Badge variant="neutral">Nonaktif</Badge>}
+                        <Badge variant="neutral" className="tabular-nums">
+                          {parent.membersCount} Wali
+                        </Badge>
                       </div>
                     </div>
                   </div>
 
-                  <div className="space-y-1 text-xs text-[var(--muted-foreground)]">
-                    <div className="tabular-nums font-medium text-[var(--foreground)]">
-                      {formatWhatsappDisplay(parent.phoneWhatsapp)}
-                    </div>
-                    {parent.email && (
-                      <div className="flex items-center gap-1.5">
-                        <span>{parent.email}</span>
-                        {parent.emailVerified && (
-                          <CheckCircle2 className="h-3.5 w-3.5 text-[var(--success)]" />
-                        )}
+                  <div className="space-y-1.5 text-xs">
+                    {parent.members.map((member) => (
+                      <div key={member.id} className="flex flex-wrap items-center gap-1.5">
+                        <Badge variant={member.isPrimaryContact ? 'primary' : 'outline'}>
+                          {getParentRelationshipLabel(member.relationship)}
+                        </Badge>
+                        <span className="font-medium">{member.fullName}</span>
+                        <span className="tabular-nums text-[var(--muted-foreground)]">
+                          {formatWhatsappDisplay(member.phoneWhatsapp)}
+                        </span>
                       </div>
-                    )}
+                    ))}
                   </div>
 
                   <div className="flex gap-2 pt-1">
                     <Button variant="secondary" size="sm" className="min-h-[44px] flex-1" asChild>
-                      <Link to={`/parents/${parent.id}`}>Lihat Keluarga</Link>
+                      <Link to={`/parents/${parent.id}`}>Kelola Keluarga</Link>
                     </Button>
                     {canManage && (
                       <Button
@@ -404,7 +399,6 @@ export function ParentsPage() {
             ))}
           </div>
 
-          {/* Pagination */}
           {meta && meta.totalPages > 1 && (
             <div className="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
               <span className="tabular-nums">
@@ -444,12 +438,11 @@ export function ParentsPage() {
           branches={branchesQuery.data ?? []}
           lockedBranchId={showBranchFilter ? null : (effectiveUser?.branchId ?? null)}
           isSubmitting={createMutation.isPending || updateMutation.isPending}
-          onSubmit={async (values) => {
-            if (editingParent) {
-              await updateMutation.mutateAsync({ id: editingParent.id, input: values });
-            } else {
-              await createMutation.mutateAsync(values);
-            }
+          onCreate={async (values) => {
+            await createMutation.mutateAsync(values);
+          }}
+          onUpdateHousehold={async (id, values) => {
+            await updateMutation.mutateAsync({ id, input: values });
           }}
         />
       )}

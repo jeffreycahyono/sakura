@@ -5,10 +5,24 @@ import {
   type ClassType,
   type CurriculumGradeDto,
   type FormalSchoolGrade,
+  type ParentRelationship,
   type SchoolLevel,
   type StudentGender,
   type StudentStatus,
 } from '@sakura/shared';
+
+export function getParentRelationshipLabel(relationship: ParentRelationship): string {
+  switch (relationship) {
+    case 'MOTHER':
+      return 'Ibu';
+    case 'FATHER':
+      return 'Ayah';
+    case 'GUARDIAN':
+      return 'Wali';
+    case 'OTHER':
+      return 'Lainnya';
+  }
+}
 
 export function getStudentStatusLabel(status: StudentStatus): string {
   switch (status) {
