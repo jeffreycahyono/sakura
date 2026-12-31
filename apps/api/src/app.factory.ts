@@ -26,7 +26,7 @@ export async function createApp(): Promise<NestFastifyApplication> {
     },
   });
 
-  const corsOrigin = process.env.CORS_ORIGIN ?? 'http://localhost:5173';
+  const corsOrigin = process.env.CORS_ORIGIN ?? 'http://localhost:5173,http://localhost:5174';
   app.enableCors({
     origin: corsOrigin.split(',').map((item) => item.trim()),
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],

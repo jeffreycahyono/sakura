@@ -2,8 +2,16 @@ import { describe, expect, it } from 'vitest';
 import {
   authMeResponseSchema,
   changePasswordSchema,
+  googleLinkIdTokenSchema,
   loginWithPasswordSchema,
+  publicAuthConfigResponseSchema,
+  pushSubscriptionDeleteSchema,
+  pushSubscriptionInputSchema,
+  pushSubscriptionStatusResponseSchema,
+  pushTestResponseSchema,
   startImpersonationSchema,
+  vapidPublicKeyResponseSchema,
+  waMagicVerifySchema,
   waOtpRequestSchema,
   waOtpVerifySchema,
 } from './auth.js';
@@ -71,5 +79,47 @@ describe('auth Zod schemas', () => {
       },
     });
     expect(parsed.capabilities.canImpersonate).toBe(true);
+    expect(parsed.realUser.hasGoogleLinked).toBe(false);
+  });
+
+  it('validates WA magic link, Google ID token, public auth config, and push schemas', () => {
+    expect(waMagicVerifySchema.parse({ token: 'a'.repeat(32) }).token).toBe('a'.repeat(32));
+    expect(waMagicVerifySchema.safeParse({ token: 'short' }).success).toBe(false);
+
+    expect(googleLinkIdTokenSchema.parse({ idToken: 'x'.repeat(40) }).idToken).toBe('x'.repeat(40));
+    expect(googleLinkIdTokenSchema.safeParse({ idToken: 'tiny' }).success).toBe(false);
+
+    const cfg = publicAuthConfigResponseSchema.parse({
+      googleEnabled: true,
+      googleClientId: '123.apps.googleusercontent.com',
+      branches: [
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          code: 'TKI',
+          name: 'Sakamoto Kopo TKI',
+          whatsappPhone: '+6281234567890',
+        },
+      ],
+    });
+    expect(cfg.branches).toHaveLength(1);
+
+    expect(vapidPublicKeyResponseSchema.parse({ enabled: false, publicKey: null }).enabled).toBe(
+      false,
+    );
+
+    const sub = pushSubscriptionInputSchema.parse({
+      endpoint: 'https://fcm.googleapis.com/fcm/send/abc123',
+      keys: {
+        p256dh: 'p'.repeat(32),
+        auth: 'a'.repeat(16),
+      },
+      deviceLabel: 'Chrome Android',
+    });
+    expect(sub.deviceLabel).toBe('Chrome Android');
+    expect(pushSubscriptionDeleteSchema.safeParse({ endpoint: 'not-a-url' }).success).toBe(false);
+    expect(pushSubscriptionStatusResponseSchema.parse({ subscribed: true, count: 2 }).count).toBe(
+      2,
+    );
+    expect(pushTestResponseSchema.parse({ sent: 1, failed: 0 }).sent).toBe(1);
   });
 });

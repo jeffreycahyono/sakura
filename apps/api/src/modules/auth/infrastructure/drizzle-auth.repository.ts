@@ -6,6 +6,7 @@ import {
   impersonationAuditLogs,
   parentMembers,
   users,
+  whatsappSessions,
   withSystemAuthContext,
   type DbClient,
 } from '@sakura/db';
@@ -13,10 +14,12 @@ import type {
   AuthUserSummary,
   ImpersonationEndReason,
   ListImpersonationTargetsQuery,
+  PublicBranchLoginInfo,
   UserRole,
 } from '@sakura/shared';
 import { and, asc, eq, ilike, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
 import { DB_CLIENT } from '../../../common/database/database.module';
+import { GoogleAccountAlreadyLinkedError } from '../domain/auth.errors';
 import type {
   AuthRepository,
   AuthSessionWithUsers,
@@ -36,6 +39,10 @@ const userSummarySelection = {
   nickname: users.nickname,
   image: users.image,
   isActive: users.isActive,
+  hasGoogleLinked: sql<boolean>`EXISTS (
+    SELECT 1 FROM auth_accounts aa
+    WHERE aa.user_id = ${users.id} AND aa.provider_id = 'google'
+  )`,
 };
 
 @Injectable()
@@ -401,6 +408,107 @@ export class DrizzleAuthRepository implements AuthRepository {
         data: rows,
         total: Number(countRow?.total ?? 0),
       };
+    });
+  }
+
+  async listPublicBranchLoginInfos(): Promise<PublicBranchLoginInfo[]> {
+    return withSystemAuthContext(this.dbClient.db, async (tx) => {
+      const rows = await tx
+        .select({
+          id: branches.id,
+          code: branches.code,
+          name: branches.name,
+          branchPhone: branches.phoneWhatsapp,
+          sessionStatus: whatsappSessions.status,
+          connectedPhone: whatsappSessions.connectedPhone,
+        })
+        .from(branches)
+        .leftJoin(whatsappSessions, eq(whatsappSessions.branchId, branches.id))
+        .where(eq(branches.isActive, true))
+        .orderBy(asc(branches.code));
+
+      return rows.map((row) => ({
+        id: row.id,
+        code: row.code,
+        name: row.name,
+        whatsappPhone:
+          row.sessionStatus === 'WORKING' && row.connectedPhone
+            ? row.connectedPhone
+            : (row.branchPhone ?? row.connectedPhone ?? null),
+      }));
+    });
+  }
+
+  async linkGoogleAccount(params: {
+    userId: string;
+    googleAccountId: string;
+    email: string;
+  }): Promise<AuthUserSummary> {
+    const normalizedEmail = params.email.trim().toLowerCase();
+
+    return withSystemAuthContext(this.dbClient.db, async (tx) => {
+      const [existingEmailOwner] = await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(and(sql`LOWER(${users.email}) = LOWER(${normalizedEmail})`, ne(users.id, params.userId)))
+        .limit(1);
+
+      if (existingEmailOwner) {
+        throw new GoogleAccountAlreadyLinkedError();
+      }
+
+      const [existingAccountOwner] = await tx
+        .select({ userId: authAccounts.userId })
+        .from(authAccounts)
+        .where(
+          and(
+            eq(authAccounts.providerId, 'google'),
+            eq(authAccounts.accountId, params.googleAccountId),
+            ne(authAccounts.userId, params.userId),
+          ),
+        )
+        .limit(1);
+
+      if (existingAccountOwner) {
+        throw new GoogleAccountAlreadyLinkedError();
+      }
+
+      const now = new Date();
+      await tx
+        .update(users)
+        .set({
+          email: normalizedEmail,
+          emailVerified: true,
+          updatedAt: now,
+        })
+        .where(eq(users.id, params.userId));
+
+      await tx
+        .insert(authAccounts)
+        .values({
+          id: `google-${params.userId}`,
+          userId: params.userId,
+          accountId: params.googleAccountId,
+          providerId: 'google',
+          updatedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: [authAccounts.providerId, authAccounts.accountId],
+          set: { userId: params.userId, updatedAt: now },
+        });
+
+      const [updated] = await tx
+        .select(userSummarySelection)
+        .from(users)
+        .leftJoin(branches, eq(users.branchId, branches.id))
+        .where(eq(users.id, params.userId))
+        .limit(1);
+
+      if (!updated) {
+        throw new Error('Failed to load user after linking Google account.');
+      }
+
+      return updated;
     });
   }
 }

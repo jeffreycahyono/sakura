@@ -18,6 +18,7 @@ const realAdmin = {
   nickname: 'Dina',
   image: null,
   isActive: true,
+  hasGoogleLinked: false,
 };
 
 const targetTeacher = {
@@ -32,6 +33,7 @@ const targetTeacher = {
   nickname: 'Ms. Marlinne',
   image: null,
   isActive: true,
+  hasGoogleLinked: false,
 };
 
 const restoredMe: AuthMeResponse = {

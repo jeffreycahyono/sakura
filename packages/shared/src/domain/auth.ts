@@ -1,5 +1,5 @@
 import type { StaffRole, UserRole } from '../enums.js';
-import type { DomainValidationResult } from './organization.js';
+import { normalizeWhatsappPhone, type DomainValidationResult } from './organization.js';
 
 export function isGlobalRole(role: UserRole): boolean {
   return role === 'SUPER_ADMIN' || role === 'OWNER';
@@ -174,4 +174,48 @@ export function canManageUser(
 
 export function isImpersonationExpired(expiresAt: Date, now: Date): boolean {
   return now.getTime() >= expiresAt.getTime();
+}
+
+const WA_MAGIC_LOGIN_TRIGGERS = new Set([
+  'login',
+  'masuk',
+  'masuk portal',
+  'login portal',
+  'link login',
+  'link portal',
+  'buka portal',
+  'portal',
+]);
+
+/**
+ * Returns true only for short, exact Indonesian/English login commands sent by a parent to
+ * the branch WA number (ignoring casing, repeated spaces, and trailing `!?.`).
+ */
+export function isWaMagicLoginTrigger(text: string | null | undefined): boolean {
+  if (typeof text !== 'string') return false;
+  const cleaned = text
+    .trim()
+    .toLowerCase()
+    .replace(/[!?.]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) return false;
+  return WA_MAGIC_LOGIN_TRIGGERS.has(cleaned);
+}
+
+/**
+ * Builds a pre-filled WhatsApp `wa.me` URL so parents can tap once and send a login command.
+ */
+export function buildWaMeLoginUrl(branchPhoneE164: string, prefillText = 'LOGIN'): string {
+  const normalized = normalizeWhatsappPhone(branchPhoneE164) ?? branchPhoneE164.trim();
+  const digits = normalized.replace(/\D/g, '');
+  return `https://wa.me/${digits}?text=${encodeURIComponent(prefillText)}`;
+}
+
+/**
+ * Builds the signed one-time parent portal login URL pointing to `/auth/magic`.
+ */
+export function buildMagicLoginUrl(portalBaseUrl: string, token: string): string {
+  const base = portalBaseUrl.trim().replace(/\/+$/, '');
+  return `${base}/auth/magic?token=${encodeURIComponent(token)}`;
 }

@@ -23,6 +23,7 @@ import { z } from 'zod';
 import { createAuthApiModules } from './auth.js';
 import { createHttpClient, type HttpClientConfig } from './http.js';
 import { createNotificationsApiModule } from './notifications.js';
+import { createPushApiModule } from './push.js';
 import { createStorageApiModule } from './storage.js';
 import { createStudentsApiModules } from './students.js';
 import { createWhatsappApiModule } from './whatsapp.js';
@@ -42,6 +43,7 @@ export function createSakuraApiClient(config: HttpClientConfig) {
   const studentsModules = createStudentsApiModules(request);
   const whatsappModule = createWhatsappApiModule(request);
   const notificationsModule = createNotificationsApiModule(request);
+  const pushModule = createPushApiModule(request);
 
   return {
     ...authModules,
@@ -49,6 +51,7 @@ export function createSakuraApiClient(config: HttpClientConfig) {
     ...studentsModules,
     ...whatsappModule,
     ...notificationsModule,
+    ...pushModule,
     health: {
       ready: () => request('/health/ready', { method: 'GET' }, healthReadySchema),
     },

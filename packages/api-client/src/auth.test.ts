@@ -74,4 +74,47 @@ describe('auth & impersonation API client', () => {
       '/api/v1/audit/impersonation?page=1&pageSize=20&activeOnly=true',
     );
   });
+
+  it('calls public-config, wa-magic verify, and google link-id-token endpoints', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            googleEnabled: true,
+            googleClientId: 'client-id.apps.googleusercontent.com',
+            branches: [],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(mockMe), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(mockMe), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+
+    const api = createSakuraApiClient({ baseUrl: 'http://localhost:4000', fetchImpl: fetchMock });
+    const cfg = await api.auth.getPublicConfig();
+    expect(cfg.googleEnabled).toBe(true);
+    await api.auth.verifyWaMagicLink({ token: 't'.repeat(32) });
+    await api.auth.linkGoogleIdToken({ idToken: 'g'.repeat(40) });
+
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
+      'http://localhost:4000/api/v1/auth/public-config',
+    );
+    expect(String(fetchMock.mock.calls[1]?.[0])).toBe(
+      'http://localhost:4000/api/v1/auth/wa-magic/verify',
+    );
+    expect(String(fetchMock.mock.calls[2]?.[0])).toBe(
+      'http://localhost:4000/api/v1/auth/google/link-id-token',
+    );
+  });
 });

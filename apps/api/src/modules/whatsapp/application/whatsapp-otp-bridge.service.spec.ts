@@ -91,4 +91,51 @@ describe('WhatsappOtpBridgeService', () => {
       expect.objectContaining({ sessionName: 'sakura-fallback' }),
     );
   });
+
+  it('sends magic login link via branch session and persists redacted MAGIC_LINK row without token', async () => {
+    const repo = {
+      findSessionByBranchIdSystem: vi.fn().mockResolvedValue({
+        id: 'sess-tki',
+        branchId: 'branch-tki',
+        branchCode: 'TKI',
+        branchName: 'Sakamoto TKI',
+        sessionName: 'sakura-tki',
+        engine: 'WEBJS',
+        status: 'WORKING',
+      }),
+      findTemplateByCodeSystem: vi.fn().mockResolvedValue(null),
+      matchParentByPhoneSystem: vi.fn().mockResolvedValue(null),
+      upsertConversationSystem: vi.fn().mockResolvedValue({ id: 'conv-3' }),
+      insertMessageSystem: vi.fn().mockResolvedValue({ id: 'msg-magic-1' }),
+    } as unknown as WhatsappRepository;
+
+    const waha = {
+      isConfigured: vi.fn().mockReturnValue(true),
+      sendText: vi.fn().mockResolvedValue({ wahaMessageId: 'waha-magic-1' }),
+    } as unknown as WahaGateway;
+
+    const service = new WhatsappOtpBridgeService(repo, waha);
+    const secretUrl = 'https://portal.sakuracenter.id/auth/magic?token=SUPER_SECRET_TOKEN_XYZ';
+    await service.sendMagicLoginLink({
+      phoneWhatsapp: '+6281234567890',
+      parentName: 'Ibu Sari',
+      magicUrl: secretUrl,
+      ttlMinutes: 10,
+      branchId: 'branch-tki',
+      branchCode: 'TKI',
+    });
+
+    expect(waha.sendText).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sessionName: 'sakura-tki',
+        chatId: '6281234567890@c.us',
+        text: expect.stringContaining(secretUrl),
+      }),
+    );
+
+    const insertedMsg = vi.mocked(repo.insertMessageSystem).mock.calls[0]![0];
+    expect(insertedMsg.messageKind).toBe('MAGIC_LINK');
+    expect(insertedMsg.body).not.toContain('SUPER_SECRET_TOKEN_XYZ');
+    expect(insertedMsg.body).not.toContain('http');
+  });
 });

@@ -22,6 +22,7 @@ function makeUser(overrides: Partial<AuthUserSummary>): AuthUserSummary {
     nickname: 'Jeffrey',
     image: null,
     isActive: true,
+    hasGoogleLinked: false,
     ...overrides,
   };
 }
@@ -79,6 +80,8 @@ function makeDeps(realUser: AuthUserSummary, targetUser: AuthUserSummary) {
       session.activeAuditLog = null;
     }),
     listImpersonationTargets: vi.fn().mockResolvedValue({ data: [targetUser], total: 1 }),
+    listPublicBranchLoginInfos: vi.fn().mockResolvedValue([]),
+    linkGoogleAccount: vi.fn(),
   };
 
   const auditLogger: SecurityAuditLogger = {

@@ -50,7 +50,9 @@ export class BetterAuthService implements OnModuleDestroy {
     const secret =
       process.env.BETTER_AUTH_SECRET?.trim() ||
       'dev-only-sakura-better-auth-secret-change-in-production-32bytes';
-    const trustedOrigins = (process.env.CORS_ORIGIN ?? 'http://localhost:5173')
+    const trustedOrigins = (
+      process.env.CORS_ORIGIN ?? 'http://localhost:5173,http://localhost:5174'
+    )
       .split(',')
       .map((item) => item.trim())
       .filter(Boolean);

@@ -3,9 +3,11 @@ import {
   paginatedImpersonationAuditResponseSchema,
   paginatedImpersonationTargetsResponseSchema,
   paginatedSecurityAuditResponseSchema,
+  publicAuthConfigResponseSchema,
   waOtpRequestResponseSchema,
   type AuthMeResponse,
   type ChangePasswordInput,
+  type GoogleLinkIdTokenInput,
   type ListImpersonationAuditQuery,
   type ListImpersonationTargetsQuery,
   type ListSecurityAuditQuery,
@@ -13,7 +15,9 @@ import {
   type PaginatedImpersonationAuditResponse,
   type PaginatedImpersonationTargetsResponse,
   type PaginatedSecurityAuditResponse,
+  type PublicAuthConfigResponse,
   type StartImpersonationInput,
+  type WaMagicVerifyInput,
   type WaOtpRequestInput,
   type WaOtpRequestResponse,
   type WaOtpVerifyInput,
@@ -24,7 +28,7 @@ import type { RequestOptions } from './http.js';
 type RequestFn = <T>(
   path: string,
   options: RequestOptions,
-  schema?: z.ZodSchema<T>,
+  schema?: z.ZodType<T, z.ZodTypeDef, unknown>,
 ) => Promise<T>;
 
 const okSchema = z.object({ ok: z.literal(true) });
@@ -54,6 +58,34 @@ export function createAuthApiModules(request: RequestFn, baseUrl: string) {
         ),
       verifyWaOtp: (input: WaOtpVerifyInput): Promise<AuthMeResponse> =>
         request('/api/v1/auth/wa-otp/verify', { method: 'POST', body: input }, authMeResponseSchema),
+      getPublicConfig: (): Promise<PublicAuthConfigResponse> =>
+        request('/api/v1/auth/public-config', { method: 'GET' }, publicAuthConfigResponseSchema),
+      verifyWaMagicLink: (input: WaMagicVerifyInput): Promise<AuthMeResponse> =>
+        request(
+          '/api/v1/auth/wa-magic/verify',
+          { method: 'POST', body: input },
+          authMeResponseSchema,
+        ),
+      linkGoogleIdToken: (input: GoogleLinkIdTokenInput): Promise<AuthMeResponse> =>
+        request(
+          '/api/v1/auth/google/link-id-token',
+          { method: 'POST', body: input },
+          authMeResponseSchema,
+        ),
+      initiateGoogleLink: async (
+        callbackURL: string,
+      ): Promise<{ url?: string; redirect?: boolean }> =>
+        request(
+          '/api/auth/link-social',
+          {
+            method: 'POST',
+            body: {
+              provider: 'google',
+              callbackURL,
+            },
+          },
+          socialSignInResponseSchema,
+        ),
       initiateGoogleSignIn: async (callbackURL: string): Promise<{ url?: string; redirect?: boolean }> =>
         request(
           '/api/auth/sign-in/social',

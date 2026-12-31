@@ -44,6 +44,7 @@ const superAdminUser = {
   nickname: 'Jeffrey',
   image: null,
   isActive: true,
+  hasGoogleLinked: false,
 };
 
 const dinaUser = {
@@ -58,6 +59,7 @@ const dinaUser = {
   nickname: 'Dina',
   image: null,
   isActive: true,
+  hasGoogleLinked: false,
 };
 
 const tkiBranch: BranchWithCountsDto = {

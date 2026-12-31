@@ -27,6 +27,8 @@ export const SECURITY_AUDIT_EVENT_TYPES = [
   'PASSWORD_CHANGED',
   'WA_OTP_REQUESTED',
   'WA_OTP_VERIFIED',
+  'WA_MAGIC_LINK_ISSUED',
+  'WA_MAGIC_LINK_VERIFIED',
   'OAUTH_LINKED',
   'IMPERSONATION_STARTED',
   'IMPERSONATION_STOPPED',
@@ -113,7 +115,7 @@ export type WaTemplateLanguage = (typeof WA_TEMPLATE_LANGUAGES)[number];
 export const WA_MESSAGE_DIRECTIONS = ['INBOUND', 'OUTBOUND'] as const;
 export type WaMessageDirection = (typeof WA_MESSAGE_DIRECTIONS)[number];
 
-export const WA_MESSAGE_KINDS = ['TEXT', 'TEMPLATE', 'OTP', 'MEDIA', 'SYSTEM'] as const;
+export const WA_MESSAGE_KINDS = ['TEXT', 'TEMPLATE', 'OTP', 'MAGIC_LINK', 'MEDIA', 'SYSTEM'] as const;
 export type WaMessageKind = (typeof WA_MESSAGE_KINDS)[number];
 
 export const WA_DELIVERY_STATUSES = [

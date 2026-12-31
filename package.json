@@ -27,6 +27,8 @@
     "waha:tunnel:ensure": "node tools/dev/waha-webhook-tunnel.mjs --ensure",
     "waha:tunnel:stop": "node tools/dev/waha-webhook-tunnel.mjs --stop",
     "admin:dev": "pnpm --filter @sakura/admin-web dev",
+    "parents:dev": "pnpm --filter @sakura/parents-pwa dev",
+    "parents:build": "pnpm --filter @sakura/parents-pwa build",
     "landing:dev": "pnpm --filter @sakura/landing dev",
     "landing:build": "pnpm --filter @sakura/landing build",
     "landing:preview": "pnpm --filter @sakura/landing preview",

@@ -1,0 +1,84 @@
+@import "tailwindcss";
+@source "../../../packages/ui/src";
+@import "@sakura/ui/tokens.css";
+
+/*
+ * Sakamoto Trust Blue & Warm Paper — calm, familiar, high-contrast theme
+ * crafted for parents (including older / non-tech-savvy users).
+ * Red is reserved strictly for validation errors & destructive confirmations.
+ */
+:root {
+  --background: #f6f8fb;
+  --foreground: #162235;
+  --surface: #ffffff;
+  --surface-muted: #eef2f7;
+
+  /* Primary — Sakamoto Trust Blue (derived from the blue petals in SakuraLogo) */
+  --primary: #1b5ea8;
+  --primary-hover: #144a86;
+  --primary-soft: #ebf3fc;
+  --primary-soft-hover: #d8e9fb;
+  --primary-foreground: #ffffff;
+
+  /* Neutrals — high legibility */
+  --muted: #eef2f7;
+  --muted-foreground: #4e5d73;
+  --border: #d7e0ec;
+  --border-strong: #b9c7da;
+  --ring: #1b5ea8;
+
+  /* WhatsApp & Positive Progress */
+  --whatsapp: #15803d;
+  --whatsapp-hover: #166534;
+  --whatsapp-soft: #eaf8ef;
+  --whatsapp-foreground: #ffffff;
+
+  /* Semantic */
+  --success: #15803d;
+  --success-soft: #eaf8ef;
+  --success-foreground: #14532d;
+  --warning: #b45309;
+  --warning-soft: #fef5e0;
+  --warning-foreground: #78350f;
+  --destructive: #c81e1e;
+  --destructive-soft: #fee2e2;
+  --destructive-foreground: #7f1d1d;
+
+  /* Friendly softer corners */
+  --radius-sm: 0.75rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.25rem;
+}
+
+@layer base {
+  html {
+    font-size: 16px;
+    line-height: 1.5;
+    background-color: var(--background);
+    color: var(--foreground);
+    -webkit-tap-highlight-color: rgba(27, 94, 168, 0.12);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--background);
+    color: var(--foreground);
+    overflow-x: hidden;
+  }
+
+  /* Prevent iOS Safari zoom on input focus */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}

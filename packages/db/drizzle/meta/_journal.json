@@ -64,6 +64,20 @@
       "when": 1767090500000,
       "tag": "0008_whatsapp_waha_integration",
       "breakpoints": false
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1767090600000,
+      "tag": "0009_add_magic_link_wa_kind",
+      "breakpoints": false
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1767090700000,
+      "tag": "0010_parent_pwa_auth_and_push",
+      "breakpoints": false
     }
   ]
 }

@@ -15,7 +15,7 @@ const buttonVariants = cva(
         ghost: 'text-[var(--foreground)] hover:bg-[var(--surface-muted)]',
         destructive:
           'bg-[var(--destructive)] text-white hover:bg-[#991b1b] shadow-[var(--shadow-xs)]',
-        soft: 'bg-[var(--primary-soft)] text-[var(--primary)] hover:bg-[#f9dce2]',
+        soft: 'bg-[var(--primary-soft)] text-[var(--primary)] hover:bg-[var(--primary-soft-hover)]',
       },
       size: {
         sm: 'h-9 px-3 text-xs',

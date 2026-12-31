@@ -56,6 +56,7 @@ const dinaAdmin = {
   nickname: 'Dina',
   image: null,
   isActive: true,
+  hasGoogleLinked: false,
 };
 
 const marlinneTeacher = {
@@ -70,6 +71,7 @@ const marlinneTeacher = {
   nickname: 'Ms. Marlinne',
   image: null,
   isActive: true,
+  hasGoogleLinked: false,
 };
 
 describe('ImpersonationSwitcher', () => {

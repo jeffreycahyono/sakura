@@ -182,12 +182,45 @@ WhatsApp modern sering mengirim JID berformat `...@lid` alih-alih nomor telepon 
 
 ---
 
-## 8. Keamanan OTP & Checklist Kesiapan `parents-pwa`
+## 8. Keamanan OTP, Signed Login Link WA & Checklist Kesiapan `parents-pwa`
 
-* **Redaksi OTP**: Pesan bertipe `OTP` disimpan di `whatsapp_messages` dalam bentuk teredaksi (tanpa kode 6 digit) sehingga Admin dapat memantau status kirim (`SENT`/`DELIVERED`/`FAILED`) tanpa pernah melihat kode OTP orang tua.
+* **Redaksi OTP & Signed Login Link**: Pesan bertipe `OTP` maupun balasan *signed login link* (`WA_MAGIC_LOGIN_LINK`) disimpan di `whatsapp_messages` dalam bentuk teredaksi (tanpa kode 6 digit maupun token login) sehingga Admin dapat memantau status kirim (`SENT`/`DELIVERED`/`FAILED`) tanpa pernah melihat kredensial login orang tua.
 * **Fallback OTP**: Jika sesi cabang sedang `STOPPED`/`FAILED`, set `WAHA_FALLBACK_SESSION` ke sesi cadangan yang `WORKING` agar login orang tua di `parents-pwa` tidak terganggu.
 * **Anti-Ban**: Pengiriman keluar dibatasi rate-limit per sesi (default 20 pesan/menit via Valkey).
 * **Impersonation Guard**: Mutasi sesi WAHA dan pengiriman pesan diblokir otomatis saat staf sedang dalam mode *Login Sebagai* (`@DisallowImpersonation()`).
+
+### Alur Login via Chat WA ke Admin Cabang (*WA-Initiated Signed Login Link*)
+
+Selain meminta OTP langsung di halaman login `parents-pwa`, orang tua dapat masuk **tanpa perlu meminta atau mengetik kode OTP** dengan mengirim pesan WhatsApp ke nomor resmi WA Admin cabang:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Parent as Orang Tua (HP)
+    participant PWA as parents-pwa
+    participant WAHA as WAHA Session Cabang
+    participant API as "@sakura/api"
+    participant Valkey as Valkey (Token Store)
+
+    Parent->>PWA: Ketuk "Masuk lewat WhatsApp" (opsional, buka wa.me)
+    Parent->>WAHA: Kirim chat WA ke nomor Admin cabang (mis. "LOGIN" / "MASUK")
+    WAHA->>API: POST /api/v1/whatsapp/webhooks/waha (X-Webhook-Hmac SHA-512)
+    API->>API: Resolusi @lid → E.164 & cocokkan users.phone_whatsapp (role = PARENT, is_active = true)
+    API->>Valkey: Simpan hash one-time signed token (TTL 5–10 menit, single-use)
+    API->>WAHA: Balas otomatis dengan link bertanda tangan (WA_MAGIC_LOGIN_LINK)
+    WAHA-->>Parent: Pesan WA berisi https://portal.<domain>/auth/magic?token=...
+    Parent->>PWA: Ketuk tautan dari WhatsApp
+    PWA->>API: POST /api/v1/auth/wa-magic/verify { token }
+    API->>Valkey: Verifikasi & hanguskan token (single-use)
+    API-->>PWA: Set cookie sesi HttpOnly Better Auth & redirect ke Beranda
+```
+
+**Aturan Keamanan *WA-Initiated Signed Login Link*:**
+1. **Resolusi Pengirim Akurat**: Mendukung pengirim berformat modern `@lid` maupun `@c.us`, dicocokkan ke `users.phone_whatsapp` yang berstatus `is_active = true` dan `role = 'PARENT'`.
+2. **Pengirim Tidak Terdaftar**: Jika nomor pengirim bukan `PARENT` aktif, API **tidak** mengirim link dan **tidak** membocorkan status akun; pesan tetap masuk normal ke inbox Admin cabang.
+3. **Single-Use & TTL Singkat**: Token bersifat acak kriptografis (HMAC/random 256-bit), disimpan dalam bentuk hash di Valkey dengan masa berlaku singkat (**5–10 menit**), dan langsung dihapus begitu berhasil ditukar menjadi sesi.
+4. **Rate Limit Per Nomor**: Terapkan *cooldown* (mis. 60 detik) dan batas permintaan per jam di Valkey untuk mencegah penyalahgunaan/spam webhook.
+5. **Template Sistem**: Gunakan template sistem `WA_MAGIC_LOGIN_LINK` yang mencantumkan masa berlaku tautan dan peringatan agar tidak meneruskan pesan ke orang lain.
 
 ### Checklist Sebelum Scaffold `apps/parents-pwa`
 
@@ -195,4 +228,4 @@ WhatsApp modern sering mengirim JID berformat `...@lid` alih-alih nomor telepon 
 2. Minimal 1 sesi cabang berstatus **`WORKING`**.
 3. `WAHA_WEBHOOK_PUBLIC_URL` + `WAHA_WEBHOOK_SECRET` aktif di produksi (opsional di dev lokal dengan tombol Pull Sync).
 4. `PARENTS_PWA_PUBLIC_URL` dan `CORS_ORIGIN` sudah mencakup origin `parents-pwa`.
-5. Template sistem `PARENT_PORTAL_INVITE` & `WA_OTP_LOGIN` tersedia dan teruji lewat tombol **Uji Kirim Pesan**.
+5. Template sistem `PARENT_PORTAL_INVITE`, `WA_OTP_LOGIN`, dan `WA_MAGIC_LOGIN_LINK` tersedia dan teruji lewat tombol **Uji Kirim Pesan**.

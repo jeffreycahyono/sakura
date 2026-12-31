@@ -136,6 +136,15 @@ export function redactOtpMessageForStorage(branchName?: string | null): string {
   return `Kode OTP login SAKURA${label} telah dikirim (berlaku 5 menit).`;
 }
 
+/**
+ * Produces a safe, redacted message body for storing signed login link audit rows in PostgreSQL.
+ * Never includes the raw token or clickable magic URL.
+ */
+export function redactMagicLinkMessageForStorage(branchName?: string | null): string {
+  const label = branchName && branchName.trim().length > 0 ? ` (${branchName.trim()})` : '';
+  return `Tautan masuk sekali pakai SAKURA${label} telah dikirim (berlaku 10 menit).`;
+}
+
 export function mapWahaStatusToSessionStatus(raw: string | null | undefined): WaSessionStatus {
   if (!raw) return 'NOT_CREATED';
   switch (raw.trim().toUpperCase()) {

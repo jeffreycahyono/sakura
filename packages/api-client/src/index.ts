@@ -5,4 +5,5 @@ export * from './storage.js';
 export * from './students.js';
 export * from './whatsapp.js';
 export * from './notifications.js';
+export * from './push.js';
 export * from './realtime.js';

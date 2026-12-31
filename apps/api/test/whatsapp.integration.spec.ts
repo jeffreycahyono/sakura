@@ -67,6 +67,9 @@ describe('WhatsApp WAHA Integration & Real PostgreSQL RLS', () => {
     incrementAttempts: vi.fn().mockResolvedValue(1),
     resetAttempts: vi.fn().mockResolvedValue(undefined),
     checkRateLimit: vi.fn().mockResolvedValue(true),
+    setMagicToken: vi.fn().mockResolvedValue(undefined),
+    consumeMagicToken: vi.fn().mockResolvedValue(null),
+    acquireMagicCooldown: vi.fn().mockResolvedValue(true),
   };
 
   async function issueSessionCookie(userId: string): Promise<string> {

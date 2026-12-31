@@ -29,6 +29,7 @@ function loadDotEnv() {
 loadDotEnv();
 
 const host = (process.env.WAHA_WEBHOOK_TUNNEL_HOST || 'ubuntu@padua').trim();
+const bindHost = (process.env.WAHA_WEBHOOK_TUNNEL_BIND || '172.17.0.1').trim();
 const remotePort = (process.env.WAHA_WEBHOOK_TUNNEL_REMOTE_PORT || '14000').trim();
 const localPort = (process.env.WAHA_WEBHOOK_TUNNEL_LOCAL_PORT || process.env.API_PORT || '4000').trim();
 const enabled = (process.env.WAHA_WEBHOOK_TUNNEL_ENABLED || 'true').trim().toLowerCase() !== 'false';
@@ -37,10 +38,12 @@ const args = new Set(process.argv.slice(2));
 const isEnsure = args.has('--ensure');
 const isStop = args.has('--stop');
 
-const forwardSpec = `${remotePort}:127.0.0.1:${localPort}`;
+const forwardSpec = bindHost
+  ? `${bindHost}:${remotePort}:127.0.0.1:${localPort}`
+  : `${remotePort}:127.0.0.1:${localPort}`;
 const escapedHost = host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const matchRegex = new RegExp(
-  `\\bssh\\b.*-R\\s+${remotePort}:(?:127\\.0\\.0\\.1:|localhost:)?${localPort}\\b.*${escapedHost}`,
+  `\\bssh\\b.*-R\\s+(?:[^\\s:]+:)?${remotePort}:(?:127\\.0\\.0\\.1:|localhost:)?${localPort}\\b.*${escapedHost}`,
 );
 
 function findRunningPids() {

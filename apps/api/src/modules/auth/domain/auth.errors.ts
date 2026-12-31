@@ -70,3 +70,26 @@ export class PasswordLoginDisabledError extends ForbiddenDomainError {
     );
   }
 }
+
+export class MagicLinkInvalidOrExpiredError extends ValidationDomainError {
+  constructor() {
+    super(
+      'MAGIC_LINK_INVALID_OR_EXPIRED',
+      'Tautan masuk sudah kedaluwarsa atau pernah digunakan. Silakan kirim pesan LOGIN ke WhatsApp Admin cabang untuk tautan baru.',
+    );
+  }
+}
+
+export class GoogleTokenInvalidError extends ValidationDomainError {
+  constructor(message = 'Token Google tidak valid atau email belum terverifikasi.') {
+    super('GOOGLE_TOKEN_INVALID', message);
+  }
+}
+
+export class GoogleAccountAlreadyLinkedError extends DomainError {
+  constructor(
+    message = 'Akun Google atau alamat Gmail ini sudah terhubung ke akun SAKURA lain.',
+  ) {
+    super(409, 'GOOGLE_ACCOUNT_ALREADY_LINKED', message);
+  }
+}

@@ -40,7 +40,7 @@ Menambahkan *shell* khusus orang tua (`ParentShell`) dan *routing* berbasis pera
 | **UX & Kejelasan (90% *browse mode*)** | Bersih, *mobile-first*, fokus pada kebutuhan orang tua tanpa kompromi tata letak (*chrome*) admin. | Memerlukan dua *layout shell* berbeda (`AppShell` vs `ParentShell`) dan percabangan rute berbasis peran yang rawan makin kompleks. |
 | **PWA Manifest, Installability & Web Push** | Manifest, ikon, *offline shell*, dan notifikasi **Web Push (VAPID)** khusus *"Sakamoto Parent"* tanpa mengganggu staf. | Canggung karena staf dan orang tua berbagi satu manifest/ikon aplikasi PWA yang sama. |
 | **Ukuran Bundle & Performa Mobile** | Ringan dan cepat di ponsel — tanpa `@tanstack/react-table`, *form* operasional, atau modul staf. | Lebih berat kecuali dilakukan *code-splitting* yang sangat disiplin dan terus dijaga. |
-| **Isolasi Auth & Keamanan Data** | Metode login berbeda (WA OTP + Gmail di `portal.*` vs staf *invite-only* di `admin.*`). Meminimalkan risiko kebocoran UI internal atau percobaan EHB `< 70`. | Seluruh rute staf dan orang tua berada dalam satu aplikasi, meningkatkan risiko kesalahan *routing*/kondisional UI. |
+| **Isolasi Auth & Keamanan Data** | Metode login berbeda (WA Signed Link, WA OTP, & Gmail di `portal.*` vs staf *invite-only* di `admin.*`). Meminimalkan risiko kebocoran UI internal atau percobaan EHB `< 70`. | Seluruh rute staf dan orang tua berada dalam satu aplikasi, meningkatkan risiko kesalahan *routing*/kondisional UI. |
 | **Efisiensi Monorepo** | Duplikasi minimal karena tetap memakai `@sakura/ui` (design token & komponen), `@sakura/shared` (Zod & *pure domain logic*), serta `@sakura/api-client`. | Satu build/deployment, tetapi batas kode staf vs orang tua lebih kabur seiring bertambahnya modul. |
 | **Admin Impersonation ("Login As Parent")** | Membuka `apps/parents-pwa` secara langsung dengan **banner impersonation** melalui cookie `HttpOnly` lintas subdomain (`Domain=.<domain>`). Staf melihat pengalaman asli 100% identik dengan orang tua. | Beralih di tempat ke `/parent-portal` di dalam `admin-web` (tidak menguji aplikasi PWA asli yang dipakai orang tua). |
 
@@ -137,13 +137,109 @@ Pada `apps/api/src/modules/auth/application/auth-cookie.util.ts`, cookie sesi `s
 
 ---
 
-## 6. Rencana Transisi dari Kondisi Saat Ini
+## 6. Alur Autentikasi Orang Tua & Proactive Google Account Linking
 
-Saat keputusan ini ditulis, **`apps/parents-pwa` belum di-*scaffold***. Rute `/parent-portal` di `apps/admin-web` (`apps/admin-web/src/features/auth/parent-portal-preview-page.tsx`) berfungsi sebagai **placeholder sementara** untuk memverifikasi autentikasi dan impersonation akun `PARENT` pada Domain 1.
+### 6.1 Tiga Jalur Masuk `apps/parents-pwa`
 
-Saat `apps/parents-pwa` mulai dibangun:
+Orang tua (`PARENT`) dapat masuk ke `apps/parents-pwa` melalui tiga mekanisme yang semuanya bermuara pada satu akun `users` + sesi cookie `HttpOnly` Better Auth:
 
-1. **Tampilkan `ImpersonationBanner` di `apps/parents-pwa`** (diekstrak ke komponen bersama atau diselaraskan dengan banner kuning di `admin-web`) lengkap dengan sisa waktu dan tombol **"Kembali ke Akun Saya"** yang mengarahkan kembali ke `VITE_ADMIN_WEB_URL`.
-2. **Perbarui `ImpersonationSwitcher` di `apps/admin-web`** agar ketika target memiliki peran `PARENT` dan `VITE_PARENTS_PWA_URL` terkonfigurasi, browser langsung diarahkan ke `VITE_PARENTS_PWA_URL` (hanya *fallback* ke `/parent-portal` jika variabel belum diset).
-3. **Hapus / pensiunkan `ParentPortalPreviewPage`** di `apps/admin-web` setelah `apps/parents-pwa` aktif di lingkungan dev maupun produksi.
+1. **WA-Initiated Signed Login Link (Tanpa Request OTP)**:
+   - Orang tua mengirim pesan WhatsApp ke nomor resmi WA Admin cabang (mis. mengetuk tombol *"Masuk lewat WhatsApp"* yang membuka `wa.me/<nomor_cabang>?text=LOGIN`, atau langsung chat kata kunci `LOGIN`/`MASUK`).
+   - `@sakura/api` menerima webhook WAHA (terverifikasi `X-Webhook-Hmac`), meresolusi `@lid`/E.164 ke `users.phone_whatsapp`, lalu membalas otomatis melalui sesi cabang yang sama dengan tautan bertanda tangan ber-TTL singkat (**5–10 menit**, *single-use*): `https://portal.<domain>/auth/magic?token=<signed_token>`.
+   - Saat orang tua mengetuk tautan tersebut, `parents-pwa` menukar token melalui `POST /api/v1/auth/wa-magic/verify` dan langsung masuk ke beranda tanpa mengetik OTP. Detail keamanan lihat [Panduan Setup WAHA Core](/architecture/waha-whatsapp-setup/).
+2. **WhatsApp OTP**:
+   - Orang tua memasukkan nomor WhatsApp di `parents-pwa` dan menerima kode OTP 6 digit dari sesi WAHA cabang.
+3. **Google OAuth2 (Gmail)**:
+   - Orang tua masuk langsung dengan 1 ketukan jika akun Google sudah terdaftar/tertaut pada `users`.
+
+### 6.2 Proactive Google Account Linking (Deteksi Akun Google Aktif di Mobile)
+
+Agar orang tua yang pertama kali masuk lewat WhatsApp (*Signed Login Link* maupun *WA OTP*) dapat langsung memakai login **Google OAuth2** pada kunjungan berikutnya tanpa perlu membuka WhatsApp lagi:
+
+```mermaid
+flowchart TD
+    A["Orang Tua berhasil login via WA Signed Link / WA OTP"] --> B{"Cek profil sesi:<br/>Apakah Gmail sudah tertaut<br/>dan bukan mode Impersonation?"}
+    B -- "Sudah tertaut / Impersonation" --> Z["Masuk normal ke Beranda PWA"]
+    B -- "Belum ada Gmail aktif" --> C["Muat Google Identity Services (GIS / One Tap) secara pasif"]
+    C --> D{"Browser mobile mendeteksi<br/>akun Google aktif?"}
+    D -- "Tidak ada / diblokir browser" --> Z
+    D -- "Ada akun Google aktif" --> E["Tampilkan prompt/banner proaktif:<br/>Tautkan akun Google agar login berikutnya cukup 1 ketukan"]
+    E -- "Orang Tua Setuju" --> F["Kirim Google ID Token / OAuth Link ke @sakura/api"]
+    F --> G["Verifikasi token, cek email unik (409 jika konflik),<br/>simpan auth_accounts (provider='google') & users.email"]
+    G --> H["Catat security_audit_logs; kunjungan berikutnya bisa login via Gmail"]
+    E -- "Nanti Saja (Dismiss)" --> I["Simpan snooze di localStorage (mis. 7–30 hari);<br/>tetap tersedia di menu Profil → Akun Tertaut"]
+```
+
+**Ketentuan Implementasi & Keamanan:**
+- **Kondisi Pemicu Ketat**: Hanya aktif jika `user.role === 'PARENT'`, `!session.isImpersonated`, dan `user.email === null` atau belum memiliki baris `auth_accounts` dengan `provider_id = 'google'`. **Dilarang** memicu linking saat staf sedang berada dalam mode *Login Sebagai* (Impersonation).
+- **Non-Blocking UX**: Gunakan **Google Identity Services (GIS / Google One Tap)** atau *lightweight bottom sheet* yang tidak memblokir orang tua melihat rapor/jadwal anak. Jika pengguna memilih *"Nanti Saja"*, simpan status *snooze* di `localStorage` dan sediakan tombol manual **"Tautkan Akun Google"** di halaman **Profil → Akun Tertaut**.
+- **Validasi Server-Side Wajib**: `@sakura/api` wajib memverifikasi Google ID Token langsung ke Google (memastikan `aud === GOOGLE_CLIENT_ID` dan `email_verified === true`), menolak dengan `409 Conflict` jika alamat Gmail tersebut sudah tertaut ke `user_id` lain, dan selalu mencatat aksi penautan ke `security_audit_logs` (`@DisallowImpersonation()`).
+
+---
+
+## 7. Status Implementasi & Menjalankan Lokal (`apps/parents-pwa`)
+
+### 7.1 Status Saat Ini
+
+`apps/parents-pwa` (`@sakura/parents-pwa`) **sudah di-*scaffold* dan berjalan** dengan:
+- Palet warna **Sakamoto Trust Blue & Warm Paper** (`#1B5EA8`, `#F6F8FB`, WhatsApp Green `#15803D`, merah khusus error/keluar akun).
+- 3 jalur login (**WA-Initiated Signed Login Link**, **WA OTP 6 digit**, dan **Google OAuth2**) + **Proactive Google Account Linking (One Tap)**.
+- **Install to Home Screen** (Android `beforeinstallprompt` + panduan iOS Safari) & **Web Push VAPID** (`src/sw.ts` via `vite-plugin-pwa` `injectManifest`).
+- **Impersonation Banner** lintas subdomain (`VITE_ADMIN_WEB_URL` / `VITE_PARENTS_PWA_URL`).
+
+> *Catatan transisi:* `ParentPortalPreviewPage` di `apps/admin-web` tetap disimpan sebagai *fallback* sementara jika `VITE_PARENTS_PWA_URL` belum dikonfigurasi.
+
+### 7.2 Persiapan `.env` Lokal
+
+Pastikan variabel berikut terisi di root `.env`:
+
+```env
+CORS_ORIGIN=http://localhost:5173,http://localhost:5174
+VITE_PARENTS_PWA_URL=http://localhost:5174
+VITE_ADMIN_WEB_URL=http://localhost:5173
+PARENTS_PWA_PUBLIC_URL=http://localhost:5174
+
+# Opsional untuk Web Push (buat dengan: pnpm dlx web-push generate-vapid-keys)
+VAPID_PUBLIC_KEY=<public-key>
+VAPID_PRIVATE_KEY=<private-key>
+VAPID_SUBJECT=mailto:admin@sakuracenter.id
+
+# Bind SSH reverse tunnel agar container Docker WAHA dapat menjangkau API lokal
+WAHA_WEBHOOK_TUNNEL_BIND=172.17.0.1
+```
+
+### 7.3 Mode Pengembangan Biasa (Tanpa Uji Web Push)
+
+```bash
+pnpm dev
+```
+
+Menjalankan otomatis SSH tunnel WAHA (`172.17.0.1:14000 → localhost:4000`), `@sakura/api` (`:4000`), `@sakura/admin-web` (`:5173`), dan `@sakura/parents-pwa` (`:5174`).
+
+### 7.4 Mode Uji Web Push Notification & PWA (`sw.js` Aktif)
+
+Di `vite dev`, Service Worker tidak didaftarkan (`devOptions.enabled: false`). Untuk menguji Web Push di `localhost`, jalankan **API + Tunnel** dan **`parents-pwa` preview** secara bersamaan:
+
+**Opsi A — 2 Terminal:**
+
+```bash
+# Terminal 1: Tunnel WAHA + Backend API (:4000)
+pnpm waha:tunnel:ensure && pnpm api:dev
+
+# Terminal 2: Build & Preview parents-pwa (:5174 dengan sw.js aktif)
+pnpm parents:build && pnpm --filter @sakura/parents-pwa exec vite preview --port 5174 --host
+```
+
+**Opsi B — 1 Perintah (1 Terminal):**
+
+```bash
+pnpm waha:tunnel:ensure && pnpm parents:build && (pnpm api:dev & pnpm --filter @sakura/parents-pwa exec vite preview --port 5174 --host & wait)
+```
+
+Setelah berjalan:
+1. Buka `http://localhost:5174` dan login sebagai Orang Tua (mis. kirim `LOGIN` ke WA Admin cabang atau via OTP 6 digit).
+2. Buka tab **Notifikasi** (`http://localhost:5174/notifications`).
+3. Klik **Aktifkan Notifikasi** lalu klik **Allow / Izinkan** pada popup browser.
+4. Klik **Kirim Notifikasi Uji Coba** untuk memastikan notifikasi OS/browser muncul.
+5. Untuk menghentikan tunnel WAHA setelah selesai, jalankan `pnpm waha:tunnel:stop`.
 

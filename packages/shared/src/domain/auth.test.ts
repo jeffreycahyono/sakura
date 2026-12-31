@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildMagicLoginUrl,
+  buildWaMeLoginUrl,
   canImpersonate,
   canManageUser,
   getAllowedImpersonationTargetRoles,
   getAssignableStaffRoles,
   isGlobalRole,
   isImpersonationExpired,
+  isWaMagicLoginTrigger,
 } from './auth.js';
 
 describe('auth & impersonation pure domain helpers', () => {
@@ -218,6 +221,50 @@ describe('auth & impersonation pure domain helpers', () => {
       expect(isImpersonationExpired(expiresAt, new Date('2026-12-21T11:59:59.999Z'))).toBe(false);
       expect(isImpersonationExpired(expiresAt, new Date('2026-12-21T12:00:00.000Z'))).toBe(true);
       expect(isImpersonationExpired(expiresAt, new Date('2026-12-21T12:00:01.000Z'))).toBe(true);
+    });
+  });
+
+  describe('isWaMagicLoginTrigger', () => {
+    it('matches exact short Indonesian and English login commands ignoring case and trailing punctuation', () => {
+      expect(isWaMagicLoginTrigger('LOGIN')).toBe(true);
+      expect(isWaMagicLoginTrigger('  login!  ')).toBe(true);
+      expect(isWaMagicLoginTrigger('Masuk')).toBe(true);
+      expect(isWaMagicLoginTrigger('masuk   portal?')).toBe(true);
+      expect(isWaMagicLoginTrigger('Login Portal.')).toBe(true);
+      expect(isWaMagicLoginTrigger('link login')).toBe(true);
+      expect(isWaMagicLoginTrigger('link portal')).toBe(true);
+      expect(isWaMagicLoginTrigger('Buka Portal')).toBe(true);
+      expect(isWaMagicLoginTrigger('portal')).toBe(true);
+    });
+
+    it('rejects normal parent sentences and empty messages to avoid false triggers', () => {
+      expect(isWaMagicLoginTrigger('Bu, bagaimana cara login ya?')).toBe(false);
+      expect(isWaMagicLoginTrigger('Hari ini masuk jam berapa?')).toBe(false);
+      expect(isWaMagicLoginTrigger('Terima kasih bu, sudah bisa masuk')).toBe(false);
+      expect(isWaMagicLoginTrigger('')).toBe(false);
+      expect(isWaMagicLoginTrigger('   ')).toBe(false);
+      expect(isWaMagicLoginTrigger(null)).toBe(false);
+      expect(isWaMagicLoginTrigger(undefined)).toBe(false);
+    });
+  });
+
+  describe('buildWaMeLoginUrl', () => {
+    it('builds a valid wa.me URL from E.164 phone with encoded prefill text', () => {
+      expect(buildWaMeLoginUrl('+6281234567890')).toBe('https://wa.me/6281234567890?text=LOGIN');
+      expect(buildWaMeLoginUrl('0812-3456-7890', 'Masuk Portal')).toBe(
+        'https://wa.me/6281234567890?text=Masuk%20Portal',
+      );
+    });
+  });
+
+  describe('buildMagicLoginUrl', () => {
+    it('strips trailing slashes and URL-encodes the token', () => {
+      expect(buildMagicLoginUrl('https://portal.sakuracenter.id///', 'abc+def/123=')).toBe(
+        'https://portal.sakuracenter.id/auth/magic?token=abc%2Bdef%2F123%3D',
+      );
+      expect(buildMagicLoginUrl('http://localhost:5174', 'simple_token-1')).toBe(
+        'http://localhost:5174/auth/magic?token=simple_token-1',
+      );
     });
   });
 });

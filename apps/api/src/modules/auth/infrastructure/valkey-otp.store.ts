@@ -6,6 +6,8 @@ const OTP_KEY = (phone: string) => `sakura:auth:otp:${phone}`;
 const COOLDOWN_KEY = (phone: string) => `sakura:auth:otp_cd:${phone}`;
 const ATTEMPTS_KEY = (phone: string) => `sakura:auth:otp_att:${phone}`;
 const RATE_LIMIT_KEY = (key: string) => `sakura:auth:rl:${key}`;
+const MAGIC_TOKEN_KEY = (tokenHash: string) => `sakura:auth:magic:${tokenHash}`;
+const MAGIC_COOLDOWN_KEY = (phone: string) => `sakura:auth:magic_cd:${phone}`;
 
 @Injectable()
 export class ValkeyOtpStore implements OtpStore, OnModuleDestroy {
@@ -69,6 +71,22 @@ export class ValkeyOtpStore implements OtpStore, OnModuleDestroy {
       await this.redis.expire(rlKey, windowSeconds);
     }
     return count <= maxRequests;
+  }
+
+  async setMagicToken(tokenHash: string, userId: string, ttlSeconds: number): Promise<void> {
+    await this.ensureConnected();
+    await this.redis.set(MAGIC_TOKEN_KEY(tokenHash), userId, 'EX', ttlSeconds);
+  }
+
+  async consumeMagicToken(tokenHash: string): Promise<string | null> {
+    await this.ensureConnected();
+    return this.redis.getdel(MAGIC_TOKEN_KEY(tokenHash));
+  }
+
+  async acquireMagicCooldown(phone: string, cooldownSeconds: number): Promise<boolean> {
+    await this.ensureConnected();
+    const res = await this.redis.set(MAGIC_COOLDOWN_KEY(phone), '1', 'EX', cooldownSeconds, 'NX');
+    return res === 'OK';
   }
 
   async onModuleDestroy(): Promise<void> {

@@ -5,6 +5,7 @@ import type {
   ListImpersonationAuditQuery,
   ListImpersonationTargetsQuery,
   ListSecurityAuditQuery,
+  PublicBranchLoginInfo,
   SecurityAuditLogDto,
   UserRole,
 } from '@sakura/shared';
@@ -56,6 +57,17 @@ export const AUTH_REPOSITORY = Symbol('AUTH_REPOSITORY');
 export const AUDIT_REPOSITORY = Symbol('AUDIT_REPOSITORY');
 export const OTP_STORE = Symbol('OTP_STORE');
 export const WHATSAPP_OTP_SENDER = Symbol('WHATSAPP_OTP_SENDER');
+export const GOOGLE_ID_TOKEN_VERIFIER = Symbol('GOOGLE_ID_TOKEN_VERIFIER');
+
+export interface VerifiedGoogleToken {
+  sub: string;
+  email: string;
+  emailVerified: boolean;
+}
+
+export interface GoogleIdTokenVerifier {
+  verify(idToken: string): Promise<VerifiedGoogleToken>;
+}
 
 export interface AuthRepository {
   findUserSummaryById(userId: string): Promise<AuthUserSummary | null>;
@@ -80,6 +92,12 @@ export interface AuthRepository {
     forcedBranchId: string | null;
     query: ListImpersonationTargetsQuery;
   }): Promise<{ data: AuthUserSummary[]; total: number }>;
+  listPublicBranchLoginInfos(): Promise<PublicBranchLoginInfo[]>;
+  linkGoogleAccount(params: {
+    userId: string;
+    googleAccountId: string;
+    email: string;
+  }): Promise<AuthUserSummary>;
 }
 
 export interface AuditRepository {
@@ -102,12 +120,23 @@ export interface OtpStore {
   incrementAttempts(phone: string, ttlSeconds: number): Promise<number>;
   resetAttempts(phone: string): Promise<void>;
   checkRateLimit(key: string, maxRequests: number, windowSeconds: number): Promise<boolean>;
+  setMagicToken(tokenHash: string, userId: string, ttlSeconds: number): Promise<void>;
+  consumeMagicToken(tokenHash: string): Promise<string | null>;
+  acquireMagicCooldown(phone: string, cooldownSeconds: number): Promise<boolean>;
 }
 
 export interface WhatsappOtpSender {
   sendOtp(params: {
     phoneWhatsapp: string;
     code: string;
+    branchId: string | null;
+    branchCode: string | null;
+  }): Promise<void>;
+  sendMagicLoginLink(params: {
+    phoneWhatsapp: string;
+    parentName: string;
+    magicUrl: string;
+    ttlMinutes: number;
     branchId: string | null;
     branchCode: string | null;
   }): Promise<void>;

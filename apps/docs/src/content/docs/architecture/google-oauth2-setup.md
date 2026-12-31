@@ -166,7 +166,7 @@ IMPERSONATION_TTL_MINUTES=60
    Secara default `jeffreycahyono@gmail.com` langsung dibuat dengan peran `SUPER_ADMIN` dan `is_active = true`.
 2. Untuk staf lain (**Vanny**, **Dina**, **Bella**, dan para **Guru**), pastikan kolom **`users.email`** menyimpan alamat **Gmail asli** mereka (huruf besar/kecil dinormalisasi otomatis ke lowercase) dan status **`is_active = true`**:
    - Login sebagai `SUPER_ADMIN` / `OWNER` → buka menu **Staf & Pengguna** → klik **Ubah** pada staf terkait → isi alamat Gmail yang benar → **Simpan Perubahan**.
-   - Untuk **Orang Tua (`PARENT`)**, email diisi otomatis saat *account linking* Google OAuth2 pada Domain 2 setelah verifikasi WhatsApp OTP.
+   - Untuk **Orang Tua (`PARENT`)**, email dapat diisi oleh Admin saat registrasi atau ditautkan otomatis saat *account linking* Google OAuth2—baik setelah verifikasi **WhatsApp OTP** maupun secara proaktif melalui **Google One Tap** di `parents-pwa` setelah orang tua berhasil masuk via WhatsApp (*Signed Login Link* / *OTP*).
 
 ---
 

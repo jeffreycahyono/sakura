@@ -70,6 +70,64 @@ export const waOtpVerifySchema = z.object({
 });
 export type WaOtpVerifyInput = z.infer<typeof waOtpVerifySchema>;
 
+export const waMagicVerifySchema = z.object({
+  token: z.string().trim().min(16, 'Tautan masuk tidak valid.').max(256),
+});
+export type WaMagicVerifyInput = z.infer<typeof waMagicVerifySchema>;
+
+export const googleLinkIdTokenSchema = z.object({
+  idToken: z.string().trim().min(20, 'Token Google tidak valid.').max(4096),
+});
+export type GoogleLinkIdTokenInput = z.infer<typeof googleLinkIdTokenSchema>;
+
+export const publicBranchLoginInfoSchema = z.object({
+  id: z.string().uuid(),
+  code: z.string(),
+  name: z.string(),
+  whatsappPhone: z.string().nullable(),
+});
+export type PublicBranchLoginInfo = z.infer<typeof publicBranchLoginInfoSchema>;
+
+export const publicAuthConfigResponseSchema = z.object({
+  googleEnabled: z.boolean(),
+  googleClientId: z.string().nullable(),
+  branches: z.array(publicBranchLoginInfoSchema),
+});
+export type PublicAuthConfigResponse = z.infer<typeof publicAuthConfigResponseSchema>;
+
+export const vapidPublicKeyResponseSchema = z.object({
+  enabled: z.boolean(),
+  publicKey: z.string().nullable(),
+});
+export type VapidPublicKeyResponse = z.infer<typeof vapidPublicKeyResponseSchema>;
+
+export const pushSubscriptionInputSchema = z.object({
+  endpoint: z.string().url('URL endpoint notifikasi tidak valid.').max(2048),
+  keys: z.object({
+    p256dh: z.string().min(16).max(512),
+    auth: z.string().min(8).max(256),
+  }),
+  deviceLabel: z.string().trim().max(120).nullable().optional(),
+});
+export type PushSubscriptionInput = z.infer<typeof pushSubscriptionInputSchema>;
+
+export const pushSubscriptionDeleteSchema = z.object({
+  endpoint: z.string().url('URL endpoint notifikasi tidak valid.').max(2048),
+});
+export type PushSubscriptionDeleteInput = z.infer<typeof pushSubscriptionDeleteSchema>;
+
+export const pushSubscriptionStatusResponseSchema = z.object({
+  subscribed: z.boolean(),
+  count: z.number().int().min(0),
+});
+export type PushSubscriptionStatusResponse = z.infer<typeof pushSubscriptionStatusResponseSchema>;
+
+export const pushTestResponseSchema = z.object({
+  sent: z.number().int().min(0),
+  failed: z.number().int().min(0),
+});
+export type PushTestResponse = z.infer<typeof pushTestResponseSchema>;
+
 export const authUserSummarySchema = z.object({
   id: z.string().uuid(),
   role: z.enum(USER_ROLES),
@@ -82,6 +140,7 @@ export const authUserSummarySchema = z.object({
   nickname: z.string().nullable(),
   image: z.string().nullable(),
   isActive: z.boolean(),
+  hasGoogleLinked: z.boolean().default(false),
 });
 export type AuthUserSummary = z.infer<typeof authUserSummarySchema>;
 

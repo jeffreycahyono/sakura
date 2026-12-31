@@ -12,9 +12,14 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  googleLinkIdTokenSchema,
+  waMagicVerifySchema,
   waOtpRequestSchema,
   waOtpVerifySchema,
   type AuthMeResponse,
+  type GoogleLinkIdTokenInput,
+  type PublicAuthConfigResponse,
+  type WaMagicVerifyInput,
   type WaOtpRequestInput,
   type WaOtpRequestResponse,
   type WaOtpVerifyInput,
@@ -23,6 +28,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { Actor, type ActorContext } from '../../../common/auth/actor-context';
 import { DisallowImpersonation } from '../../../common/auth/disallow-impersonation.decorator';
 import { Public } from '../../../common/auth/public.decorator';
+import { Roles } from '../../../common/auth/roles.decorator';
 import { ZodValidationPipe } from '../../../common/pipes/zod-validation.pipe';
 import {
   appendSetCookieHeaders,
@@ -31,8 +37,11 @@ import {
 } from '../application/auth-cookie.util';
 import { AuthService } from '../application/auth.service';
 import { BetterAuthService } from '../application/better-auth.service';
+import { GoogleLinkService } from '../application/google-link.service';
+import { WaMagicLinkService } from '../application/wa-magic-link.service';
 import { WaOtpService } from '../application/wa-otp.service';
 import { PasswordLoginDisabledError } from '../domain/auth.errors';
+import { AUTH_REPOSITORY, type AuthRepository } from '../domain/auth.repositories';
 
 function extractReqMeta(req: FastifyRequest) {
   const ua = req.headers['user-agent'];
@@ -49,8 +58,25 @@ export class AuthController {
   constructor(
     @Inject(AuthService) private readonly authService: AuthService,
     @Inject(WaOtpService) private readonly waOtpService: WaOtpService,
+    @Inject(WaMagicLinkService) private readonly waMagicLinkService: WaMagicLinkService,
+    @Inject(GoogleLinkService) private readonly googleLinkService: GoogleLinkService,
     @Inject(BetterAuthService) private readonly betterAuthService: BetterAuthService,
+    @Inject(AUTH_REPOSITORY) private readonly authRepo: AuthRepository,
   ) {}
+
+  @Public()
+  @Get('api/v1/auth/public-config')
+  @ApiOperation({ summary: 'Konfigurasi login publik untuk Portal Orang Tua (Google & nomor WA cabang)' })
+  async publicConfig(): Promise<PublicAuthConfigResponse> {
+    const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim() || null;
+    const googleSecret = process.env.GOOGLE_CLIENT_SECRET?.trim() || null;
+    const branches = await this.authRepo.listPublicBranchLoginInfos();
+    return {
+      googleEnabled: Boolean(googleClientId && googleSecret),
+      googleClientId,
+      branches,
+    };
+  }
 
   @Get('api/v1/auth/me')
   @ApiOperation({ summary: 'Profil sesi aktif (real user, effective user & status impersonation)' })
@@ -109,6 +135,36 @@ export class AuthController {
     const { token, authMe } = await this.waOtpService.verifyOtp(body, extractReqMeta(req));
     appendSetCookieHeaders(reply, buildSessionCookieHeader(token));
     return authMe;
+  }
+
+  @Public()
+  @Post('api/v1/auth/wa-magic/verify')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Tukar tautan masuk sekali pakai dari WhatsApp menjadi sesi Orang Tua' })
+  async verifyWaMagic(
+    @Body(new ZodValidationPipe(waMagicVerifySchema)) body: WaMagicVerifyInput,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<AuthMeResponse> {
+    const { token, authMe } = await this.waMagicLinkService.verifyMagicToken(
+      body,
+      extractReqMeta(req),
+    );
+    appendSetCookieHeaders(reply, buildSessionCookieHeader(token));
+    return authMe;
+  }
+
+  @Post('api/v1/auth/google/link-id-token')
+  @Roles('PARENT')
+  @DisallowImpersonation()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Tautkan akun Google (One Tap ID Token) ke akun Orang Tua aktif' })
+  async linkGoogleIdToken(
+    @Actor() actor: ActorContext,
+    @Body(new ZodValidationPipe(googleLinkIdTokenSchema)) body: GoogleLinkIdTokenInput,
+    @Req() req: FastifyRequest,
+  ): Promise<AuthMeResponse> {
+    return this.googleLinkService.linkWithIdToken(actor, body, extractReqMeta(req));
   }
 
   @Public()

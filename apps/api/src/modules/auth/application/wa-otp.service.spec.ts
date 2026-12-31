@@ -30,12 +30,16 @@ describe('WaOtpService', () => {
         store.delete(phone);
       }),
       checkRateLimit: vi.fn().mockResolvedValue(true),
+      setMagicToken: vi.fn(),
+      consumeMagicToken: vi.fn(),
+      acquireMagicCooldown: vi.fn().mockResolvedValue(true),
     };
 
     const otpSender: WhatsappOtpSender = {
       sendOtp: vi.fn().mockImplementation(async ({ code }) => {
         sentCode = code;
       }),
+      sendMagicLoginLink: vi.fn(),
     };
 
     const parent = {
@@ -50,6 +54,7 @@ describe('WaOtpService', () => {
       nickname: 'Ibu Rara',
       image: null,
       isActive: true,
+      hasGoogleLinked: false,
     };
 
     const authRepo: AuthRepository = {
@@ -66,6 +71,8 @@ describe('WaOtpService', () => {
       startImpersonation: vi.fn(),
       clearImpersonation: vi.fn(),
       listImpersonationTargets: vi.fn(),
+      listPublicBranchLoginInfos: vi.fn().mockResolvedValue([]),
+      linkGoogleAccount: vi.fn(),
     };
 
     const auditLogger: SecurityAuditLogger = {

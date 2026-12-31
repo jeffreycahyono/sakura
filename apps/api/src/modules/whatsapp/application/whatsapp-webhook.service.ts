@@ -1,11 +1,13 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import {
   buildMessagePreview,
+  isWaMagicLoginTrigger,
   mapWahaAckToDeliveryStatus,
   mapWahaStatusToSessionStatus,
   parseWahaJid,
   shouldProcessWebhookChat,
 } from '@sakura/shared';
+import { WaMagicLinkService } from '../../auth/application/wa-magic-link.service';
 import { RealtimeService } from '../../realtime/realtime.service';
 import { InvalidWebhookSignatureError } from '../domain/whatsapp.errors';
 import { verifyWahaHmacSignature } from '../domain/whatsapp.policies';
@@ -39,6 +41,7 @@ export class WhatsappWebhookService {
     @Inject(NOTIFICATIONS_REPOSITORY) private readonly notifRepo: NotificationsRepository,
     @Inject(WAHA_GATEWAY) private readonly waha: WahaGateway,
     @Inject(RealtimeService) private readonly realtime: RealtimeService,
+    @Optional() @Inject(WaMagicLinkService) private readonly waMagicLink?: WaMagicLinkService,
   ) {}
 
   async handleWebhook(params: {
@@ -258,6 +261,21 @@ export class WhatsappWebhookService {
       conversation: convDto,
       message: msgDto,
     });
+
+    // WA-initiated signed login link: trigger only for registered active parent exact commands
+    if (matched && contactPhone && this.waMagicLink && isWaMagicLoginTrigger(bodyText)) {
+      void this.waMagicLink
+        .issueForInboundParent({
+          phoneWhatsapp: contactPhone,
+          branchId,
+          branchCode,
+        })
+        .catch((err) => {
+          this.logger.warn(
+            `Failed to issue WA magic login link (branch=${branchCode}): ${err instanceof Error ? err.message : 'unknown'}`,
+          );
+        });
+    }
 
     const recipients = await this.repo.listBranchAlertRecipientIdsSystem(branchId);
     const isRegistered = Boolean(matched);

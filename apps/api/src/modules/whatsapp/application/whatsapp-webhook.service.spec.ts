@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { WaMagicLinkService } from '../../auth/application/wa-magic-link.service';
 import type { RealtimeService } from '../../realtime/realtime.service';
 import { InvalidWebhookSignatureError } from '../domain/whatsapp.errors';
 import type { WahaGateway } from '../domain/whatsapp.ports';
@@ -124,7 +125,18 @@ describe('WhatsappWebhookService', () => {
       emitToUser: vi.fn(),
     } as unknown as RealtimeService;
 
-    return { service: new WhatsappWebhookService(repo, notifRepo, waha, realtime), repo, notifRepo, waha, realtime };
+    const waMagicLink = {
+      issueForInboundParent: vi.fn().mockResolvedValue({ issued: true }),
+    } as unknown as WaMagicLinkService;
+
+    return {
+      service: new WhatsappWebhookService(repo, notifRepo, waha, realtime, waMagicLink),
+      repo,
+      notifRepo,
+      waha,
+      realtime,
+      waMagicLink,
+    };
   }
 
   it('rejects requests with invalid HMAC-SHA512 signature', async () => {
@@ -265,5 +277,96 @@ describe('WhatsappWebhookService', () => {
       'wa:session.status',
       expect.objectContaining({ status: 'FAILED' }),
     );
+  });
+
+  it('triggers WaMagicLinkService when a registered parent sends "LOGIN" command', async () => {
+    const { service, repo, waMagicLink } = makeDeps();
+    vi.mocked(repo.matchParentByPhoneSystem).mockResolvedValueOnce({
+      userId: 'parent-user-1',
+      userFullName: 'Ibu Sari',
+      phoneWhatsapp: '+6281234567890',
+      parentId: 'parent-1',
+      parentDisplayName: 'Keluarga Sari',
+      branchId: 'branch-tki',
+      branchCode: 'TKI',
+      branchName: 'Sakamoto TKI',
+      branchPhoneWhatsapp: '+62811000111',
+      receiveWaNotifications: true,
+      children: [],
+    });
+
+    const body = {
+      event: 'message',
+      session: 'sakura-tki',
+      payload: {
+        id: 'waha-magic-cmd-1',
+        from: '6281234567890@c.us',
+        fromMe: false,
+        body: 'LOGIN',
+      },
+    };
+    const raw = JSON.stringify(body);
+    await service.handleWebhook({ rawBody: raw, signatureHeader: sign(raw), body });
+
+    expect(waMagicLink.issueForInboundParent).toHaveBeenCalledWith({
+      phoneWhatsapp: '+6281234567890',
+      branchId: 'branch-tki',
+      branchCode: 'TKI',
+    });
+  });
+
+  it('does NOT trigger WaMagicLinkService for unknown senders or normal chat sentences', async () => {
+    const { service, repo, waMagicLink } = makeDeps();
+
+    // Unknown sender sending LOGIN
+    const unknownBody = {
+      event: 'message',
+      session: 'sakura-tki',
+      payload: {
+        id: 'waha-magic-unknown',
+        from: '6289988776655@c.us',
+        fromMe: false,
+        body: 'LOGIN',
+      },
+    };
+    const rawUnknown = JSON.stringify(unknownBody);
+    await service.handleWebhook({
+      rawBody: rawUnknown,
+      signatureHeader: sign(rawUnknown),
+      body: unknownBody,
+    });
+    expect(waMagicLink.issueForInboundParent).not.toHaveBeenCalled();
+
+    // Registered parent asking a normal question containing "login"
+    vi.mocked(repo.matchParentByPhoneSystem).mockResolvedValueOnce({
+      userId: 'parent-user-1',
+      userFullName: 'Ibu Sari',
+      phoneWhatsapp: '+6281234567890',
+      parentId: 'parent-1',
+      parentDisplayName: 'Keluarga Sari',
+      branchId: 'branch-tki',
+      branchCode: 'TKI',
+      branchName: 'Sakamoto TKI',
+      branchPhoneWhatsapp: '+62811000111',
+      receiveWaNotifications: true,
+      children: [],
+    });
+    const chatBody = {
+      event: 'message',
+      session: 'sakura-tki',
+      payload: {
+        id: 'waha-magic-sentence',
+        from: '6281234567890@c.us',
+        fromMe: false,
+        body: 'Bu, bagaimana cara login portal ya?',
+      },
+    };
+    const rawChat = JSON.stringify(chatBody);
+    await service.handleWebhook({
+      rawBody: rawChat,
+      signatureHeader: sign(rawChat),
+      body: chatBody,
+    });
+    expect(waMagicLink.issueForInboundParent).not.toHaveBeenCalled();
   });
 });

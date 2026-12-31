@@ -9,6 +9,7 @@ import { GlobalHttpExceptionFilter } from './common/errors/http-exception.filter
 import { HealthController } from './common/health/health.controller';
 import { AuthModule } from './modules/auth/auth.module';
 import { OrganizationModule } from './modules/organization/organization.module';
+import { PushModule } from './modules/push/push.module';
 import { RealtimeModule } from './modules/realtime/realtime.module';
 import { StorageModule } from './modules/storage/storage.module';
 import { StudentsModule } from './modules/students/students.module';
@@ -30,6 +31,8 @@ import { WhatsappModule } from './modules/whatsapp/whatsapp.module';
           'req.body.currentPassword',
           'req.body.newPassword',
           'req.body.code',
+          'req.body.token',
+          'req.body.idToken',
         ],
       },
     }),
@@ -40,6 +43,7 @@ import { WhatsappModule } from './modules/whatsapp/whatsapp.module';
     OrganizationModule,
     StudentsModule,
     WhatsappModule,
+    PushModule,
   ],
   controllers: [HealthController],
   providers: [

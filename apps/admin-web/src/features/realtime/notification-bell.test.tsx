@@ -32,6 +32,7 @@ const authValue: AuthContextValue = {
     nickname: 'Dina',
     image: null,
     isActive: true,
+    hasGoogleLinked: false,
   },
   effectiveUser: {
     id: 'u-1',
@@ -45,6 +46,7 @@ const authValue: AuthContextValue = {
     nickname: 'Dina',
     image: null,
     isActive: true,
+    hasGoogleLinked: false,
   },
   impersonation: null,
   capabilities: {

@@ -6,6 +6,7 @@ import {
   mapWahaAckToDeliveryStatus,
   mapWahaStatusToSessionStatus,
   parseWahaJid,
+  redactMagicLinkMessageForStorage,
   redactOtpMessageForStorage,
   renderWhatsappTemplate,
   shouldProcessWebhookChat,
@@ -97,12 +98,23 @@ describe('WhatsApp pure domain helpers', () => {
     });
   });
 
-  describe('OTP redaction', () => {
+  describe('OTP and magic link redaction', () => {
     it('never leaks numeric OTP digits in stored placeholder text', () => {
       const redacted = redactOtpMessageForStorage('Sakamoto TKI');
       expect(redacted).not.toMatch(/\d{6}/);
       expect(redacted.toLowerCase()).toContain('otp');
       expect(redacted).toContain('Sakamoto TKI');
+    });
+
+    it('redacts magic link messages without leaking tokens or URLs', () => {
+      const redacted = redactMagicLinkMessageForStorage('Sakamoto KBP');
+      expect(redacted).not.toContain('http');
+      expect(redacted).not.toContain('token=');
+      expect(redacted).toContain('Sakamoto KBP');
+      expect(redacted).toContain('10 menit');
+
+      const fallback = redactMagicLinkMessageForStorage(null);
+      expect(fallback).toBe('Tautan masuk sekali pakai SAKURA telah dikirim (berlaku 10 menit).');
     });
   });
 
