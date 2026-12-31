@@ -8,6 +8,7 @@ import { UsersPage } from './users-page';
 
 const mockBranchesList = vi.fn();
 const mockUsersList = vi.fn();
+const mockUsersGet = vi.fn();
 const mockUsersCreate = vi.fn();
 const mockUsersUpdate = vi.fn();
 
@@ -18,6 +19,7 @@ vi.mock('../../../lib/api', () => ({
     },
     users: {
       list: (...args: unknown[]) => mockUsersList(...args),
+      get: (...args: unknown[]) => mockUsersGet(...args),
       create: (...args: unknown[]) => mockUsersCreate(...args),
       update: (...args: unknown[]) => mockUsersUpdate(...args),
     },
@@ -65,13 +67,13 @@ const teacherUser: UserDto = {
   updatedAt: '2026-12-19T00:00:00.000Z',
 };
 
-function renderPage() {
+function renderPage(initialEntries: string[] = ['/users']) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={initialEntries}>
         <UsersPage />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -82,6 +84,7 @@ describe('UsersPage', () => {
   beforeEach(() => {
     mockBranchesList.mockReset();
     mockUsersList.mockReset();
+    mockUsersGet.mockReset();
     mockUsersCreate.mockReset();
     mockUsersUpdate.mockReset();
 
@@ -90,6 +93,7 @@ describe('UsersPage', () => {
       data: [teacherUser],
       meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
     });
+    mockUsersGet.mockResolvedValue(teacherUser);
   });
 
   it('renders staff directory and applies role filter', async () => {
@@ -173,5 +177,35 @@ describe('UsersPage', () => {
     await waitFor(() => {
       expect(mockUsersUpdate).toHaveBeenCalledWith(teacherUser.id, { isActive: false });
     });
+  });
+
+  it('initializes role/search filters and auto-opens StaffFormDialog from URL deep-link params', async () => {
+    const user = userEvent.setup();
+    renderPage([`/users?role=TEACHER&search=Marlinne&edit=${teacherUser.id}`]);
+
+    await waitFor(() => {
+      expect(mockUsersList).toHaveBeenCalledWith({
+        role: 'TEACHER',
+        search: 'Marlinne',
+        page: 1,
+        pageSize: 20,
+      });
+    });
+
+    await waitFor(() => {
+      expect(mockUsersGet).toHaveBeenCalledWith(teacherUser.id);
+    });
+
+    expect(await screen.findByText('Ubah Data Staf')).toBeInTheDocument();
+    expect(screen.getByLabelText(/nama lengkap/i)).toHaveValue('Marlinne');
+    expect(screen.getByLabelText('Filter peran')).toHaveValue('TEACHER');
+    expect(screen.getByLabelText('Cari staf')).toHaveValue('Marlinne');
+
+    await user.click(screen.getByRole('button', { name: /batal/i }));
+    await waitFor(() => {
+      expect(screen.queryByText('Ubah Data Staf')).not.toBeInTheDocument();
+    });
+    // Closing should not re-open the dialog
+    expect(mockUsersGet).toHaveBeenCalledTimes(1);
   });
 });

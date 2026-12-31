@@ -7,7 +7,7 @@ import {
   useReactTable,
   type ColumnDef,
 } from '@tanstack/react-table';
-import { FileSpreadsheet, GraduationCap, Pencil, Plus, RotateCcw, Search } from 'lucide-react';
+import { ArrowUpRight, FileSpreadsheet, GraduationCap, Pencil, Plus, RotateCcw, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   BOOK_LANGUAGES,
@@ -52,7 +52,12 @@ import {
   SakamotoGradePill,
   StudentStatusBadge,
 } from '../components/student-status-badge';
-import { getBookLanguageLabel, getClassTypeLabel, getStudentStatusLabel } from '../view-models';
+import {
+  buildTeacherQuickLink,
+  getBookLanguageLabel,
+  getClassTypeLabel,
+  getStudentStatusLabel,
+} from '../view-models';
 
 export function StudentsPage() {
   const { effectiveUser } = useAuth();
@@ -231,16 +236,43 @@ export function StudentsPage() {
       {
         id: 'parentTeacher',
         header: 'Wali & Guru Utama',
-        cell: ({ row }) => (
-          <div className="space-y-0.5 text-xs">
-            <div className="font-medium text-[var(--foreground)]">{row.original.parentName}</div>
-            <div className="text-[var(--muted-foreground)]">
-              {row.original.primaryTeacherNickname ??
-                row.original.primaryTeacherName ??
-                'Guru belum ditetapkan'}
+        cell: ({ row }) => {
+          const teacherLabel =
+            row.original.primaryTeacherNickname ?? row.original.primaryTeacherName;
+          return (
+            <div className="space-y-0.5 text-xs">
+              <div>
+                <Link
+                  to={`/parents/${row.original.parentId}`}
+                  title="Buka detail orang tua"
+                  className="inline-flex items-center gap-1 font-medium text-[var(--foreground)] hover:text-[var(--primary)] hover:underline"
+                >
+                  <span>{row.original.parentName}</span>
+                  <ArrowUpRight className="h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />
+                </Link>
+              </div>
+              <div>
+                {row.original.primaryTeacherId && teacherLabel && canManage ? (
+                  <Link
+                    to={buildTeacherQuickLink(
+                      row.original.primaryTeacherId,
+                      row.original.primaryTeacherName ?? row.original.primaryTeacherNickname,
+                    )}
+                    title="Buka & ubah data guru"
+                    className="inline-flex items-center gap-1 text-[var(--muted-foreground)] hover:text-[var(--primary)] hover:underline"
+                  >
+                    <span>{teacherLabel}</span>
+                    <ArrowUpRight className="h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />
+                  </Link>
+                ) : (
+                  <span className="text-[var(--muted-foreground)]">
+                    {teacherLabel ?? 'Guru belum ditetapkan'}
+                  </span>
+                )}
+              </div>
             </div>
-          </div>
-        ),
+          );
+        },
       },
       {
         accessorKey: 'status',
@@ -598,8 +630,31 @@ export function StudentsPage() {
                   </div>
 
                   <div className="text-xs text-[var(--muted-foreground)]">
-                    Wali: <span className="font-medium text-[var(--foreground)]">{student.parentName}</span> · Guru:{' '}
-                    {student.primaryTeacherNickname ?? student.primaryTeacherName ?? 'Belum ditetapkan'}
+                    Wali:{' '}
+                    <Link
+                      to={`/parents/${student.parentId}`}
+                      className="font-medium text-[var(--foreground)] hover:text-[var(--primary)] hover:underline"
+                    >
+                      {student.parentName}
+                    </Link>{' '}
+                    · Guru:{' '}
+                    {student.primaryTeacherId &&
+                    (student.primaryTeacherNickname ?? student.primaryTeacherName) &&
+                    canManage ? (
+                      <Link
+                        to={buildTeacherQuickLink(
+                          student.primaryTeacherId,
+                          student.primaryTeacherName ?? student.primaryTeacherNickname,
+                        )}
+                        className="font-medium text-[var(--foreground)] hover:text-[var(--primary)] hover:underline"
+                      >
+                        {student.primaryTeacherNickname ?? student.primaryTeacherName}
+                      </Link>
+                    ) : (
+                      (student.primaryTeacherNickname ??
+                      student.primaryTeacherName ??
+                      'Belum ditetapkan')
+                    )}
                   </div>
 
                   <div className="flex gap-2">

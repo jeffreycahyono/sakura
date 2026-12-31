@@ -68,6 +68,13 @@ export interface ParentMemberEntity {
   updatedAt: Date;
 }
 
+export interface ParentListChildEntity {
+  id: string;
+  fullName: string;
+  nickname: string | null;
+  status: StudentStatus;
+}
+
 export interface ParentEntity {
   id: string;
   branchId: string;
@@ -79,6 +86,7 @@ export interface ParentEntity {
   address: string | null;
   notes: string | null;
   childrenCount: number;
+  children: ParentListChildEntity[];
   membersCount: number;
   primaryMember: ParentMemberEntity;
   members: ParentMemberEntity[];

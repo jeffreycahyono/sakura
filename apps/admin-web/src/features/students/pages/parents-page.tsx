@@ -38,6 +38,7 @@ import { sakuraApi } from '../../../lib/api';
 import { queryKeys } from '../../../lib/query-keys';
 import { extractErrorMessage, formatWhatsappDisplay } from '../../organization/view-models';
 import { ParentFormDialog } from '../components/parent-form-dialog';
+import { StudentStatusBadge } from '../components/student-status-badge';
 import { getParentRelationshipLabel } from '../view-models';
 
 export function ParentsPage() {
@@ -153,16 +154,34 @@ export function ParentsPage() {
         ),
       },
       {
-        accessorKey: 'childrenCount',
-        header: 'Jumlah Anak',
-        cell: ({ row }) => (
-          <Badge
-            variant={row.original.childrenCount > 0 ? 'primary' : 'neutral'}
-            className="tabular-nums"
-          >
-            {row.original.childrenCount} Anak
-          </Badge>
-        ),
+        id: 'children',
+        header: 'Nama Anak',
+        cell: ({ row }) => {
+          const children = row.original.children;
+          if (children.length === 0) {
+            return (
+              <span className="text-xs text-[var(--muted-foreground)]">Belum ada anak</span>
+            );
+          }
+          return (
+            <div className="min-w-[180px] space-y-1 text-xs">
+              {children.map((child) => (
+                <div key={child.id} className="flex flex-wrap items-center gap-1.5">
+                  <Link
+                    to={`/students/${child.id}`}
+                    className="font-medium text-[var(--foreground)] hover:text-[var(--primary)] hover:underline"
+                  >
+                    {child.fullName}
+                  </Link>
+                  {child.nickname && (
+                    <span className="text-[var(--muted-foreground)]">({child.nickname})</span>
+                  )}
+                  {child.status !== 'ACTIVE' && <StudentStatusBadge status={child.status} />}
+                </div>
+              ))}
+            </div>
+          );
+        },
       },
       {
         id: 'actions',
@@ -352,14 +371,38 @@ export function ParentsPage() {
                       </Link>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
                         <Badge variant="outline">{parent.branchCode}</Badge>
-                        <Badge variant="primary" className="tabular-nums">
-                          {parent.childrenCount} Anak
-                        </Badge>
                         <Badge variant="neutral" className="tabular-nums">
                           {parent.membersCount} Wali
                         </Badge>
                       </div>
                     </div>
+                  </div>
+
+                  <div className="space-y-1.5 text-xs">
+                    <div className="font-medium text-[var(--muted-foreground)]">Anak</div>
+                    {parent.children.length === 0 ? (
+                      <div className="text-[var(--muted-foreground)]">Belum ada anak</div>
+                    ) : (
+                      <div className="flex flex-wrap gap-1.5">
+                        {parent.children.map((child) => (
+                          <Link
+                            key={child.id}
+                            to={`/students/${child.id}`}
+                            className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-muted)]/40 px-2.5 py-1 font-medium text-[var(--foreground)] hover:border-[var(--primary)] hover:text-[var(--primary)]"
+                          >
+                            <span>{child.fullName}</span>
+                            {child.nickname && (
+                              <span className="font-normal text-[var(--muted-foreground)]">
+                                ({child.nickname})
+                              </span>
+                            )}
+                            {child.status !== 'ACTIVE' && (
+                              <StudentStatusBadge status={child.status} />
+                            )}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   <div className="space-y-1.5 text-xs">

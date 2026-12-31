@@ -100,6 +100,12 @@ export function mapParentToDto(entity: ParentEntity): ParentDto {
     address: entity.address,
     notes: entity.notes,
     childrenCount: entity.childrenCount,
+    children: entity.children.map((child) => ({
+      id: child.id,
+      fullName: child.fullName,
+      nickname: child.nickname,
+      status: child.status,
+    })),
     membersCount: entity.membersCount,
     primaryMember: mapParentMemberToDto(entity.primaryMember),
     members: entity.members.map(mapParentMemberToDto),

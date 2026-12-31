@@ -534,6 +534,31 @@ describe('Domain 2 Multi-Parent Households, Students API & Real PostgreSQL RLS I
       ).meta.total,
     ).toBe(3);
 
+    // GET /api/v1/parents returns lightweight children sorted alphabetically and scoped by RLS
+    const tkiParentsList = paginatedParentsResponseSchema.parse(
+      (await app.inject({ method: 'GET', url: '/api/v1/parents', headers: { cookie: dinaCookie } })).json(),
+    );
+    expect(tkiParentsList.data).toHaveLength(1);
+    expect(tkiParentsList.data[0]?.children.map((c) => c.fullName)).toEqual([
+      'Raka TKI',
+      'Rara TKI',
+    ]);
+
+    // Soft-deleted students must be excluded from GET /api/v1/parents children list
+    const s2 = tkiParentsList.data[0]!.children.find((c) => c.fullName === 'Raka TKI')!;
+    expect(
+      (await app.inject({ method: 'DELETE', url: `/api/v1/students/${s2.id}`, headers: { cookie: dinaCookie } })).statusCode,
+    ).toBe(204);
+    const tkiParentsAfterDelete = paginatedParentsResponseSchema.parse(
+      (await app.inject({ method: 'GET', url: '/api/v1/parents', headers: { cookie: dinaCookie } })).json(),
+    );
+    expect(tkiParentsAfterDelete.data[0]?.children.map((c) => c.fullName)).toEqual(['Rara TKI']);
+    await app.inject({
+      method: 'POST',
+      url: `/api/v1/students/${s2.id}/restore`,
+      headers: { cookie: dinaCookie },
+    });
+
     // Teacher Backup Mode
     expect(
       paginatedStudentsResponseSchema.parse(

@@ -6,6 +6,7 @@ import {
   getEhbPolicySummary,
   getRoleLabel,
   getSchoolLevelLabel,
+  parseUsersPageSearchParams,
 } from './view-models';
 
 const now = '2026-12-19T00:00:00.000Z';
@@ -158,5 +159,27 @@ describe('organization view-models', () => {
   it('formats Indonesian WhatsApp numbers cleanly', () => {
     expect(formatWhatsappDisplay('+6281122334401')).toBe('+62 811-2233-4401');
     expect(formatWhatsappDisplay(null)).toBe('—');
+  });
+
+  it('parses UsersPage URL search params safely', () => {
+    expect(
+      parseUsersPageSearchParams(new URLSearchParams('role=TEACHER&search=%20Marlinne%20&edit=abc')),
+    ).toEqual({
+      role: 'TEACHER',
+      search: 'Marlinne',
+      editUserId: 'abc',
+    });
+    expect(
+      parseUsersPageSearchParams(new URLSearchParams('role=INVALID&search=&edit=%20%20')),
+    ).toEqual({
+      role: '',
+      search: '',
+      editUserId: null,
+    });
+    expect(parseUsersPageSearchParams(new URLSearchParams())).toEqual({
+      role: '',
+      search: '',
+      editUserId: null,
+    });
   });
 });

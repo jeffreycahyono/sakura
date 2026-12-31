@@ -28,6 +28,7 @@ import type {
   ParentChildSummaryEntity,
   ParentDetailEntity,
   ParentEntity,
+  ParentListChildEntity,
   ParentMemberEntity,
   ParentMeEntity,
   ParentRepository,
@@ -142,6 +143,38 @@ async function fetchChildrenForParent(
   }));
 }
 
+async function fetchListChildrenByParentIds(
+  tx: SakuraTx,
+  parentIds: string[],
+): Promise<Map<string, ParentListChildEntity[]>> {
+  const map = new Map<string, ParentListChildEntity[]>();
+  if (parentIds.length === 0) return map;
+
+  const rows = await tx
+    .select({
+      parentId: students.parentId,
+      id: students.id,
+      fullName: students.fullName,
+      nickname: students.nickname,
+      status: students.status,
+    })
+    .from(students)
+    .where(and(inArray(students.parentId, parentIds), isNull(students.deletedAt)))
+    .orderBy(asc(students.fullName), asc(students.id));
+
+  for (const row of rows) {
+    const list = map.get(row.parentId) ?? [];
+    list.push({
+      id: row.id,
+      fullName: row.fullName,
+      nickname: row.nickname,
+      status: row.status,
+    });
+    map.set(row.parentId, list);
+  }
+  return map;
+}
+
 function buildParentEntity(
   row: {
     id: string;
@@ -157,6 +190,7 @@ function buildParentEntity(
     updatedAt: Date;
   },
   members: ParentMemberEntity[],
+  children: ParentListChildEntity[] = [],
 ): ParentEntity {
   const fallbackMember: ParentMemberEntity = members[0] ?? {
     id: row.id,
@@ -186,6 +220,7 @@ function buildParentEntity(
     address: row.address,
     notes: row.notes,
     childrenCount: Number(row.childrenCount),
+    children,
     membersCount: members.length,
     primaryMember,
     members,
@@ -289,13 +324,16 @@ export class DrizzleParentRepository implements ParentRepository {
         .limit(query.pageSize)
         .offset(offset);
 
-      const memberMap = await fetchMembersByParentIds(
-        tx,
-        rows.map((r) => r.id),
-      );
+      const parentIds = rows.map((r) => r.id);
+      const [memberMap, childrenMap] = await Promise.all([
+        fetchMembersByParentIds(tx, parentIds),
+        fetchListChildrenByParentIds(tx, parentIds),
+      ]);
 
       return {
-        data: rows.map((row) => buildParentEntity(row, memberMap.get(row.id) ?? [])),
+        data: rows.map((row) =>
+          buildParentEntity(row, memberMap.get(row.id) ?? [], childrenMap.get(row.id) ?? []),
+        ),
         total: Number(countRow?.total ?? 0),
       };
     });

@@ -1,6 +1,6 @@
-import { useContext, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   flexRender,
   getCoreRowModel,
@@ -63,6 +63,7 @@ import {
   formatWhatsappDisplay,
   getRoleBadgeVariant,
   getRoleLabel,
+  parseUsersPageSearchParams,
 } from '../view-models';
 
 type StatusFilter = 'all' | 'active' | 'inactive';
@@ -71,10 +72,14 @@ export function UsersPage() {
   const queryClient = useQueryClient();
   const auth = useContext(AuthContext);
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [search, setSearch] = useState('');
+  const parsedParams = parseUsersPageSearchParams(searchParams);
+  const editUserId = parsedParams.editUserId;
+
+  const [search, setSearch] = useState(parsedParams.search);
   const [branchFilter, setBranchFilter] = useState('');
-  const [roleFilter, setRoleFilter] = useState('');
+  const [roleFilter, setRoleFilter] = useState(parsedParams.role);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [page, setPage] = useState(1);
 
@@ -110,9 +115,17 @@ export function UsersPage() {
     queryFn: () => sakuraApi.users.list(listQuery),
   });
 
+  const editUserQuery = useQuery({
+    queryKey: queryKeys.users.detail(editUserId ?? ''),
+    queryFn: () => sakuraApi.users.get(editUserId!),
+    enabled: Boolean(editUserId),
+    retry: false,
+  });
+
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.users.all });
     void queryClient.invalidateQueries({ queryKey: queryKeys.branches.all });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.students.all });
   };
 
   const createMutation = useMutation({
@@ -204,6 +217,30 @@ export function UsersPage() {
       { id: rowUser.id, role: rowUser.role, branchId: rowUser.branchId },
     ).ok;
   };
+
+  useEffect(() => {
+    if (!editUserId) return;
+
+    const clearEditParam = () => {
+      const next = new URLSearchParams(searchParams);
+      next.delete('edit');
+      setSearchParams(next, { replace: true });
+    };
+
+    if (editUserQuery.data) {
+      if (canManageRow(editUserQuery.data)) {
+        setEditingUser(editUserQuery.data);
+        setFormOpen(true);
+      } else {
+        toast.info('Anda hanya memiliki akses lihat untuk pengguna ini.');
+      }
+      clearEditParam();
+    } else if (editUserQuery.isError) {
+      toast.error(extractErrorMessage(editUserQuery.error, 'Data pengguna tidak ditemukan.'));
+      clearEditParam();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editUserId, editUserQuery.data, editUserQuery.isError, editUserQuery.error]);
 
   const canLoginAsRow = (rowUser: UserDto): boolean => {
     if (!realUser) return false;
@@ -418,7 +455,7 @@ export function UsersPage() {
           aria-label="Filter peran"
           value={roleFilter}
           onChange={(e) => {
-            setRoleFilter(e.target.value);
+            setRoleFilter(e.target.value as UserRole | '');
             setPage(1);
           }}
         >

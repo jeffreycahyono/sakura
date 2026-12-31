@@ -5,6 +5,8 @@ import {
   createStudentSchema,
   isoDateSchema,
   listStudentsQuerySchema,
+  parentDetailSchema,
+  parentSchema,
   updateParentMemberSchema,
   updateParentSchema,
   updateStudentSchema,
@@ -243,6 +245,121 @@ describe('Domain 2 Zod schemas (multi-parent household)', () => {
       expect(parsed.includeDeleted).toBe(true);
       expect(parsed.page).toBe(2);
       expect(parsed.pageSize).toBe(25);
+    });
+  });
+
+  describe('parentSchema children list', () => {
+    const member = {
+      id: '44444444-4444-4444-8444-444444444444',
+      parentId: PARENT_ID,
+      userId: '55555555-5555-4555-8555-555555555555',
+      fullName: 'Ibu Rara',
+      phoneWhatsapp: '+6281234567890',
+      email: 'ibu.rara@example.com',
+      emailVerified: true,
+      isActive: true,
+      lastLoginAt: null,
+      relationship: 'MOTHER' as const,
+      isPrimaryContact: true,
+      receiveWaNotifications: true,
+      createdAt: '2026-10-01T00:00:00.000Z',
+      updatedAt: '2026-10-01T00:00:00.000Z',
+    };
+    const baseParent = {
+      id: PARENT_ID,
+      branchId: BRANCH_ID,
+      branchCode: 'TKI',
+      branchName: 'Sakamoto TKI',
+      familyLabel: 'Keluarga Kaurrany',
+      displayName: 'Keluarga Kaurrany',
+      phoneSecondary: null,
+      address: 'TKI',
+      notes: null,
+      childrenCount: 2,
+      membersCount: 1,
+      primaryMember: member,
+      members: [member],
+      createdAt: '2026-10-01T00:00:00.000Z',
+      updatedAt: '2026-10-01T00:00:00.000Z',
+    };
+
+    it('parses lightweight children list while keeping childrenCount intact', () => {
+      const parsed = parentSchema.parse({
+        ...baseParent,
+        children: [
+          {
+            id: '66666666-6666-4666-8666-666666666666',
+            fullName: 'Leandra Mathilda Kaurrany',
+            nickname: 'Rara',
+            status: 'ACTIVE',
+          },
+          {
+            id: '77777777-7777-4777-8777-777777777777',
+            fullName: 'Raka Kaurrany',
+            nickname: null,
+            status: 'ON_LEAVE',
+          },
+        ],
+      });
+
+      expect(parsed.childrenCount).toBe(2);
+      expect(parsed.children).toHaveLength(2);
+      expect(parsed.children[0]?.nickname).toBe('Rara');
+      expect(parsed.children[1]?.status).toBe('ON_LEAVE');
+    });
+
+    it('rejects invalid child entries in parentSchema', () => {
+      expect(
+        parentSchema.safeParse({
+          ...baseParent,
+          children: [{ id: 'not-a-uuid', fullName: 'Rara', nickname: null, status: 'ACTIVE' }],
+        }).success,
+      ).toBe(false);
+
+      expect(
+        parentSchema.safeParse({
+          ...baseParent,
+          children: [
+            {
+              id: '66666666-6666-4666-8666-666666666666',
+              fullName: 'Rara',
+              nickname: null,
+              status: 'UNKNOWN_STATUS',
+            },
+          ],
+        }).success,
+      ).toBe(false);
+
+      expect(parentSchema.safeParse(baseParent).success).toBe(false);
+    });
+
+    it('keeps parentDetailSchema compatible as a strict superset', () => {
+      const parsed = parentDetailSchema.parse({
+        ...baseParent,
+        childrenCount: 1,
+        children: [
+          {
+            id: '66666666-6666-4666-8666-666666666666',
+            nis: 'TKI-001',
+            fullName: 'Leandra Mathilda Kaurrany',
+            nickname: 'Rara',
+            schoolLevel: 'SD',
+            formalSchoolGrade: 'Grade 4',
+            activeSakamotoGradeId: GRADE_ID,
+            activeSakamotoGradeCode: 'SD_G4',
+            activeSakamotoGradeName: 'Grade 4',
+            activeSakamotoGradeColorHex: '#EAB308',
+            bookLanguage: 'ID',
+            classType: 'REGULAR',
+            status: 'ACTIVE',
+            primaryTeacherId: null,
+            primaryTeacherName: 'Ms. Marlinne',
+            joinedDate: '2024-09-01',
+          },
+        ],
+      });
+
+      expect(parsed.children[0]?.fullName).toBe('Leandra Mathilda Kaurrany');
     });
   });
 });

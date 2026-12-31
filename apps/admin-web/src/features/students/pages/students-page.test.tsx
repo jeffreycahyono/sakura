@@ -116,7 +116,7 @@ describe('StudentsPage', () => {
     expect(screen.queryByRole('button', { name: /Daftarkan Siswa/i })).not.toBeInTheDocument();
   });
 
-  it('shows register button and student rows for BRANCH_ADMIN', async () => {
+  it('shows register button and student rows with quick links for BRANCH_ADMIN', async () => {
     mockUseAuth.mockReturnValue({
       effectiveUser: { id: USER_ID, role: 'BRANCH_ADMIN', branchId: BRANCH_ID, branchCode: 'TKI' },
     });
@@ -127,5 +127,98 @@ describe('StudentsPage', () => {
       expect(screen.getAllByText('Leandra Mathilda Kaurrany').length).toBeGreaterThan(0);
     });
     expect(screen.getByRole('button', { name: /Daftarkan Siswa/i })).toBeInTheDocument();
+
+    const parentLinks = screen.getAllByRole('link', { name: /Ibu Rara/i });
+    expect(parentLinks.length).toBeGreaterThan(0);
+    for (const link of parentLinks) {
+      expect(link).toHaveAttribute('href', `/parents/${USER_ID}`);
+    }
+
+    const teacherLinks = screen.getAllByRole('link', { name: /Ms\. Marlinne/i });
+    expect(teacherLinks.length).toBeGreaterThan(0);
+    for (const link of teacherLinks) {
+      expect(link).toHaveAttribute(
+        'href',
+        `/users?role=TEACHER&search=Marlinne&edit=${USER_ID}`,
+      );
+    }
+  });
+
+  it('links parent but keeps teacher as plain text for TEACHER role', async () => {
+    mockUseAuth.mockReturnValue({
+      effectiveUser: { id: USER_ID, role: 'TEACHER', branchId: BRANCH_ID, branchCode: 'TKI' },
+    });
+
+    renderPage();
+
+    await waitFor(() => {
+      expect(screen.getAllByText('Leandra Mathilda Kaurrany').length).toBeGreaterThan(0);
+    });
+
+    const parentLinks = screen.getAllByRole('link', { name: /Ibu Rara/i });
+    expect(parentLinks.length).toBeGreaterThan(0);
+    expect(parentLinks[0]).toHaveAttribute('href', `/parents/${USER_ID}`);
+    expect(screen.queryByRole('link', { name: /Ms\. Marlinne/i })).not.toBeInTheDocument();
+    expect(screen.getAllByText(/Ms\. Marlinne/).length).toBeGreaterThan(0);
+  });
+
+  it('renders unassigned teacher as plain text without a link', async () => {
+    mockUseAuth.mockReturnValue({
+      effectiveUser: { id: USER_ID, role: 'BRANCH_ADMIN', branchId: BRANCH_ID, branchCode: 'TKI' },
+    });
+    listStudents.mockResolvedValueOnce({
+      data: [
+        {
+          id: STUDENT_ID,
+          branchId: BRANCH_ID,
+          branchCode: 'TKI',
+          branchName: 'Sakamoto TKI',
+          parentId: USER_ID,
+          parentName: 'Ibu Rara',
+          parentPhoneWhatsapp: '+6281234567890',
+          parentMembersCount: 2,
+          primaryTeacherId: null,
+          primaryTeacherName: null,
+          primaryTeacherNickname: null,
+          nis: 'SS070280002',
+          fullName: 'Leandra Mathilda Kaurrany',
+          nickname: 'Rara',
+          gender: 'P',
+          birthDate: '2017-03-16',
+          formalSchoolName: 'SD Kristen',
+          schoolLevel: 'SD',
+          formalSchoolGrade: 'Grade 4',
+          activeSakamotoGradeId: GRADE_ID,
+          activeSakamotoGradeCode: 'SD_G4',
+          activeSakamotoGradeName: 'Grade 4',
+          activeSakamotoGradeOrder: 4,
+          activeSakamotoGradeColorHex: '#EAB308',
+          bookLanguage: 'ID',
+          classType: 'REGULAR',
+          status: 'ACTIVE',
+          joinedDate: '2024-09-01',
+          uptTestedAt: null,
+          isUptExempt: false,
+          uptNotes: null,
+          uptWorksheetUrl: null,
+          startingBookId: null,
+          sessionCreditBalance: 8,
+          rewardPointBalance: 12,
+          createdAt: '2026-10-01T00:00:00.000Z',
+          updatedAt: '2026-10-01T00:00:00.000Z',
+          deletedAt: null,
+        },
+      ],
+      meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
+    });
+
+    renderPage();
+
+    await waitFor(() => {
+      expect(screen.getAllByText('Leandra Mathilda Kaurrany').length).toBeGreaterThan(0);
+    });
+    expect(screen.getByText('Guru belum ditetapkan')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Guru belum ditetapkan/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Belum ditetapkan/i })).not.toBeInTheDocument();
   });
 });

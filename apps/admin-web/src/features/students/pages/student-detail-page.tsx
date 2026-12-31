@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
+  ArrowUpRight,
   CalendarClock,
   ExternalLink,
   FileText,
@@ -44,6 +45,7 @@ import {
   StudentStatusBadge,
 } from '../components/student-status-badge';
 import {
+  buildTeacherQuickLink,
   computeAgeYears,
   formatIsoDateDisplay,
   formatUptSummary,
@@ -288,7 +290,25 @@ export function StudentDetailPage() {
             <div>
               <div className="text-xs text-[var(--muted-foreground)]">Guru Pembimbing Utama</div>
               <div className="mt-0.5 font-medium">
-                {student.primaryTeacherNickname ?? student.primaryTeacherName ?? 'Belum ditetapkan'}
+                {student.primaryTeacherId &&
+                (student.primaryTeacherNickname ?? student.primaryTeacherName) &&
+                canManage ? (
+                  <Link
+                    to={buildTeacherQuickLink(
+                      student.primaryTeacherId,
+                      student.primaryTeacherName ?? student.primaryTeacherNickname,
+                    )}
+                    title="Buka & ubah data guru"
+                    className="inline-flex items-center gap-1 font-medium text-[var(--primary)] hover:underline"
+                  >
+                    <span>{student.primaryTeacherNickname ?? student.primaryTeacherName}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  </Link>
+                ) : (
+                  (student.primaryTeacherNickname ??
+                  student.primaryTeacherName ??
+                  'Belum ditetapkan')
+                )}
               </div>
             </div>
             <div>
@@ -314,19 +334,26 @@ export function StudentDetailPage() {
 
         {/* Parent & Family */}
         <Card>
-          <CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
             <CardTitle className="flex items-center gap-2 text-base">
               <Users className="h-4 w-4 text-[var(--primary)]" />
               Orang Tua / Wali
             </CardTitle>
+            <Button variant="ghost" size="sm" asChild>
+              <Link to={`/parents/${student.parent.id}`}>
+                {canManage ? 'Kelola' : 'Lihat Detail'}
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </Button>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div>
               <Link
                 to={`/parents/${student.parent.id}`}
-                className="font-semibold text-[var(--foreground)] hover:text-[var(--primary)] hover:underline"
+                className="inline-flex items-center gap-1 font-semibold text-[var(--primary)] hover:underline"
               >
-                {student.parent.displayName}
+                <span>{student.parent.displayName}</span>
+                <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               </Link>
               <div className="mt-2 space-y-2">
                 {student.parent.members.map((member) => (

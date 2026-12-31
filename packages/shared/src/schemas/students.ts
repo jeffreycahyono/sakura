@@ -241,6 +241,14 @@ export type UpdateParentMemberFormInput = z.input<typeof updateParentMemberSchem
 // Parents (Household)
 // ---------------------------------------------------------------------------
 
+export const parentListChildSchema = z.object({
+  id: z.string().uuid(),
+  fullName: z.string(),
+  nickname: z.string().nullable(),
+  status: z.enum(STUDENT_STATUSES),
+});
+export type ParentListChildDto = z.infer<typeof parentListChildSchema>;
+
 export const parentSchema = z.object({
   id: z.string().uuid(),
   branchId: z.string().uuid(),
@@ -252,6 +260,7 @@ export const parentSchema = z.object({
   address: z.string().nullable(),
   notes: z.string().nullable(),
   childrenCount: z.number().int().min(0),
+  children: z.array(parentListChildSchema),
   membersCount: z.number().int().min(1),
   primaryMember: parentMemberSchema,
   members: z.array(parentMemberSchema),

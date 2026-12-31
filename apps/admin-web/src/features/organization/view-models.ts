@@ -1,4 +1,4 @@
-import type { BranchWithCountsDto, SchoolLevel, UserDto, UserRole } from '@sakura/shared';
+import { USER_ROLES, type BranchWithCountsDto, type SchoolLevel, type UserDto, type UserRole } from '@sakura/shared';
 
 export function getRoleLabel(role: UserRole): string {
   switch (role) {
@@ -100,4 +100,22 @@ export function extractErrorMessage(
     return err.message;
   }
   return fallback;
+}
+
+export function parseUsersPageSearchParams(params: URLSearchParams): {
+  search: string;
+  role: UserRole | '';
+  editUserId: string | null;
+} {
+  const rawRole = params.get('role')?.trim() ?? '';
+  const role: UserRole | '' = (USER_ROLES as readonly string[]).includes(rawRole)
+    ? (rawRole as UserRole)
+    : '';
+  const search = params.get('search')?.trim() ?? '';
+  const rawEdit = params.get('edit')?.trim() ?? '';
+  return {
+    search,
+    role,
+    editUserId: rawEdit.length > 0 ? rawEdit : null,
+  };
 }

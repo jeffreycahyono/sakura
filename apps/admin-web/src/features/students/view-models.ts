@@ -180,3 +180,17 @@ export function getGradePillStyle(colorHex: string | null | undefined): {
     borderColor: `${hex}4D`,
   };
 }
+
+export function buildTeacherQuickLink(
+  teacherId: string,
+  teacherSearchName?: string | null,
+): string {
+  const params = new URLSearchParams();
+  params.set('role', 'TEACHER');
+  const trimmedName = teacherSearchName?.trim();
+  if (trimmedName) {
+    params.set('search', trimmedName);
+  }
+  params.set('edit', teacherId);
+  return `/users?${params.toString()}`;
+}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CurriculumGradeDto } from '@sakura/shared';
 import {
+  buildTeacherQuickLink,
   computeAgeYears,
   formatUptSummary,
   getAllowedBookLanguagesForLevel,
@@ -79,5 +80,13 @@ describe('Domain 2 student view-models', () => {
     expect(getParentRelationshipLabel('FATHER')).toBe('Ayah');
     expect(getParentRelationshipLabel('GUARDIAN')).toBe('Wali');
     expect(getParentRelationshipLabel('OTHER')).toBe('Lainnya');
+  });
+
+  it('builds teacher quick-access deep links with optional search name', () => {
+    expect(buildTeacherQuickLink('teacher-1', '  Marlinne  ')).toBe(
+      '/users?role=TEACHER&search=Marlinne&edit=teacher-1',
+    );
+    expect(buildTeacherQuickLink('teacher-1', null)).toBe('/users?role=TEACHER&edit=teacher-1');
+    expect(buildTeacherQuickLink('teacher-1', '   ')).toBe('/users?role=TEACHER&edit=teacher-1');
   });
 });
