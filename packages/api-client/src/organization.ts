@@ -23,6 +23,7 @@ import { z } from 'zod';
 import { createAuthApiModules } from './auth.js';
 import { createHttpClient, type HttpClientConfig } from './http.js';
 import { createStorageApiModule } from './storage.js';
+import { createStudentsApiModules } from './students.js';
 
 const healthReadySchema = z.object({
   status: z.string(),
@@ -36,10 +37,12 @@ export function createSakuraApiClient(config: HttpClientConfig) {
   const { request } = createHttpClient(config);
   const authModules = createAuthApiModules(request, config.baseUrl);
   const storageModule = createStorageApiModule(request);
+  const studentsModules = createStudentsApiModules(request);
 
   return {
     ...authModules,
     ...storageModule,
+    ...studentsModules,
     health: {
       ready: () => request('/health/ready', { method: 'GET' }, healthReadySchema),
     },

@@ -149,7 +149,9 @@ export class DrizzleUserRepository implements UserRepository {
           fullName: input.fullName,
           nickname: input.nickname,
           email: input.email,
-          emailVerified: input.role !== 'PARENT' && Boolean(input.email),
+          // Staff-provisioned emails (including PARENT via Eager User Creation) are
+          // marked verified so Better Auth Google OAuth2 auto-links on first sign-in.
+          emailVerified: Boolean(input.email),
           phoneWhatsapp: input.phoneWhatsapp,
           teacherSpecialization: input.teacherSpecialization,
           signatureImageUrl: input.signatureImageUrl,
@@ -196,11 +198,9 @@ export class DrizzleUserRepository implements UserRepository {
       if (input.nickname !== undefined) patch.nickname = input.nickname;
       if (input.email !== undefined) {
         patch.email = input.email;
-        // Staff emails provisioned/updated by Admin/Owner/Super Admin are trusted for
-        // Better Auth Google OAuth2 auto-linking on first sign-in.
-        if (input.role !== 'PARENT') {
-          patch.emailVerified = Boolean(input.email);
-        }
+        // Emails provisioned/updated by Admin/Owner/Super Admin (including PARENT) are
+        // trusted for Better Auth Google OAuth2 auto-linking on first sign-in.
+        patch.emailVerified = Boolean(input.email);
       }
       if (input.phoneWhatsapp !== undefined) patch.phoneWhatsapp = input.phoneWhatsapp;
       if (input.teacherSpecialization !== undefined) {

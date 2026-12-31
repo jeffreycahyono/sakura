@@ -10,6 +10,7 @@ import { HealthController } from './common/health/health.controller';
 import { AuthModule } from './modules/auth/auth.module';
 import { OrganizationModule } from './modules/organization/organization.module';
 import { StorageModule } from './modules/storage/storage.module';
+import { StudentsModule } from './modules/students/students.module';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { StorageModule } from './modules/storage/storage.module';
     StorageModule,
     AuthModule,
     OrganizationModule,
+    StudentsModule,
   ],
   controllers: [HealthController],
   providers: [

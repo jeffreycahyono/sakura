@@ -8,6 +8,7 @@ import {
   Menu,
   ShieldCheck,
   UserCheck,
+  UserRound,
   Users,
   type LucideIcon,
 } from 'lucide-react';
@@ -91,7 +92,11 @@ export function AppShell() {
     if (!role) return [];
 
     if (role === 'TEACHER') {
-      return [{ to: '/teacher', label: 'Dasbor Guru', icon: GraduationCap, end: true }];
+      return [
+        { to: '/teacher', label: 'Dasbor Guru', icon: GraduationCap, end: true },
+        { to: '/students', label: 'Siswa Cabang', icon: Users, end: false },
+        { to: '/parents', label: 'Orang Tua', icon: UserRound, end: false },
+      ];
     }
 
     if (role === 'PARENT') {
@@ -102,6 +107,8 @@ export function AppShell() {
       { to: '/', label: 'Ringkasan', icon: LayoutDashboard, end: true },
       { to: '/branches', label: 'Cabang', icon: Building2, end: false },
       { to: '/users', label: 'Staf & Pengguna', icon: Users, end: false },
+      { to: '/parents', label: 'Orang Tua', icon: UserRound, end: false },
+      { to: '/students', label: 'Siswa', icon: GraduationCap, end: false },
     ];
 
     if (role === 'SUPER_ADMIN' && !impersonation) {

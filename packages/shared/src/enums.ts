@@ -38,6 +38,32 @@ export type SecurityAuditEventType = (typeof SECURITY_AUDIT_EVENT_TYPES)[number]
 export const SCHOOL_LEVELS = ['TK', 'SD', 'SMP'] as const;
 export type SchoolLevel = (typeof SCHOOL_LEVELS)[number];
 
+export const BOOK_LANGUAGES = ['ID', 'EN', 'BILINGUAL'] as const;
+export type BookLanguage = (typeof BOOK_LANGUAGES)[number];
+
+export const CLASS_TYPES = ['REGULAR', 'HAPPY_HOUR'] as const;
+export type ClassType = (typeof CLASS_TYPES)[number];
+
+export const STUDENT_STATUSES = ['ACTIVE', 'ON_LEAVE', 'INACTIVE', 'GRADUATED'] as const;
+export type StudentStatus = (typeof STUDENT_STATUSES)[number];
+
+export const STUDENT_GENDERS = ['L', 'P'] as const;
+export type StudentGender = (typeof STUDENT_GENDERS)[number];
+
+export const FORMAL_SCHOOL_GRADES = [
+  'TK',
+  'Grade 1',
+  'Grade 2',
+  'Grade 3',
+  'Grade 4',
+  'Grade 5',
+  'Grade 6',
+  'Grade 7',
+  'Grade 8',
+  'Grade 9',
+] as const;
+export type FormalSchoolGrade = (typeof FORMAL_SCHOOL_GRADES)[number];
+
 export const DEFAULT_MAX_SLOT_CAPACITY = 5;
 
 export const STORAGE_CATEGORIES = [

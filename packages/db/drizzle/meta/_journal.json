@@ -29,6 +29,20 @@
       "when": 1767090000000,
       "tag": "0003_better_auth_id_defaults",
       "breakpoints": false
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1767090100000,
+      "tag": "0004_ensure_storage_objects",
+      "breakpoints": false
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1767090200000,
+      "tag": "0005_domain2_parents_students",
+      "breakpoints": false
     }
   ]
 }

@@ -2,8 +2,10 @@ import type {
   ListBranchesQuery,
   ListImpersonationAuditQuery,
   ListImpersonationTargetsQuery,
+  ListParentsQuery,
   ListRoomsQuery,
   ListSecurityAuditQuery,
+  ListStudentsQuery,
   ListUsersQuery,
 } from '@sakura/shared';
 
@@ -37,5 +39,20 @@ export const queryKeys = {
     all: ['users'] as const,
     list: (query?: Partial<ListUsersQuery>) => ['users', 'list', query ?? {}] as const,
     detail: (id: string) => ['users', 'detail', id] as const,
+  },
+  curriculum: {
+    all: ['curriculum'] as const,
+    grades: ['curriculum', 'grades'] as const,
+  },
+  parents: {
+    all: ['parents'] as const,
+    list: (query?: Partial<ListParentsQuery>) => ['parents', 'list', query ?? {}] as const,
+    detail: (id: string) => ['parents', 'detail', id] as const,
+    me: ['parents', 'me'] as const,
+  },
+  students: {
+    all: ['students'] as const,
+    list: (query?: Partial<ListStudentsQuery>) => ['students', 'list', query ?? {}] as const,
+    detail: (id: string) => ['students', 'detail', id] as const,
   },
 };

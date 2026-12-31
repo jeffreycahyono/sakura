@@ -12,6 +12,10 @@ import { BranchDetailPage } from './features/organization/pages/branch-detail-pa
 import { BranchesPage } from './features/organization/pages/branches-page';
 import { OverviewPage } from './features/organization/pages/overview-page';
 import { UsersPage } from './features/organization/pages/users-page';
+import { ParentDetailPage } from './features/students/pages/parent-detail-page';
+import { ParentsPage } from './features/students/pages/parents-page';
+import { StudentDetailPage } from './features/students/pages/student-detail-page';
+import { StudentsPage } from './features/students/pages/students-page';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -66,6 +70,38 @@ export function App() {
                 element={
                   <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'OWNER', 'BRANCH_ADMIN']}>
                     <UsersPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/parents"
+                element={
+                  <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'OWNER', 'BRANCH_ADMIN', 'TEACHER']}>
+                    <ParentsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/parents/:id"
+                element={
+                  <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'OWNER', 'BRANCH_ADMIN', 'TEACHER']}>
+                    <ParentDetailPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/students"
+                element={
+                  <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'OWNER', 'BRANCH_ADMIN', 'TEACHER']}>
+                    <StudentsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/students/:id"
+                element={
+                  <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'OWNER', 'BRANCH_ADMIN', 'TEACHER']}>
+                    <StudentDetailPage />
                   </ProtectedRoute>
                 }
               />

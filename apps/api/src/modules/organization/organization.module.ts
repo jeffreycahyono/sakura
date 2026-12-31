@@ -24,6 +24,6 @@ import { UsersController } from './presentation/users.controller';
     { provide: ROOM_REPOSITORY, useClass: DrizzleRoomRepository },
     { provide: USER_REPOSITORY, useClass: DrizzleUserRepository },
   ],
-  exports: [BranchesService, RoomsService, UsersService],
+  exports: [BranchesService, RoomsService, UsersService, BRANCH_REPOSITORY, USER_REPOSITORY],
 })
 export class OrganizationModule {}

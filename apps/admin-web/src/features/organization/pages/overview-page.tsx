@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Building2, DoorOpen, GraduationCap, Users } from 'lucide-react';
+import { ArrowRight, Building2, DoorOpen, GraduationCap, UserRound, Users } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -31,6 +31,16 @@ export function OverviewPage() {
   const usersQuery = useQuery({
     queryKey: queryKeys.users.list({ page: 1, pageSize: 100 }),
     queryFn: () => sakuraApi.users.list({ page: 1, pageSize: 100 }),
+  });
+
+  const parentsSummaryQuery = useQuery({
+    queryKey: queryKeys.parents.list({ page: 1, pageSize: 1 }),
+    queryFn: () => sakuraApi.parents.list({ page: 1, pageSize: 1 }),
+  });
+
+  const activeStudentsSummaryQuery = useQuery({
+    queryKey: queryKeys.students.list({ status: 'ACTIVE', page: 1, pageSize: 1 }),
+    queryFn: () => sakuraApi.students.list({ status: 'ACTIVE', page: 1, pageSize: 1 }),
   });
 
   const isLoading = branchesQuery.isLoading || usersQuery.isLoading;
@@ -139,6 +149,51 @@ export function OverviewPage() {
                     </Card>
                   );
                 })}
+              </section>
+
+              <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Link
+                  to="/parents"
+                  className="group rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-5 transition-colors hover:border-[var(--primary)]"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-medium text-[var(--muted-foreground)]">
+                      Keluarga / Orang Tua Terdaftar
+                    </span>
+                    <div className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--primary-soft)] text-[var(--primary)]">
+                      <UserRound className="h-4 w-4" />
+                    </div>
+                  </div>
+                  <div className="tabular-nums mt-3 text-3xl font-bold tracking-tight text-[var(--foreground)]">
+                    {parentsSummaryQuery.isLoading ? '…' : (parentsSummaryQuery.data?.meta.total ?? 0)}
+                  </div>
+                  <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-[var(--primary)] group-hover:underline">
+                    Kelola orang tua &amp; sibling
+                    <ArrowRight className="h-3 w-3" />
+                  </p>
+                </Link>
+                <Link
+                  to="/students"
+                  className="group rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-5 transition-colors hover:border-[var(--primary)]"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-medium text-[var(--muted-foreground)]">
+                      Siswa Aktif
+                    </span>
+                    <div className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--primary-soft)] text-[var(--primary)]">
+                      <GraduationCap className="h-4 w-4" />
+                    </div>
+                  </div>
+                  <div className="tabular-nums mt-3 text-3xl font-bold tracking-tight text-[var(--foreground)]">
+                    {activeStudentsSummaryQuery.isLoading
+                      ? '…'
+                      : (activeStudentsSummaryQuery.data?.meta.total ?? 0)}
+                  </div>
+                  <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-[var(--primary)] group-hover:underline">
+                    Kelola data siswa &amp; UPT
+                    <ArrowRight className="h-3 w-3" />
+                  </p>
+                </Link>
               </section>
 
               <section className="space-y-4">
