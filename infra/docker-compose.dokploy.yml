@@ -1,0 +1,136 @@
+name: sakura-prod
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      TZ: UTC
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-sakura_prod}
+      POSTGRES_APP_USER: ${POSTGRES_APP_USER:-sakura_app}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD is required}
+    volumes:
+      - sakura_postgres_data:/var/lib/postgresql/data
+      - ./postgres/init-prod:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-sakura_prod}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks:
+      - sakura-internal
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    restart: unless-stopped
+    command:
+      - valkey-server
+      - --appendonly
+      - "yes"
+      - --save
+      - "60"
+      - "1"
+      - --requirepass
+      - ${VALKEY_PASSWORD:?VALKEY_PASSWORD is required}
+    volumes:
+      - sakura_valkey_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli -a \"${VALKEY_PASSWORD}\" ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    networks:
+      - sakura-internal
+
+  api:
+    image: ghcr.io/jeffreycahyono/sakura-api:${SAKURA_API_TAG:-latest}
+    pull_policy: always
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      API_PORT: "4000"
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      AUTH_MODE: enforced
+      TRUST_PROXY: ${TRUST_PROXY:-true}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
+      AUTO_MIGRATE: ${AUTO_MIGRATE:-true}
+      AUTO_SEED: ${AUTO_SEED:-false}
+
+      # PostgreSQL (non-superuser runtime + superuser migrations/seed)
+      DATABASE_URL: postgresql://${POSTGRES_APP_USER:-sakura_app}:${POSTGRES_APP_PASSWORD}@postgres:5432/${POSTGRES_DB:-sakura_prod}
+      DATABASE_MIGRATION_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-sakura_prod}
+
+      # Valkey (cache, OTP TTLs, Socket.IO Redis adapter, rate limiter)
+      VALKEY_URL: redis://:${VALKEY_PASSWORD}@valkey:6379
+
+      # Domains, CORS & Cookies
+      CORS_ORIGIN: ${CORS_ORIGIN:-https://admin.sakuracenter.id,https://parent.sakuracenter.id,https://www.sakuracenter.id}
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-.sakuracenter.id}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-https://api.sakuracenter.id}
+      PARENTS_PWA_PUBLIC_URL: ${PARENTS_PWA_PUBLIC_URL:-https://parent.sakuracenter.id}
+
+      # Auth & Impersonation (Better Auth)
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET is required}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      BOOTSTRAP_SUPER_ADMIN_EMAIL: ${BOOTSTRAP_SUPER_ADMIN_EMAIL:-jeffreycahyono@gmail.com}
+      IMPERSONATION_TTL_MINUTES: ${IMPERSONATION_TTL_MINUTES:-60}
+
+      # Web Push VAPID keys
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:admin@sakuracenter.id}
+
+      # WAHA (existing container on dokploy-network)
+      WAHA_BASE_URL: ${WAHA_BASE_URL:-http://waha:3000}
+      WAHA_API_KEY: ${WAHA_API_KEY:-}
+      WAHA_SESSION_PREFIX: ${WAHA_SESSION_PREFIX:-sakura}
+      WAHA_WEBHOOK_SECRET: ${WAHA_WEBHOOK_SECRET:-}
+      WAHA_WEBHOOK_PUBLIC_URL: ${WAHA_WEBHOOK_PUBLIC_URL:-http://api:4000/api/v1/whatsapp/webhooks/waha}
+      WAHA_FALLBACK_SESSION: ${WAHA_FALLBACK_SESSION:-}
+      WHATSAPP_DEFAULT_ENGINE: ${WHATSAPP_DEFAULT_ENGINE:-WEBJS}
+
+      # Dedicated S3 Object Storage (IDrive e2)
+      STORAGE_DRIVER: s3
+      S3_ENDPOINT: ${S3_ENDPOINT:?S3_ENDPOINT is required}
+      S3_REGION: ${S3_REGION:?S3_REGION is required}
+      S3_BUCKET: ${S3_BUCKET:?S3_BUCKET is required}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?S3_ACCESS_KEY_ID is required}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?S3_SECRET_ACCESS_KEY is required}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
+      S3_PRESIGNED_URL_TTL_SECONDS: ${S3_PRESIGNED_URL_TTL_SECONDS:-900}
+      S3_KEY_PREFIX: ${S3_KEY_PREFIX:-prod}
+
+      # Student Sync — agy-cli-srv (existing container on dokploy-network)
+      AGY_SERVER_URL: ${AGY_SERVER_URL:-http://agy-cli-srv:8080}
+      AGY_SERVER_API_KEY: ${AGY_SERVER_API_KEY:-}
+      AGY_SYNC_MODEL: ${AGY_SYNC_MODEL:-}
+      AGY_SYNC_EFFORT: ${AGY_SYNC_EFFORT:-low}
+      AGY_SYNC_TIMEOUT: ${AGY_SYNC_TIMEOUT:-90s}
+
+      # Optional Student Sync — Google Sheets Read-Only (Service Account)
+      GOOGLE_SERVICE_ACCOUNT_EMAIL: ${GOOGLE_SERVICE_ACCOUNT_EMAIL:-}
+      GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: ${GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY:-}
+      GOOGLE_SERVICE_ACCOUNT_JSON: ${GOOGLE_SERVICE_ACCOUNT_JSON:-}
+    networks:
+      - sakura-internal
+      - dokploy-network
+
+volumes:
+  sakura_postgres_data:
+  sakura_valkey_data:
+
+networks:
+  sakura-internal:
+    driver: bridge
+  dokploy-network:
+    external: true

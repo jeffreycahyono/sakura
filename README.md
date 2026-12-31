@@ -10,16 +10,22 @@ Repositori ini dikelola sebagai TypeScript monorepo menggunakan **pnpm workspace
 sakura/
 ├── apps/
 │   ├── docs/          # @sakura/docs — Astro Starlight + astro-mermaid + Pagefind (http://localhost:4321)
-│   ├── api/           # @sakura/api — NestJS (Fastify) REST API & Swagger (http://localhost:4000, /docs)
-│   └── admin-web/     # @sakura/admin-web — React + Vite + TanStack Table/Query Dashboard (http://localhost:5173)
+│   ├── landing/       # @sakura/landing — Astro marketing & legal pages (http://localhost:4322)
+│   ├── api/           # @sakura/api — NestJS (Fastify) REST API & Socket.IO (http://localhost:4000, /docs)
+│   ├── admin-web/     # @sakura/admin-web — React + Vite Dashboard (http://localhost:5173)
+│   └── parents-pwa/   # @sakura/parents-pwa — React + Vite PWA for Parents (http://localhost:5174)
 ├── packages/
 │   ├── shared/        # @sakura/shared — Pure domain logic, Zod schemas, enums, invariants
 │   ├── db/            # @sakura/db — Drizzle ORM schema, SQL migrations, RLS policies, seeds
 │   ├── api-client/    # @sakura/api-client — Typed REST client with Zod response validation
 │   └── ui/            # @sakura/ui — Shared Tailwind CSS tokens & accessible shadcn/ui primitives
 └── infra/
-    ├── docker-compose.yml            # PostgreSQL 16, Valkey 8, optional WAHA (--profile wa)
-    └── postgres/init/01-init-databases.sh
+    ├── docker-compose.yml            # Local PostgreSQL 16, Valkey 8, optional WAHA (--profile wa)
+    ├── docker-compose.dokploy.yml    # Production Dokploy stack (Postgres, Valkey, GHCR sakura-api)
+    ├── .env.dokploy.example          # Production environment template for Dokploy
+    └── postgres/
+        ├── init/01-init-databases.sh
+        └── init-prod/01-init-prod.sh
 ```
 
 > **Catatan Domain 1 (Tanpa Autentikasi Sementara):** Saat ini `AUTH_MODE=disabled` digunakan melalui `DevContextGuard` sehingga seluruh endpoint API dan `@sakura/admin-web` berjalan langsung dengan konteks `OWNER` untuk pengembangan cepat Domain 1 (`branches`, `rooms`, `users`). Header opsional `x-dev-role`, `x-dev-branch-id`, dan `x-dev-user-id` didukung pada mode non-produksi untuk menguji isolasi PostgreSQL RLS secara nyata.
@@ -51,10 +57,18 @@ pnpm db:clear   # Kosongkan seluruh tabel (diblokir saat NODE_ENV=production; mi
 pnpm db:seed    # Muat data seed secara idempoten
 pnpm db:reset   # Kosongkan lalu muat ulang data seed (berguna untuk E2E testing)
 
-# Jalankan server pengembangan masing-masing aplikasi
-pnpm api:dev     # API @ http://localhost:4000 (Swagger: http://localhost:4000/docs)
-pnpm admin:dev   # Admin Web @ http://localhost:5173
-pnpm docs:dev    # Docs @ http://localhost:4321
+# Jalankan server pengembangan & deploy masing-masing aplikasi
+pnpm api:dev       # API @ http://localhost:4000 (Swagger: http://localhost:4000/docs)
+pnpm admin:dev     # Admin Web @ http://localhost:5173
+pnpm parents:dev   # Parents PWA @ http://localhost:5174
+pnpm landing:dev   # Landing @ http://localhost:4322
+pnpm docs:dev      # Docs @ http://localhost:4321
+
+# Deploy manual ke Cloudflare Pages
+pnpm admin:deploy    # -> sakura-admin (admin.sakuracenter.id)
+pnpm parents:deploy  # -> sakura-parents (parent.sakuracenter.id)
+pnpm landing:deploy  # -> sakura-landing (www.sakuracenter.id)
+pnpm docs:deploy     # -> sakura-docs (docs.sakuracenter.id)
 
 # Pemeriksaan tipe, pengujian, dan build seluruh workspace
 pnpm check
@@ -74,7 +88,13 @@ Setiap aplikasi (`apps/*`) dan paket bersama (`packages/*`) memiliki versi **ind
 - **Cascading Dependency Bump**: Ketika paket di `packages/*` (mis. `@sakura/ui` atau `@sakura/shared`) mengalami rilis, seluruh workspace yang bergantung padanya secara otomatis mendapatkan **patch bump** (atau tetap menggunakan bump yang lebih tinggi jika memiliki perubahan langsung) dan mencatat perubahan dependensi di `CHANGELOG.md`.
 - **Otomatisasi CI/CD**:
   - Setiap push ke `main` menjalankan `.github/workflows/release.yml` (quality gate → bump versi & `CHANGELOG.md` → satu commit `[skip ci]` → tag git per workspace → GitHub Release).
-  - Jika `@sakura/landing` dirilis, `deploy-landing.yml` otomatis dipanggil via `workflow_call` untuk deploy ke Cloudflare Pages.
+  - Workflow deploy dipanggil otomatis via `workflow_call` untuk setiap aplikasi yang dirilis:
+    - `@sakura/api` → `deploy-api.yml` (build & push Docker image ke GHCR → trigger webhook Dokploy)
+    - `@sakura/admin-web` → `deploy-admin-web.yml` (Cloudflare Pages `sakura-admin`)
+    - `@sakura/parents-pwa` → `deploy-parents-pwa.yml` (Cloudflare Pages `sakura-parents`)
+    - `@sakura/landing` → `deploy-landing.yml` (Cloudflare Pages `sakura-landing`)
+    - `@sakura/docs` → `deploy-docs.yml` (Cloudflare Pages `sakura-docs`)
+  - Panduan lengkap deployment produksi: [deployment-production-guide.md](apps/docs/src/content/docs/architecture/deployment-production-guide.md).
 - **Pratinjau lokal (tanpa mengubah file/git)**:
 
 ```bash

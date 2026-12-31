@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "check": "tsc --noEmit",
     "test": "vitest run",
-    "test:unit": "vitest run"
+    "test:unit": "vitest run",
+    "deploy:prod": "VITE_API_BASE_URL=${VITE_API_BASE_URL:-https://api.sakuracenter.id} VITE_ADMIN_WEB_URL=${VITE_ADMIN_WEB_URL:-https://admin.sakuracenter.id} pnpm build && wrangler pages deploy dist --project-name=sakura-parents --branch=main",
+    "deploy:preview": "pnpm build && wrangler pages deploy dist --project-name=sakura-parents"
   },
   "dependencies": {
     "@sakura/api-client": "workspace:*",
@@ -37,6 +39,7 @@
     "typescript": "~5.8.3",
     "vite": "^6.3.5",
     "vite-plugin-pwa": "^1.0.1",
-    "vitest": "^3.2.4"
+    "vitest": "^3.2.4",
+    "wrangler": "^4.14.0"
   }
 }

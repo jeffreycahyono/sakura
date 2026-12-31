@@ -17,6 +17,7 @@ concurrency:
 
 permissions:
   contents: write
+  packages: write
   deployments: write
 
 jobs:
@@ -30,6 +31,7 @@ jobs:
       landing_released: ${{ steps.run_release.outputs.landing_released }}
       api_released: ${{ steps.run_release.outputs.api_released }}
       admin_web_released: ${{ steps.run_release.outputs.admin_web_released }}
+      parents_pwa_released: ${{ steps.run_release.outputs.parents_pwa_released }}
       docs_released: ${{ steps.run_release.outputs.docs_released }}
       shared_released: ${{ steps.run_release.outputs.shared_released }}
       db_released: ${{ steps.run_release.outputs.db_released }}
@@ -87,6 +89,33 @@ jobs:
     needs: release
     if: needs.release.outputs.docs_released == 'true' && inputs.dry_run != true
     uses: ./.github/workflows/deploy-docs.yml
+    with:
+      ref: main
+    secrets: inherit
+
+  deploy-api:
+    name: Deploy @sakura/api
+    needs: release
+    if: needs.release.outputs.api_released == 'true' && inputs.dry_run != true
+    uses: ./.github/workflows/deploy-api.yml
+    with:
+      ref: main
+    secrets: inherit
+
+  deploy-admin-web:
+    name: Deploy @sakura/admin-web
+    needs: release
+    if: needs.release.outputs.admin_web_released == 'true' && inputs.dry_run != true
+    uses: ./.github/workflows/deploy-admin-web.yml
+    with:
+      ref: main
+    secrets: inherit
+
+  deploy-parents-pwa:
+    name: Deploy @sakura/parents-pwa
+    needs: release
+    if: needs.release.outputs.parents_pwa_released == 'true' && inputs.dry_run != true
+    uses: ./.github/workflows/deploy-parents-pwa.yml
     with:
       ref: main
     secrets: inherit

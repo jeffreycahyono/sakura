@@ -5,6 +5,11 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { MAX_STORAGE_UPLOAD_BYTES } from '@sakura/shared';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
+import {
+  parseCorsOrigins,
+  shouldEnableSwagger,
+  shouldTrustProxy,
+} from './common/config/runtime-config';
 
 export async function createApp(): Promise<NestFastifyApplication> {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -12,6 +17,7 @@ export async function createApp(): Promise<NestFastifyApplication> {
     new FastifyAdapter({
       logger: false,
       requestIdHeader: 'x-request-id',
+      trustProxy: shouldTrustProxy(process.env),
     }),
     { bufferLogs: true, rawBody: true },
   );
@@ -26,9 +32,8 @@ export async function createApp(): Promise<NestFastifyApplication> {
     },
   });
 
-  const corsOrigin = process.env.CORS_ORIGIN ?? 'http://localhost:5173,http://localhost:5174';
   app.enableCors({
-    origin: corsOrigin.split(',').map((item) => item.trim()),
+    origin: parseCorsOrigins(process.env.CORS_ORIGIN),
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: [
       'Content-Type',
@@ -41,17 +46,19 @@ export async function createApp(): Promise<NestFastifyApplication> {
     credentials: true,
   });
 
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('SAKURA API')
-    .setDescription(
-      'REST API SAKURA — Sistem Administrasi, Kurikulum, Ujian, Rapor & Absensi Sakamoto Center (5-Role RBAC, Better Auth, RLS & Impersonation)',
-    )
-    .setVersion('0.2.0')
-    .addCookieAuth('sakura.session_token')
-    .build();
+  if (shouldEnableSwagger(process.env)) {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('SAKURA API')
+      .setDescription(
+        'REST API SAKURA — Sistem Administrasi, Kurikulum, Ujian, Rapor & Absensi Sakamoto Center (5-Role RBAC, Better Auth, RLS & Impersonation)',
+      )
+      .setVersion('0.2.0')
+      .addCookieAuth('sakura.session_token')
+      .build();
 
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
-  SwaggerModule.setup('docs', app, document);
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    SwaggerModule.setup('docs', app, document);
+  }
 
   return app;
 }

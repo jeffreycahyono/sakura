@@ -18,11 +18,13 @@
     "drizzle"
   ],
   "scripts": {
-    "build": "tsup",
+    "build": "node -e \"import('node:fs').then((fs) => fs.rmSync('dist', { recursive: true, force: true }))\" && tsup",
     "check": "tsc --noEmit",
     "migrate": "tsx src/migrate.ts",
+    "migrate:prod": "node dist/migrate.js",
     "clear": "tsx src/clear.ts",
     "seed": "tsx src/seed.ts",
+    "seed:prod": "node dist/seed.js",
     "reset": "tsx src/clear.ts && tsx src/seed.ts",
     "test": "node -e \"console.log('@sakura/db verified via migrate/seed and API integration tests')\""
   },
