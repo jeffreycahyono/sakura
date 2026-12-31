@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/jeffreycahyono/sakura/compare/admin-web-v0.3.0...admin-web-v0.4.0) (2026-12-31)
+
+### Features
+
+* parents-pwa, magic link login, google oauth, WA OTP ([9502456](https://github.com/jeffreycahyono/sakura/commit/9502456fd19d66f411b705cf230c4f1050af8e4a))
+
+### Internal Workspace Dependencies
+
+* **`@sakura/api-client`**: `0.2.0` → `0.3.0` (api-client-v0.3.0, minor)
+* **`@sakura/shared`**: `0.2.0` → `0.3.0` (shared-v0.3.0, minor)
+* **`@sakura/ui`**: `0.1.1` → `0.2.0` (ui-v0.2.0, minor)
+
 ## [0.3.0](https://github.com/jeffreycahyono/sakura/compare/admin-web-v0.2.0...admin-web-v0.3.0) (2026-12-31)
 
 ### Features

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2 (2026-12-31)
+
+### Internal Workspace Dependencies
+
+* **`@sakura/ui`**: `0.1.1` → `0.2.0` (ui-v0.2.0, minor)
+
 ## 0.3.1 (2026-12-31)
 
 ### Internal Workspace Dependencies

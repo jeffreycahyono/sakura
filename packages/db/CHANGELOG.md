@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.0](https://github.com/jeffreycahyono/sakura/compare/db-v0.2.0...db-v0.3.0) (2026-12-31)
+
+### Features
+
+* parents-pwa, magic link login, google oauth, WA OTP ([9502456](https://github.com/jeffreycahyono/sakura/commit/9502456fd19d66f411b705cf230c4f1050af8e4a))
+
+### Internal Workspace Dependencies
+
+* **`@sakura/shared`**: `0.2.0` → `0.3.0` (shared-v0.3.0, minor)
+
 ## [0.2.0](https://github.com/jeffreycahyono/sakura/compare/db-v0.1.1...db-v0.2.0) (2026-12-31)
 
 ### Features

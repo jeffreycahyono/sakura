@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.0](https://github.com/jeffreycahyono/sakura/compare/docs-v0.3.0...docs-v0.4.0) (2026-12-31)
+
+### Features
+
+* parents-pwa, magic link login, google oauth, WA OTP ([9502456](https://github.com/jeffreycahyono/sakura/commit/9502456fd19d66f411b705cf230c4f1050af8e4a))
+
 ## [0.3.0](https://github.com/jeffreycahyono/sakura/compare/docs-v0.2.0...docs-v0.3.0) (2026-12-31)
 
 ### Features
