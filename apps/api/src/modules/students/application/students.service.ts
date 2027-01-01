@@ -35,10 +35,15 @@ import {
   StudentNotFoundError,
 } from '../domain/students.policies';
 import {
+  BOOK_REPOSITORY,
   CURRICULUM_GRADE_REPOSITORY,
+  type BookRepository,
+  type CurriculumGradeRepository,
+} from '../../curriculum/domain/curriculum.repositories';
+import { BookInactiveError, BookNotFoundError } from '../../curriculum/domain/curriculum.policies';
+import {
   PARENT_REPOSITORY,
   STUDENT_REPOSITORY,
-  type CurriculumGradeRepository,
   type ParentRepository,
   type StudentRepository,
 } from '../domain/students.repositories';
@@ -54,6 +59,7 @@ export class StudentsService {
     @Inject(BRANCH_REPOSITORY) private readonly branchRepo: BranchRepository,
     @Inject(USER_REPOSITORY) private readonly userRepo: UserRepository,
     @Optional() @Inject(StorageService) private readonly storageService?: StorageService,
+    @Optional() @Inject(BOOK_REPOSITORY) private readonly bookRepo?: BookRepository,
   ) {}
 
   async list(actor: ActorContext, query: ListStudentsQuery): Promise<PaginatedStudentsResponse> {
@@ -156,6 +162,16 @@ export class StudentsService {
     if (input.primaryTeacherId) {
       const teacher = await this.userRepo.findById(actor, input.primaryTeacherId);
       assertValidPrimaryTeacher(teacher, branchId);
+    }
+
+    if (input.startingBookId && this.bookRepo) {
+      const startingBook = await this.bookRepo.findById(actor, input.startingBookId);
+      if (!startingBook) {
+        throw new BookNotFoundError(input.startingBookId);
+      }
+      if (!startingBook.isActive) {
+        throw new BookInactiveError(startingBook.bookCode);
+      }
     }
 
     if (input.nis) {
@@ -282,6 +298,20 @@ export class StudentsService {
       const grade = await this.gradeRepo.findById(actor, input.activeSakamotoGradeId);
       if (!grade) {
         throw new CurriculumGradeNotFoundError(input.activeSakamotoGradeId);
+      }
+    }
+
+    if (
+      input.startingBookId &&
+      input.startingBookId !== current.startingBookId &&
+      this.bookRepo
+    ) {
+      const startingBook = await this.bookRepo.findById(actor, input.startingBookId);
+      if (!startingBook) {
+        throw new BookNotFoundError(input.startingBookId);
+      }
+      if (!startingBook.isActive) {
+        throw new BookInactiveError(startingBook.bookCode);
       }
     }
 

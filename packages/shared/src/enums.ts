@@ -74,6 +74,21 @@ export const FORMAL_SCHOOL_GRADES = [
 export type FormalSchoolGrade = (typeof FORMAL_SCHOOL_GRADES)[number];
 
 export const DEFAULT_MAX_SLOT_CAPACITY = 5;
+export const DEFAULT_STAR_BOOK_MIN_REGULAR_BOOKS = 10;
+
+export const BOOK_CATEGORIES = [
+  'REGULAR',
+  'STAR_BOOK',
+  'FUN_BOOK',
+  'SERIOUS_BOOK',
+  'BASIC',
+  'STANDARD',
+  'REVIEW',
+] as const;
+export type BookCategory = (typeof BOOK_CATEGORIES)[number];
+
+export const BOOK_TOPIC_KINDS = ['MATERI', 'EHB', 'REVIEW', 'TES'] as const;
+export type BookTopicKind = (typeof BOOK_TOPIC_KINDS)[number];
 
 export const STORAGE_CATEGORIES = [
   'BRANCH_LOGO',

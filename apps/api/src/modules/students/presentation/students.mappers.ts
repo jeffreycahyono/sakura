@@ -180,6 +180,8 @@ export function mapStudentToDto(
       ? { uptWorksheetSignedUrl: options.uptWorksheetSignedUrl ?? null }
       : {}),
     startingBookId: entity.startingBookId,
+    startingBookCode: entity.startingBookCode ?? null,
+    startingBookTitle: entity.startingBookTitle ?? null,
     sessionCreditBalance: entity.sessionCreditBalance,
     rewardPointBalance: entity.rewardPointBalance,
     createdAt: entity.createdAt.toISOString(),

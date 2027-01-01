@@ -23,13 +23,10 @@ Halaman ini menghimpun seluruh berkas mentah (*raw reference files*) yang disaji
 
 ---
 
-## 3. Master Katalog Kurikulum Buku Sakamoto (`.tsv`)
+## 3. Master Katalog Kurikulum Buku Sakamoto
 
-| Jenjang | Jumlah Baris | Keterangan | Berkas |
-| :--- | :---: | :--- | :--- |
-| **TK** | 35 | Modul *Fun Book* & *Serious Book* untuk siswa pra-SD | [TK.tsv](/files/buku-sakamoto/TK.tsv) |
-| **SD (Grade 1–6)** | 94 | Modul buku reguler (`WHN`, `HCF`, `LCM`, `MSR`, `SHP`, dll.) & Buku Bintang | [SD.tsv](/files/buku-sakamoto/SD.tsv) |
-| **SMP (Grade 7–9)** | 264 | Modul tingkat lanjutan (`BSC`, `STD`, `REV`) | [SMP.tsv](/files/buku-sakamoto/SMP.tsv) |
+> **Catatan:** Berkas `.tsv` lama (`TK.tsv`, `SD.tsv`, `SMP.tsv`) telah dihapus karena sudah usang (*obsolete*). Sumber acuan terbaru dikelola di Google Sheets pada tab **`MASTER BUKU`** dan **`MASTER MATERI`**:
+> - [Google Sheets — Master Kurikulum Sakamoto](https://docs.google.com/spreadsheets/d/1fjflOIGDkk2XWIzLAI8bgoNsRfncFigOmTp8yvWunmc/edit?gid=1822351658#gid=1822351658)
 
 ---
 

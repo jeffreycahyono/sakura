@@ -1,6 +1,7 @@
 export * from './branding.js';
 export * from './enums.js';
 export * from './domain/auth.js';
+export * from './domain/curriculum.js';
 export * from './domain/organization.js';
 export * from './domain/storage.js';
 export * from './domain/students.js';
@@ -8,6 +9,7 @@ export * from './domain/student-sync.js';
 export * from './domain/whatsapp.js';
 export * from './schemas/auth.js';
 export * from './schemas/common.js';
+export * from './schemas/curriculum.js';
 export * from './schemas/organization.js';
 export * from './schemas/storage.js';
 export * from './schemas/students.js';

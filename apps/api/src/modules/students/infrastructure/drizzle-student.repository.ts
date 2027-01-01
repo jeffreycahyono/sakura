@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  books,
   branches,
   curriculumGrades,
   parentMembers,
@@ -124,6 +125,8 @@ const studentSelectFields = {
   uptNotes: students.uptNotes,
   uptWorksheetUrl: students.uptWorksheetUrl,
   startingBookId: students.startingBookId,
+  startingBookCode: books.bookCode,
+  startingBookTitle: books.title,
   sessionCreditBalance: students.sessionCreditBalance,
   rewardPointBalance: students.rewardPointBalance,
   createdAt: students.createdAt,
@@ -300,6 +303,7 @@ export class DrizzleStudentRepository implements StudentRepository {
         .innerJoin(branches, eq(students.branchId, branches.id))
         .innerJoin(parents, eq(students.parentId, parents.id))
         .innerJoin(curriculumGrades, eq(students.activeSakamotoGradeId, curriculumGrades.id))
+        .leftJoin(books, eq(students.startingBookId, books.id))
         .leftJoin(primaryTeacherAlias, eq(students.primaryTeacherId, primaryTeacherAlias.id))
         .where(whereClause)
         .orderBy(asc(students.fullName))
@@ -335,6 +339,7 @@ export class DrizzleStudentRepository implements StudentRepository {
         .innerJoin(branches, eq(students.branchId, branches.id))
         .innerJoin(parents, eq(students.parentId, parents.id))
         .innerJoin(curriculumGrades, eq(students.activeSakamotoGradeId, curriculumGrades.id))
+        .leftJoin(books, eq(students.startingBookId, books.id))
         .leftJoin(primaryTeacherAlias, eq(students.primaryTeacherId, primaryTeacherAlias.id))
         .where(and(...conditions))
         .limit(1);

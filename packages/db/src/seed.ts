@@ -4,6 +4,7 @@ import { eq, sql } from 'drizzle-orm';
 import { createDbClient } from './client.js';
 import {
   authAccounts,
+  books,
   branches,
   curriculumGrades,
   parentMembers,
@@ -12,6 +13,7 @@ import {
   students,
   users,
 } from './schema/index.js';
+import { seedCurriculumCatalog } from './seeds/curriculum-catalog.js';
 
 const DEFAULT_MIGRATION_URL = 'postgresql://postgres:postgres@localhost:5432/sakura_dev';
 const DEFAULT_SUPER_ADMIN_EMAIL = 'jeffreycahyono@gmail.com';
@@ -213,6 +215,12 @@ async function main() {
         },
       ])
       .onConflictDoNothing({ target: curriculumGrades.code });
+
+    // 2b. Canonical Sakamoto Pusat books & topics (all environments, idempotent)
+    const catalogSummary = await seedCurriculumCatalog(db);
+    console.log(
+      `[sakura-db] Seeded canonical curriculum catalog (${catalogSummary.booksAttempted} books, ${catalogSummary.topicsAttempted} topics).`,
+    );
 
     // 3. Rooms for TKI only (KBP intentionally has 0 rooms to showcase optional rooms per qa.md)
     await db
@@ -490,6 +498,12 @@ async function main() {
       }
 
       if (parentRaraId && gradeSd4 && gradeTk) {
+        const [fb1Book] = await db
+          .select({ id: books.id })
+          .from(books)
+          .where(eq(books.bookCode, 'FB-1'))
+          .limit(1);
+
         await db
           .insert(students)
           .values([
@@ -534,6 +548,7 @@ async function main() {
               uptTestedAt: null,
               isUptExempt: true,
               uptNotes: 'Siswa TK baru; langsung mulai dari Fun Book 1 (tanpa UPT).',
+              startingBookId: fb1Book?.id ?? null,
             },
           ])
           .onConflictDoNothing();

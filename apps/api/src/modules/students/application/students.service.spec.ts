@@ -10,6 +10,8 @@ import {
 import type {
   CurriculumGradeEntity,
   CurriculumGradeRepository,
+} from '../../curriculum/domain/curriculum.repositories';
+import type {
   ParentDetailEntity,
   ParentRepository,
   StudentDetailEntity,
@@ -144,11 +146,15 @@ describe('StudentsService', () => {
 
     const gradeRepo = {
       findAll: vi.fn(),
+      findAllWithStats: vi.fn(),
       findById: vi.fn().mockImplementation(async (_actor, id: string) => {
         if (id === GRADE_G3_ID) return makeGrade(GRADE_G3_ID, 'SD_G3', 3);
         if (id === GRADE_G4_ID) return makeGrade(GRADE_G4_ID, 'SD_G4', 4);
         return null;
       }),
+      findByIdWithStats: vi.fn(),
+      findByCode: vi.fn(),
+      update: vi.fn(),
     } as unknown as CurriculumGradeRepository;
 
     const branchRepo = {

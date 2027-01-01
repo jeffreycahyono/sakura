@@ -17,7 +17,7 @@ Dokumen ini memetakan secara menyeluruh **sistem kerja operasional (*as-is* & *h
 | **Wawancara Klien Sesi 2 — Q&A & Harmonisasi (29 Okt 2026)** | [2026-10-29-Minute-of-Meeting-Sakamoto-QA.md](/interviews/2026-10-29-mom-qa/), [2026-10-29-Sakamoto-Q&A.txt](/files/interviews/2026-10-29-Sakamoto-QA.txt) | **Vanny** (Owner), **Dina** (Admin TKI), **Bella** (Admin KBP), **Jeff** (System Analyst) |
 | **Panduan Wawancara Awal** | `client-interview-checklist.md` (arsip) | Daftar periksa domain kebutuhan sistem |
 | **Sampel Rapor Bulanan (TKI & KBP)** | [Monthly_Report_Leandra_Mathilda_Kaurrany_10_2026.md](/sample-reports/leandra-oktober-2026/), [Analisis-Monthly-Report-Leandra.md](/sample-reports/analisis-monthly-report-leandra/), [David Prasaja Yunus.md](/sample-reports/david-agustus-2026/) | Standar acuan rapor (*Golden Reference* TKI Okt 2026 vs. format KBP Agt 2026) |
-| **Master Katalog Kurikulum Buku** | [TK.tsv](/files/buku-sakamoto/TK.tsv), [SD.tsv](/files/buku-sakamoto/SD.tsv), [SMP.tsv](/files/buku-sakamoto/SMP.tsv) | Kode modul, judul buku, tingkat, dan daftar isi submateri halaman |
+| **Master Katalog Kurikulum Buku** | [Google Sheets (`MASTER BUKU` & `MASTER MATERI`)](https://docs.google.com/spreadsheets/d/1fjflOIGDkk2XWIzLAI8bgoNsRfncFigOmTp8yvWunmc/edit?gid=1822351658#gid=1822351658) | Kode modul, judul buku, tingkat, dan daftar isi submateri halaman |
 | **Sampel Administrasi Excel Operasional** | [siswa.tsv](/files/excel-admin-samples/siswa.tsv), [pembayaran-biaya-kursus-2026.tsv](/files/excel-admin-samples/pembayaran-biaya-kursus-2026.tsv), [pelunasan.tsv](/files/excel-admin-samples/pelunasan.tsv), [invoice.tsv](/files/excel-admin-samples/invoice.tsv), [EHB.tsv](/files/excel-admin-samples/EHB.tsv), [sertifikat.tsv](/files/excel-admin-samples/sertifikat.tsv), [get-student.tsv](/files/excel-admin-samples/get-student.tsv) | Data riil administrasi siswa, tagihan, kupon, EHB, sertifikat, dan insentif referral |
 
 ---
@@ -223,7 +223,7 @@ flowchart TD
 ## 4. Struktur Kurikulum, Katalog Modul Buku & Dinamika Pembelajaran
 
 ### 4.1 Klasifikasi Katalog Buku Berdasarkan Jenjang
-Berdasarkan wawancara serta verifikasi berkas master katalog ([TK.tsv](/files/buku-sakamoto/TK.tsv), [SD.tsv](/files/buku-sakamoto/SD.tsv), [SMP.tsv](/files/buku-sakamoto/SMP.tsv)), kurikulum Sakamoto terstruktur sebagai berikut:
+Berdasarkan wawancara serta verifikasi master katalog terbaru ([Google Sheets `MASTER BUKU` & `MASTER MATERI`](https://docs.google.com/spreadsheets/d/1fjflOIGDkk2XWIzLAI8bgoNsRfncFigOmTp8yvWunmc/edit?gid=1822351658#gid=1822351658)), kurikulum Sakamoto terstruktur sebagai berikut:
 
 | Jenjang | Populasi & Seri Modul | Struktur Materi & Aturan Khusus |
 | :--- | :--- | :--- |

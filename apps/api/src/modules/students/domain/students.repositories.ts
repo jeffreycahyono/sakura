@@ -201,6 +201,8 @@ export interface StudentEntity {
   uptNotes: string | null;
   uptWorksheetUrl: string | null;
   startingBookId: string | null;
+  startingBookCode?: string | null;
+  startingBookTitle?: string | null;
   sessionCreditBalance: number;
   rewardPointBalance: number;
   createdAt: Date;

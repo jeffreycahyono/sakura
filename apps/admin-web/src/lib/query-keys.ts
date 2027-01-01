@@ -1,4 +1,5 @@
 import type {
+  ListBooksQuery,
   ListBranchesQuery,
   ListImpersonationAuditQuery,
   ListImpersonationTargetsQuery,
@@ -11,6 +12,7 @@ import type {
   ListWhatsappConversationsQuery,
   ListWhatsappMessagesQuery,
   ListWhatsappTemplatesQuery,
+  LookupBookTopicsQuery,
 } from '@sakura/shared';
 
 export const queryKeys = {
@@ -47,6 +49,12 @@ export const queryKeys = {
   curriculum: {
     all: ['curriculum'] as const,
     grades: ['curriculum', 'grades'] as const,
+    gradeDetail: (id: string) => ['curriculum', 'grades', id] as const,
+    books: (query?: Partial<ListBooksQuery>) => ['curriculum', 'books', query ?? {}] as const,
+    bookDetail: (id: string) => ['curriculum', 'books', 'detail', id] as const,
+    topics: (bookId: string) => ['curriculum', 'topics', bookId] as const,
+    topicLookup: (bookId: string, query: Partial<LookupBookTopicsQuery> & { pageStart: number }) =>
+      ['curriculum', 'topics', bookId, 'lookup', query] as const,
   },
   parents: {
     all: ['parents'] as const,

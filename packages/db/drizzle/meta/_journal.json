@@ -85,6 +85,34 @@
       "when": 1767177100000,
       "tag": "0011_update_wa_templates_branding",
       "breakpoints": false
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1767264000000,
+      "tag": "0012_domain3_curriculum_books_topics",
+      "breakpoints": false
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1767264100000,
+      "tag": "0013_seed_curriculum_catalog",
+      "breakpoints": false
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1767350400000,
+      "tag": "0014_domain3_revise_books_language_scope",
+      "breakpoints": false
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1767350500000,
+      "tag": "0015_reseed_master_curriculum_catalog",
+      "breakpoints": false
     }
   ]
 }

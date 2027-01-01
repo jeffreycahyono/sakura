@@ -593,13 +593,14 @@ Mendefinisikan tingkat kurikulum beserta parameter warna cover buku dan syarat k
 | `created_at` | `TIMESTAMPTZ` | Ya | `NOW()` | Waktu pembuatan baris. |
 
 #### 8. Tabel `books` (Master Katalog Buku Modul Sakamoto)
-Memuat seluruh buku TK (`TK.tsv`), SD (`SD.tsv` + Buku Bintang), dan SMP (`SMP.tsv`).
+Memuat seluruh buku TK, SD (Reguler + Buku Bintang), dan SMP per kombinasi **Tingkat + Bahasa + Kode Buku** dari sumber master terbaru ([Google Sheets `MASTER BUKU` & `MASTER MATERI`](https://docs.google.com/spreadsheets/d/1fjflOIGDkk2XWIzLAI8bgoNsRfncFigOmTp8yvWunmc/edit?gid=1822351658#gid=1822351658)).
 
 | Nama Kolom | Tipe PostgreSQL | Wajib | Default | Keterangan & Aturan Bisnis |
 | :--- | :--- | :---: | :--- | :--- |
 | `id` | `UUID` | Ya | `gen_random_uuid()` | Primary Key. |
 | `curriculum_grade_id` | `UUID` | Ya | — | `FK -> curriculum_grades(id)`. |
-| `book_code` | `VARCHAR(30)` | Ya | — | `UNIQUE`. Kode resmi modul (contoh: `'FB-1'`, `'WHN-01'`, `'HCF-01'`, `'LCM-01'`, `'BSC-01'`). |
+| `book_language` | `book_language_enum` | Ya | `'ID'` | Bahasa edisi buku (`'ID'`, `'EN'`, `'BILINGUAL'`). Bagian dari kunci unik komposit. |
+| `book_code` | `VARCHAR(30)` | Ya | — | Kode resmi modul (contoh: `'FB-1'`, `'WHN-01'`, `'DEC-01'`, `'S&D-01'`, `'BSC-01'`). `UNIQUE (curriculum_grade_id, book_language, book_code)`. |
 | `subject_prefix` | `VARCHAR(15)` | Ya | — | Kode singkatan rumpun topik (`'WHN'`, `'MSR'`, `'SHP'`, `'HCF'`, `'LCM'`, `'FB'`, `'BSC'`, `'STD'`, `'REV'`). |
 | `serial_number` | `SMALLINT` | Tidak | `NULL` | Nomor seri buku dalam rumpunnya (contoh: `34` pada `WHN-34`). |
 | `title` | `VARCHAR(200)` | Ya | — | Judul resmi buku (contoh: `'Whole Numbers <1>'`, `'Factors'`, `'FUN BOOK - 1'`). |
@@ -607,24 +608,26 @@ Memuat seluruh buku TK (`TK.tsv`), SD (`SD.tsv` + Buku Bintang), dan SMP (`SMP.t
 | `is_star_book` | `BOOLEAN` | Ya | `FALSE` | Penanda eksplisit Buku Bintang pengayaan (prasyarat minimal 10 buku reguler tuntas). |
 | `has_ehb_test` | `BOOLEAN` | Ya | `TRUE` | `TRUE` untuk SD & SMP; `FALSE` untuk TK. |
 | `total_pages` | `SMALLINT` | Tidak | `NULL` | Jumlah halaman total buku. |
-| `sequence_order` | `SMALLINT` | Ya | `1` | Urutan rekomendasi pengerjaan buku di dalam tingkatnya. |
+| `sequence_order` | `SMALLINT` | Ya | `1` | Urutan rekomendasi pengerjaan buku di dalam tingkat & bahasanya. |
+| `notes` | `TEXT` | Tidak | `NULL` | Keterangan tambahan buku (`Keterangan` pada sheet `MASTER BUKU`). |
 | `is_active` | `BOOLEAN` | Ya | `TRUE` | Status aktif modul dalam kurikulum. |
 | `created_at` | `TIMESTAMPTZ` | Ya | `NOW()` | Waktu pembuatan baris. |
 | `updated_at` | `TIMESTAMPTZ` | Ya | `NOW()` | Waktu pembaruan terakhir. |
 
-#### 9. Tabel `book_topics` (Master Daftar Isi / Submateri Halaman Buku)
-Digunakan oleh formulir log harian guru untuk **menarik teks submateri secara otomatis** ketika guru menginput rentang halaman yang dipelajari siswa.
+#### 9. Tabel `book_topics` (Master Daftar Isi / Submateri Halaman Buku — Option B)
+Digunakan oleh formulir log harian guru untuk **menarik teks submateri secara otomatis** ketika guru menginput rentang halaman yang dipelajari siswa. Karena setiap edisi bahasa memiliki baris buku sendiri di `books`, setiap baris submateri hanya menyimpan satu kolom `title`.
 
 | Nama Kolom | Tipe PostgreSQL | Wajib | Default | Keterangan & Aturan Bisnis |
 | :--- | :--- | :---: | :--- | :--- |
 | `id` | `UUID` | Ya | `gen_random_uuid()` | Primary Key. |
 | `book_id` | `UUID` | Ya | — | `FK -> books(id) ON DELETE CASCADE`. |
 | `topic_number` | `SMALLINT` | Ya | — | Nomor urut bab/submateri pada daftar isi (`UNIQUE (book_id, topic_number)`). |
-| `title_id` | `TEXT` | Ya | — | Judul submateri versi Bahasa Indonesia (contoh: `'Cara Mendapatkan Kelipatan Utama 8, 9, 10, 11 dan 25'`). |
-| `title_en` | `TEXT` | Tidak | `NULL` | Judul submateri versi English untuk lokalisasi rapor berbahasa Inggris. |
+| `title` | `TEXT` | Ya | — | Judul submateri sesuai bahasa buku induknya. |
 | `start_page` | `SMALLINT` | Ya | — | `CHECK (start_page > 0)`. Halaman awal dimulainya submateri. |
 | `end_page` | `SMALLINT` | Tidak | `NULL` | `CHECK (end_page IS NULL OR end_page >= start_page)`. Halaman akhir submateri. |
-| `is_ehb_section` | `BOOLEAN` | Ya | `FALSE` | `TRUE` bila baris ini adalah halaman *Evaluasi Hasil Belajar* di penghujung buku. |
+| `topic_kind` | `book_topic_kind_enum` | Ya | `'MATERI'` | Jenis bagian (`'MATERI'`, `'EHB'`, `'REVIEW'`, `'TES'`) dari kolom `Jenis` sheet `MASTER MATERI`. |
+| `is_ehb_section` | `BOOLEAN` | Ya | `FALSE` | `TRUE` bila `topic_kind IN ('EHB', 'TES')`. |
+| `notes` | `TEXT` | Tidak | `NULL` | Catatan opsional dari kolom `Catatan` sheet `MASTER MATERI`. |
 | `created_at` | `TIMESTAMPTZ` | Ya | `NOW()` | Waktu pembuatan baris. |
 
 ---
@@ -1458,6 +1461,15 @@ Untuk menjamin kecepatan kueri serta ketepatan aturan bisnis di PostgreSQL, beri
 -- 1. Pencarian cepat submateri daftar isi dari rentang halaman pada input harian guru
 CREATE INDEX idx_book_topics_page_lookup
     ON book_topics (book_id, start_page, end_page);
+
+-- 1b. Keunikan buku komposit (tingkat, bahasa, kode) case-insensitive, pencarian trigram katalog & FK buku mulai siswa (migrasi 0012 + 0014)
+CREATE UNIQUE INDEX uq_books_grade_lang_code_upper ON books (curriculum_grade_id, book_language, UPPER(book_code));
+CREATE INDEX idx_books_grade_lang_seq ON books (curriculum_grade_id, book_language, sequence_order);
+CREATE INDEX idx_books_code_trgm ON books USING GIN (book_code gin_trgm_ops);
+CREATE INDEX idx_books_title_trgm ON books USING GIN (title gin_trgm_ops);
+CREATE INDEX idx_books_prefix_trgm ON books USING GIN (subject_prefix gin_trgm_ops);
+CREATE INDEX idx_book_topics_title_trgm ON book_topics USING GIN (title gin_trgm_ops);
+CREATE INDEX idx_students_starting_book ON students (starting_book_id) WHERE starting_book_id IS NOT NULL;
 
 -- 2. Partial Unique Index: mencegah siswa memiliki 2 jadwal rutin aktif di slot yang sama
 CREATE UNIQUE INDEX uq_active_student_recurring_slot

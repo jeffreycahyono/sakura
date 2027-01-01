@@ -1,6 +1,8 @@
 import { pgEnum } from 'drizzle-orm/pg-core';
 import {
+  BOOK_CATEGORIES,
   BOOK_LANGUAGES,
+  BOOK_TOPIC_KINDS,
   CLASS_TYPES,
   PARENT_RELATIONSHIPS,
   SCHOOL_LEVELS,
@@ -20,6 +22,8 @@ import {
 export const userRoleEnum = pgEnum('user_role_enum', USER_ROLES);
 export const schoolLevelEnum = pgEnum('school_level_enum', SCHOOL_LEVELS);
 export const bookLanguageEnum = pgEnum('book_language_enum', BOOK_LANGUAGES);
+export const bookCategoryEnum = pgEnum('book_category_enum', BOOK_CATEGORIES);
+export const bookTopicKindEnum = pgEnum('book_topic_kind_enum', BOOK_TOPIC_KINDS);
 export const classTypeEnum = pgEnum('class_type_enum', CLASS_TYPES);
 export const studentStatusEnum = pgEnum('student_status_enum', STUDENT_STATUSES);
 export const parentRelationshipEnum = pgEnum('parent_relationship_enum', PARENT_RELATIONSHIPS);

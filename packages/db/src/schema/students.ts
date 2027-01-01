@@ -15,7 +15,7 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { curriculumGrades } from './curriculum.js';
+import { books, curriculumGrades } from './curriculum.js';
 import {
   bookLanguageEnum,
   classTypeEnum,
@@ -115,7 +115,9 @@ export const students = pgTable(
     isUptExempt: boolean('is_upt_exempt').notNull().default(false),
     uptNotes: text('upt_notes'),
     uptWorksheetUrl: text('upt_worksheet_url'),
-    startingBookId: uuid('starting_book_id'),
+    startingBookId: uuid('starting_book_id').references(() => books.id, {
+      onDelete: 'set null',
+    }),
     sessionCreditBalance: integer('session_credit_balance').notNull().default(0),
     rewardPointBalance: integer('reward_point_balance').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -138,6 +140,9 @@ export const students = pgTable(
     index('idx_students_full_name_trgm').using('gin', sql`${table.fullName} gin_trgm_ops`),
     index('idx_students_nickname_trgm').using('gin', sql`${table.nickname} gin_trgm_ops`),
     index('idx_students_nis_trgm').using('gin', sql`${table.nis} gin_trgm_ops`),
+    index('idx_students_starting_book')
+      .on(table.startingBookId)
+      .where(sql`${table.startingBookId} IS NOT NULL`),
   ],
 );
 
@@ -196,6 +201,10 @@ export const studentsRelations = relations(students, ({ one, many }) => ({
   activeSakamotoGrade: one(curriculumGrades, {
     fields: [students.activeSakamotoGradeId],
     references: [curriculumGrades.id],
+  }),
+  startingBook: one(books, {
+    fields: [students.startingBookId],
+    references: [books.id],
   }),
   branchTransfers: many(studentBranchTransfers),
 }));

@@ -21,6 +21,7 @@ import {
 } from '@sakura/shared';
 import { z } from 'zod';
 import { createAuthApiModules } from './auth.js';
+import { createCurriculumApiModule } from './curriculum.js';
 import { createHttpClient, type HttpClientConfig } from './http.js';
 import { createNotificationsApiModule } from './notifications.js';
 import { createPushApiModule } from './push.js';
@@ -46,6 +47,7 @@ export function createSakuraApiClient(config: HttpClientConfig) {
   const { request } = createHttpClient(config);
   const authModules = createAuthApiModules(request, config.baseUrl);
   const storageModule = createStorageApiModule(request);
+  const curriculumModule = createCurriculumApiModule(request);
   const studentsModules = createStudentsApiModules(request);
   const whatsappModule = createWhatsappApiModule(request);
   const notificationsModule = createNotificationsApiModule(request);
@@ -54,6 +56,7 @@ export function createSakuraApiClient(config: HttpClientConfig) {
   return {
     ...authModules,
     ...storageModule,
+    curriculum: curriculumModule,
     ...studentsModules,
     ...whatsappModule,
     ...notificationsModule,

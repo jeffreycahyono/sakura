@@ -8,6 +8,8 @@ import { LoginPage } from './features/auth/login-page';
 import { ParentPortalPreviewPage } from './features/auth/parent-portal-preview-page';
 import { ProtectedRoute } from './features/auth/protected-route';
 import { TeacherHomePage } from './features/auth/teacher-home-page';
+import { BookDetailPage } from './features/curriculum/pages/book-detail-page';
+import { CurriculumPage } from './features/curriculum/pages/curriculum-page';
 import { BranchDetailPage } from './features/organization/pages/branch-detail-page';
 import { BranchesPage } from './features/organization/pages/branches-page';
 import { OverviewPage } from './features/organization/pages/overview-page';
@@ -114,6 +116,22 @@ export function App() {
                 element={
                   <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'OWNER', 'BRANCH_ADMIN', 'TEACHER']}>
                     <StudentDetailPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/curriculum"
+                element={
+                  <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'OWNER', 'BRANCH_ADMIN', 'TEACHER']}>
+                    <CurriculumPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/curriculum/books/:id"
+                element={
+                  <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'OWNER', 'BRANCH_ADMIN', 'TEACHER']}>
+                    <BookDetailPage />
                   </ProtectedRoute>
                 }
               />

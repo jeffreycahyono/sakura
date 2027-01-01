@@ -84,10 +84,14 @@ export function StudentFormDialog({
   const [hasSecondInlineGuardian, setHasSecondInlineGuardian] = useState(false);
   const [parentSearch, setParentSearch] = useState('');
   const [debouncedParentSearch, setDebouncedParentSearch] = useState('');
+  const [bookSearch, setBookSearch] = useState('');
+  const [debouncedBookSearch, setDebouncedBookSearch] = useState('');
+  const [showAllGradeBooks, setShowAllGradeBooks] = useState(false);
   const [uptPreviewUrl, setUptPreviewUrl] = useState<string | null>(null);
   const [isUploadingUpt, setIsUploadingUpt] = useState(false);
   const [uptUploadError, setUptUploadError] = useState<string | null>(null);
   const parentOptionCacheRef = useRef<Map<string, ComboboxOption>>(new Map());
+  const bookOptionCacheRef = useRef<Map<string, ComboboxOption>>(new Map());
 
   const defaultBranchId = lockedBranchId ?? branches[0]?.id ?? '';
   const defaultGradeId = grades.find((g) => g.code === 'SD_G1')?.id ?? grades[0]?.id ?? '';
@@ -122,6 +126,7 @@ export function StudentFormDialog({
       isUptExempt: false,
       uptNotes: '',
       uptWorksheetUrl: '',
+      startingBookId: null,
     },
   });
 
@@ -131,6 +136,9 @@ export function StudentFormDialog({
     setHasSecondInlineGuardian(false);
     setParentSearch('');
     setDebouncedParentSearch('');
+    setBookSearch('');
+    setDebouncedBookSearch('');
+    setShowAllGradeBooks(false);
 
     if (editingStudent) {
       setParentMode('existing');
@@ -156,6 +164,7 @@ export function StudentFormDialog({
         isUptExempt: editingStudent.isUptExempt,
         uptNotes: editingStudent.uptNotes ?? '',
         uptWorksheetUrl: editingStudent.uptWorksheetUrl ?? '',
+        startingBookId: editingStudent.startingBookId ?? null,
       });
     } else {
       setParentMode(defaultParentId || parents.length > 0 ? 'existing' : 'new');
@@ -201,6 +210,7 @@ export function StudentFormDialog({
         isUptExempt: false,
         uptNotes: '',
         uptWorksheetUrl: '',
+        startingBookId: null,
       });
     }
   }, [
@@ -234,6 +244,82 @@ export function StudentFormDialog({
   const isUptExempt = watch('isUptExempt') ?? false;
   const watchedUptWorksheetUrl = watch('uptWorksheetUrl');
   const uptWorksheetUrl = typeof watchedUptWorksheetUrl === 'string' ? watchedUptWorksheetUrl : '';
+  const watchedStartingBookId = watch('startingBookId');
+  const selectedStartingBookId =
+    typeof watchedStartingBookId === 'string' && watchedStartingBookId.length > 0
+      ? watchedStartingBookId
+      : null;
+
+  useEffect(() => {
+    const trimmed = bookSearch.trim();
+    if (!trimmed) {
+      setDebouncedBookSearch('');
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setDebouncedBookSearch(trimmed);
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [bookSearch]);
+
+  const startingBookQuery = useQuery({
+    queryKey: queryKeys.curriculum.books({
+      page: 1,
+      pageSize: 30,
+      isActive: true,
+      ...(!showAllGradeBooks && activeSakamotoGradeId
+        ? { curriculumGradeId: activeSakamotoGradeId }
+        : {}),
+      ...(!showAllGradeBooks && bookLanguage ? { bookLanguage } : {}),
+      ...(debouncedBookSearch ? { search: debouncedBookSearch } : {}),
+    }),
+    queryFn: () =>
+      sakuraApi.curriculum.listBooks({
+        page: 1,
+        pageSize: 30,
+        isActive: true,
+        ...(!showAllGradeBooks && activeSakamotoGradeId
+          ? { curriculumGradeId: activeSakamotoGradeId }
+          : {}),
+        ...(!showAllGradeBooks && bookLanguage ? { bookLanguage } : {}),
+        ...(debouncedBookSearch ? { search: debouncedBookSearch } : {}),
+      }),
+    enabled: open,
+  });
+
+  const bookOptions = useMemo<ComboboxOption[]>(() => {
+    const opts = (startingBookQuery.data?.data ?? []).map((b) => ({
+      value: b.id,
+      label: `${b.bookCode} — ${b.title}`,
+      badges: [
+        b.curriculumGradeName,
+        b.bookLanguage,
+        b.isStarBook ? 'Buku Bintang' : b.subjectPrefix,
+      ],
+      searchText: `${b.bookCode} ${b.title} ${b.subjectPrefix}`,
+    }));
+    for (const opt of opts) {
+      bookOptionCacheRef.current.set(opt.value, opt);
+    }
+    return opts;
+  }, [startingBookQuery.data]);
+
+  const selectedBookOption = useMemo<ComboboxOption | null>(() => {
+    if (!selectedStartingBookId) return null;
+    const fromList = bookOptions.find((o) => o.value === selectedStartingBookId);
+    if (fromList) return fromList;
+    const cached = bookOptionCacheRef.current.get(selectedStartingBookId);
+    if (cached) return cached;
+    if (editingStudent && editingStudent.startingBookId === selectedStartingBookId) {
+      return {
+        value: editingStudent.startingBookId,
+        label: editingStudent.startingBookCode
+          ? `${editingStudent.startingBookCode} — ${editingStudent.startingBookTitle ?? ''}`.trim()
+          : editingStudent.startingBookId,
+      };
+    }
+    return null;
+  }, [selectedStartingBookId, bookOptions, editingStudent]);
 
   useEffect(() => {
     const trimmed = parentSearch.trim();
@@ -491,6 +577,7 @@ export function StudentFormDialog({
                 isUptExempt: values.isUptExempt,
                 uptNotes: values.uptNotes ?? null,
                 uptWorksheetUrl: values.uptWorksheetUrl ?? null,
+                startingBookId: values.startingBookId ?? null,
               });
             } else {
               await onCreate(values);
@@ -949,6 +1036,38 @@ export function StudentFormDialog({
                 )}
               </div>
             )}
+
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label htmlFor="student-starting-book">Buku Mulai Awal (Hasil UPT)</Label>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-[var(--muted-foreground)]">
+                  <input
+                    type="checkbox"
+                    checked={showAllGradeBooks}
+                    onChange={(e) => setShowAllGradeBooks(e.target.checked)}
+                  />
+                  Tampilkan semua tingkat &amp; bahasa
+                </label>
+              </div>
+              <Combobox
+                id="student-starting-book"
+                value={selectedStartingBookId}
+                onValueChange={(nextId) => {
+                  setValue('startingBookId', nextId, { shouldValidate: true, shouldDirty: true });
+                }}
+                options={bookOptions}
+                selectedOption={selectedBookOption}
+                placeholder="Pilih buku awal siswa..."
+                searchPlaceholder="Cari kode buku atau judul (mis. WHN-01, FB-1)..."
+                searchValue={bookSearch}
+                onSearchChange={setBookSearch}
+                shouldFilter={false}
+                isLoading={startingBookQuery.isFetching}
+                allowClear
+                clearLabel="Kosongkan buku mulai"
+                emptyTitle="Belum ada buku aktif pada filter ini."
+              />
+            </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="student-upt-notes">Catatan Diagnosis UPT (Internal)</Label>

@@ -1,6 +1,5 @@
 import {
   aiSuggestMappingResponseSchema,
-  curriculumGradeListResponseSchema,
   extractSyncSourceResponseSchema,
   googleSheetInspectResponseSchema,
   paginatedParentsResponseSchema,
@@ -19,7 +18,6 @@ import {
   type CreateParentFormInput,
   type CreateParentMemberFormInput,
   type CreateStudentFormInput,
-  type CurriculumGradeDto,
   type ExtractSyncSourceInput,
   type ExtractSyncSourceResponse,
   type GoogleSheetInspectInput,
@@ -50,10 +48,6 @@ type RequestFn = ReturnType<typeof createHttpClient>['request'];
 
 export function createStudentsApiModules(request: RequestFn) {
   return {
-    curriculum: {
-      listGrades: (): Promise<CurriculumGradeDto[]> =>
-        request('/api/v1/curriculum/grades', { method: 'GET' }, curriculumGradeListResponseSchema),
-    },
     parents: {
       list: (query?: Partial<ListParentsQuery>): Promise<PaginatedParentsResponse> =>
         request(

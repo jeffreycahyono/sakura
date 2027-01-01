@@ -145,27 +145,14 @@ const optionalIsoDate = z.preprocess(
 );
 
 // ---------------------------------------------------------------------------
-// Curriculum Grades (bootstrap reference for Domain 2 -> Domain 3 FK seam)
+// Curriculum Grades (re-exported from ./curriculum.js for backward compat)
 // ---------------------------------------------------------------------------
 
-export const curriculumGradeSchema = z.object({
-  id: z.string().uuid(),
-  code: z.string(),
-  name: z.string(),
-  schoolLevel: z.enum(SCHOOL_LEVELS),
-  gradeOrder: z.number().int().min(0),
-  coverColorName: z.string().nullable(),
-  coverColorHex: z.string().nullable(),
-  targetBooksPerYear: z.number().int().nullable(),
-  hasOfficialCertificate: z.boolean(),
-  minCouponsForCert: z.number().int().min(0),
-  minRegularBooksForCert: z.number().int().min(0),
-  minStarBooksForCert: z.number().int().min(0),
-  createdAt: z.string(),
-});
-export type CurriculumGradeDto = z.infer<typeof curriculumGradeSchema>;
-
-export const curriculumGradeListResponseSchema = z.array(curriculumGradeSchema);
+export {
+  curriculumGradeSchema,
+  curriculumGradeListResponseSchema,
+  type CurriculumGradeDto,
+} from './curriculum.js';
 
 // ---------------------------------------------------------------------------
 // Shared child summary (used inside Parent detail & Student siblings)
@@ -429,6 +416,8 @@ export const studentSchema = z.object({
   uptWorksheetUrl: z.string().nullable(),
   uptWorksheetSignedUrl: z.string().nullable().optional(),
   startingBookId: z.string().uuid().nullable(),
+  startingBookCode: z.string().nullable().optional(),
+  startingBookTitle: z.string().nullable().optional(),
   sessionCreditBalance: z.number().int(),
   rewardPointBalance: z.number().int(),
   createdAt: z.string(),

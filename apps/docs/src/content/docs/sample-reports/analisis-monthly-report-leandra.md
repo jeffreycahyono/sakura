@@ -265,7 +265,7 @@ Tabel berikut memetakan setiap elemen pada Rapor Leandra ke sumber data riil di 
 | **Poin Bulan Ini** | `17` | Total perolehan bulan berjalan via [`reward_points_ledger`](/architecture/erd-database/) |
 | **Saldo Poin Tersedia** | `226` | Saldo siap tukar via [`students.reward_point_balance`](/architecture/erd-database/) |
 | **Modul Tuntas & Nilai** | `HCF-01: Factors (Nilai: 80)` | [EHB.tsv:L187](/files/excel-admin-samples/EHB.tsv) → [`student_book_progress.ehb_score`](/architecture/erd-database/) |
-| **Modul Proses & Silabus** | `LCM-01: Multiples` + 5 Bab | [SD.tsv](/files/buku-sakamoto/SD.tsv) → [`books.book_code`](/architecture/erd-database/) & master [`book_topics`](/architecture/erd-database/) |
+| **Modul Proses & Silabus** | `LCM-01: Multiples` + 5 Bab | [Google Sheets (`MASTER BUKU` & `MASTER MATERI`)](https://docs.google.com/spreadsheets/d/1fjflOIGDkk2XWIzLAI8bgoNsRfncFigOmTp8yvWunmc/edit?gid=1822351658#gid=1822351658) → [`books.book_code`](/architecture/erd-database/) & master [`book_topics`](/architecture/erd-database/) |
 | **5 Aspek Belajar** | Pengetahuan, Pemahaman, Penerapan, Analisis, Ketelitian | [`monthly_report_aspect_ratings`](/architecture/erd-database/) (Enum predikat baku) |
 | **Catatan Perkembangan** | Paragraf evaluasi Ananda | [`monthly_reports.teacher_evaluation_narrative`](/architecture/erd-database/) |
 | **Target Bulan Depan** | 3 butir target konkrit | [`monthly_report_targets`](/architecture/erd-database/) |

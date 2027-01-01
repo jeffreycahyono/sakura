@@ -421,6 +421,19 @@ export function StudentDetailPage() {
           <CardDescription>{formatUptSummary(student)}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
+          {student.startingBookId && (
+            <div>
+              <div className="text-xs text-[var(--muted-foreground)]">Buku Mulai Awal (UPT)</div>
+              <Link
+                to={`/curriculum/books/${student.startingBookId}`}
+                className="mt-1 inline-flex items-center gap-1.5 font-medium text-[var(--primary)] hover:underline"
+              >
+                <span className="font-mono text-xs">{student.startingBookCode ?? 'Buku'}</span>
+                <span>{student.startingBookTitle ?? 'Lihat detail buku'}</span>
+                <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              </Link>
+            </div>
+          )}
           <div>
             <div className="text-xs text-[var(--muted-foreground)]">Catatan Diagnosis Internal</div>
             <p className="mt-1 whitespace-pre-line">{student.uptNotes ?? 'Tidak ada catatan UPT.'}</p>

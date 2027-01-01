@@ -1,6 +1,7 @@
 import { Fragment, useMemo, useState } from 'react';
 import { NavLink, useNavigate, useOutlet } from 'react-router-dom';
 import {
+  BookOpen,
   Building2,
   GraduationCap,
   LayoutDashboard,
@@ -99,6 +100,7 @@ export function AppShell() {
         { to: '/teacher', label: 'Dasbor Guru', icon: GraduationCap, end: true },
         { to: '/students', label: 'Siswa Cabang', icon: Users, end: false },
         { to: '/parents', label: 'Orang Tua', icon: UserRound, end: false },
+        { to: '/curriculum', label: 'Kurikulum', icon: BookOpen, end: false },
       ];
     }
 
@@ -112,6 +114,7 @@ export function AppShell() {
       { to: '/users', label: 'Staf & Pengguna', icon: Users, end: false },
       { to: '/parents', label: 'Orang Tua', icon: UserRound, end: false },
       { to: '/students', label: 'Siswa', icon: GraduationCap, end: false },
+      { to: '/curriculum', label: 'Kurikulum', icon: BookOpen, end: false },
       { to: '/whatsapp', label: 'WhatsApp', icon: MessageSquare, end: false },
     ];
 

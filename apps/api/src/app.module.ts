@@ -8,6 +8,7 @@ import { DatabaseModule } from './common/database/database.module';
 import { GlobalHttpExceptionFilter } from './common/errors/http-exception.filter';
 import { HealthController } from './common/health/health.controller';
 import { AuthModule } from './modules/auth/auth.module';
+import { CurriculumModule } from './modules/curriculum/curriculum.module';
 import { OrganizationModule } from './modules/organization/organization.module';
 import { PushModule } from './modules/push/push.module';
 import { RealtimeModule } from './modules/realtime/realtime.module';
@@ -41,6 +42,7 @@ import { WhatsappModule } from './modules/whatsapp/whatsapp.module';
     AuthModule,
     RealtimeModule,
     OrganizationModule,
+    CurriculumModule,
     StudentsModule,
     WhatsappModule,
     PushModule,
