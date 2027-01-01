@@ -24,7 +24,7 @@ jobs:
   deploy:
     name: Build & Deploy @sakura/landing
     runs-on: ubuntu-latest
-    if: github.event_name == 'workflow_call' || github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'landing-v') || startsWith(github.event.release.tag_name, 'v')
+    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'landing-v') || startsWith(github.event.release.tag_name, 'v')
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
