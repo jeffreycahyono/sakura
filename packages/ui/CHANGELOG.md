@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.0](https://github.com/jeffreycahyono/sakura/compare/ui-v0.3.0...ui-v0.4.0) (2027-01-01)
+
+### Features
+
+* **ui:** color palete blue, Mobile Navigation Cleanup & Searchable Combobox for Long Selection Lists ([b360f14](https://github.com/jeffreycahyono/sakura/commit/b360f14dacd8cfca40205bfe47dc89332fd5e2b5))
+
 ## [0.3.0](https://github.com/jeffreycahyono/sakura/compare/ui-v0.2.1...ui-v0.3.0) (2027-01-01)
 
 ### Features

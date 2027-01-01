@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 (2027-01-01)
+
+### Internal Workspace Dependencies
+
+* **`@sakura/ui`**: `0.3.0` → `0.4.0` (ui-v0.4.0, minor)
+
 ## [0.2.0](https://github.com/jeffreycahyono/sakura/compare/parents-pwa-v0.1.2...parents-pwa-v0.2.0) (2027-01-01)
 
 ### Features

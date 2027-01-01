@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.6.0](https://github.com/jeffreycahyono/sakura/compare/admin-web-v0.5.0...admin-web-v0.6.0) (2027-01-01)
+
+### Features
+
+* **ui:** color palete blue, Mobile Navigation Cleanup & Searchable Combobox for Long Selection Lists ([b360f14](https://github.com/jeffreycahyono/sakura/commit/b360f14dacd8cfca40205bfe47dc89332fd5e2b5))
+
+### Internal Workspace Dependencies
+
+* **`@sakura/ui`**: `0.3.0` → `0.4.0` (ui-v0.4.0, minor)
+
 ## [0.5.0](https://github.com/jeffreycahyono/sakura/compare/admin-web-v0.4.1...admin-web-v0.5.0) (2027-01-01)
 
 ### Features
