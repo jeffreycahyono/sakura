@@ -29,6 +29,7 @@ import { ImpersonationBanner } from '../../features/auth/impersonation-banner';
 import { ImpersonationSwitcher } from '../../features/auth/impersonation-switcher';
 import { getRoleBadgeVariant, getRoleLabel } from '../../features/organization/view-models';
 import { NotificationBell } from '../../features/realtime/notification-bell';
+import { AppVersionFooter } from './app-version-footer';
 
 interface NavItem {
   to: string;
@@ -247,6 +248,7 @@ export function AppShell() {
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 sm:px-6 lg:py-8 lg:pb-10">
           <Fragment key={effectiveUser?.id ?? 'anonymous'}>{outlet}</Fragment>
+          <AppVersionFooter className="mt-10 border-t border-[var(--border)] pt-4" />
         </main>
       </div>
 

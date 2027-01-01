@@ -5,6 +5,7 @@ import { Badge, SakuraLogo, cn } from '@sakura/ui';
 import { useLanguage } from '../lib/i18n';
 import { useAuth } from '../features/auth/auth-context';
 import { ImpersonationBanner } from '../features/auth/impersonation-banner';
+import { AppVersionFooter } from './app-version-footer';
 
 export function MobileShell({ children }: { children: ReactNode }) {
   const { effectiveUser } = useAuth();
@@ -47,7 +48,10 @@ export function MobileShell({ children }: { children: ReactNode }) {
         </header>
 
         {/* Main scrollable area */}
-        <main className="flex-1 space-y-5 px-4 py-5 pb-28">{children}</main>
+        <main className="flex-1 space-y-5 px-4 py-5 pb-28">
+          {children}
+          <AppVersionFooter className="border-t border-[var(--border)] pt-4" />
+        </main>
 
         {/* Fixed 3-tab bottom bar */}
         <nav

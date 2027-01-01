@@ -28,8 +28,14 @@ import { createStorageApiModule } from './storage.js';
 import { createStudentsApiModules } from './students.js';
 import { createWhatsappApiModule } from './whatsapp.js';
 
+const healthLiveSchema = z.object({
+  status: z.string(),
+  version: z.string().optional(),
+});
+
 const healthReadySchema = z.object({
   status: z.string(),
+  version: z.string().optional(),
   checks: z.object({
     postgres: z.string(),
     storage: z.string().optional(),
@@ -53,6 +59,7 @@ export function createSakuraApiClient(config: HttpClientConfig) {
     ...notificationsModule,
     ...pushModule,
     health: {
+      live: () => request('/health/live', { method: 'GET' }, healthLiveSchema),
       ready: () => request('/health/ready', { method: 'GET' }, healthReadySchema),
     },
     branches: {

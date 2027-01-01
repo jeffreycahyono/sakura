@@ -2,12 +2,14 @@
 import SakuraLogo from './SakuraLogo.astro';
 import { getRoutePath } from '../lib/i18n';
 import { SITE_CONFIG, type Locale } from '../lib/site-config';
+import landingPkg from '../../package.json';
 
 interface Props {
   locale: Locale;
 }
 
 const { locale } = Astro.props;
+const landingVersion = landingPkg.version;
 const copy =
   locale === 'id'
     ? {
@@ -136,7 +138,14 @@ const copy =
     </div>
 
     <div class="mt-10 flex flex-col items-start justify-between gap-3 border-t border-[var(--sakura-footer-border)] pt-6 text-xs font-medium text-[var(--sakura-footer-muted)] sm:flex-row sm:items-center">
-      <p>© 2026 {SITE_CONFIG.appName}. {copy.rights}</p>
+      <div class="space-y-1">
+        <p>© 2026 {SITE_CONFIG.appName}. {copy.rights}</p>
+        <p class="tabular-nums opacity-85" data-version-meta data-api-url={SITE_CONFIG.apiUrl}>
+          <span>Landing v{landingVersion}</span>
+          <span class="mx-1.5 opacity-60" aria-hidden="true">·</span>
+          <span data-api-version>API —</span>
+        </p>
+      </div>
       <div class="flex flex-wrap items-center gap-4">
         <a href={getRoutePath('privacy', 'en')} class="hover:text-[var(--sakura-footer-ink)] hover:underline">
           Privacy Policy
@@ -148,3 +157,23 @@ const copy =
     </div>
   </div>
 </footer>
+
+<script>
+  const metaEl = document.querySelector<HTMLElement>('[data-version-meta]');
+  const apiVersionEl = metaEl?.querySelector<HTMLElement>('[data-api-version]');
+  const apiUrl = metaEl?.dataset.apiUrl?.replace(/\/+$/, '');
+
+  if (apiVersionEl && apiUrl) {
+    fetch(`${apiUrl}/health/live`, { headers: { Accept: 'application/json' } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { version?: unknown } | null) => {
+        if (typeof data?.version === 'string' && data.version.trim()) {
+          const clean = data.version.trim();
+          apiVersionEl.textContent = `API ${clean.startsWith('v') ? clean : `v${clean}`}`;
+        }
+      })
+      .catch(() => {
+        // Keep graceful "API —" fallback when offline or unreachable
+      });
+  }
+</script>

@@ -29,6 +29,7 @@ import {
   SakuraLogo,
 } from '@sakura/ui';
 import { sakuraApi } from '../../lib/api';
+import { AppVersionFooter } from '../../components/app-version-footer';
 import { useLanguage } from '../../lib/i18n';
 import { extractFriendlyError } from '../../lib/parent-view-models';
 import { queryKeys } from '../../lib/query-keys';
@@ -397,6 +398,8 @@ export function LoginPage() {
       </Card>
 
       <p className="mt-6 text-center text-sm text-[var(--muted-foreground)]">{t('needHelpNote')}</p>
+
+      <AppVersionFooter className="mt-4" />
 
       {/* Branch selector sheet for wa.me */}
       <Drawer open={branchSheetOpen} onOpenChange={setBranchSheetOpen}>

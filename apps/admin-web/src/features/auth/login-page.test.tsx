@@ -64,6 +64,13 @@ describe('LoginPage (Google OAuth2 only)', () => {
     ).toBeInTheDocument();
   });
 
+  it('displays admin web and API version info in the login footer', () => {
+    renderLogin(makeAuthCtx());
+    const footer = screen.getByRole('contentinfo');
+    expect(footer).toHaveTextContent(/Admin Web v/i);
+    expect(footer).toHaveTextContent(/API/i);
+  });
+
   it('exposes only Google OAuth2 login (no password form and no Parent WA OTP tab)', () => {
     renderLogin(makeAuthCtx());
     expect(screen.getByRole('button', { name: /masuk dengan google/i })).toBeInTheDocument();

@@ -97,6 +97,13 @@ describe('LoginPage', () => {
     ).toBeInTheDocument();
   });
 
+  it('displays parents PWA and API version info in the login footer', async () => {
+    renderLogin();
+    const footer = await screen.findByRole('contentinfo');
+    expect(footer).toHaveTextContent(/Parents PWA v/i);
+    expect(footer).toHaveTextContent(/API/i);
+  });
+
   it('shows WhatsApp direct link primary button, branch picker sheet, and Google button', async () => {
     const user = userEvent.setup();
     renderLogin();

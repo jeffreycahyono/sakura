@@ -16,3 +16,4 @@ export * from './components/error-state.js';
 export * from './components/page-header.js';
 export * from './components/sakura-brand.js';
 export * from './components/file-upload-field.js';
+export * from './components/version-footer.js';

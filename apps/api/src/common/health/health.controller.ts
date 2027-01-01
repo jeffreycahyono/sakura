@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { Controller, Get, Inject, ServiceUnavailableException } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { DbClient } from '@sakura/db';
@@ -5,6 +7,21 @@ import { sql } from 'drizzle-orm';
 import { DB_CLIENT } from '../database/database.module';
 import { Public } from '../auth/public.decorator';
 import { STORAGE_GATEWAY, type StorageGateway } from '../../modules/storage/domain/storage.ports';
+
+function resolveApiVersion(): string {
+  try {
+    const pkgPath = resolve(__dirname, '../../../package.json');
+    const parsed = JSON.parse(readFileSync(pkgPath, 'utf8')) as { version?: unknown };
+    if (typeof parsed.version === 'string' && parsed.version.trim().length > 0) {
+      return parsed.version.trim();
+    }
+  } catch {
+    // Fallback to runtime npm metadata if package.json is unavailable
+  }
+  return process.env.npm_package_version?.trim() || '0.0.0';
+}
+
+const API_VERSION = resolveApiVersion();
 
 @ApiTags('Health')
 @Public()
@@ -18,7 +35,7 @@ export class HealthController {
   @Get('live')
   @ApiOperation({ summary: 'Liveness probe' })
   live() {
-    return { status: 'ok' };
+    return { status: 'ok', version: API_VERSION };
   }
 
   @Get('ready')
@@ -45,6 +62,10 @@ export class HealthController {
       );
     }
 
-    return { status: 'ready', checks: { postgres: postgresStatus, storage: storageStatus } };
+    return {
+      status: 'ready',
+      version: API_VERSION,
+      checks: { postgres: postgresStatus, storage: storageStatus },
+    };
   }
 }

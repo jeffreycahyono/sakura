@@ -11,6 +11,7 @@ import {
 } from '@sakura/ui';
 import { SAKURA_FULL_BRANDING } from '@sakura/shared';
 import { sakuraApi } from '../../lib/api';
+import { AppVersionFooter } from '../../components/layout/app-version-footer';
 import { extractErrorMessage } from '../organization/view-models';
 import { getDefaultRouteForRole, useAuth } from './auth-context';
 
@@ -124,6 +125,8 @@ export function LoginPage() {
         <p className="text-center text-xs text-[var(--muted-foreground)]">
           Belum punya akses? Hubungi Owner atau Admin Cabang Anda untuk mengaktifkan akun.
         </p>
+
+        <AppVersionFooter className="pt-2" />
       </div>
     </div>
   );
