@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.0](https://github.com/jeffreycahyono/sakura/compare/api-client-v0.3.1...api-client-v0.4.0) (2027-01-01)
+
+### Features
+
+* display app and live API versions in footer across apps ([c34b912](https://github.com/jeffreycahyono/sakura/commit/c34b912462c9d7573f25f7bf5791ab8d078c0621))
+
 ## 0.3.1 (2027-01-01)
 
 ### Internal Workspace Dependencies

@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.0](https://github.com/jeffreycahyono/sakura/compare/admin-web-v0.4.1...admin-web-v0.5.0) (2027-01-01)
+
+### Features
+
+* display app and live API versions in footer across apps ([c34b912](https://github.com/jeffreycahyono/sakura/commit/c34b912462c9d7573f25f7bf5791ab8d078c0621))
+
+### Internal Workspace Dependencies
+
+* **`@sakura/api-client`**: `0.3.1` → `0.4.0` (api-client-v0.4.0, minor)
+* **`@sakura/ui`**: `0.2.1` → `0.3.0` (ui-v0.3.0, minor)
+
 ## [0.4.1](https://github.com/jeffreycahyono/sakura/compare/admin-web-v0.4.0...admin-web-v0.4.1) (2027-01-01)
 
 ### Bug Fixes

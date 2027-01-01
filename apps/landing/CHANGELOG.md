@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.4.0](https://github.com/jeffreycahyono/sakura/compare/landing-v0.3.3...landing-v0.4.0) (2027-01-01)
+
+### Features
+
+* display app and live API versions in footer across apps ([c34b912](https://github.com/jeffreycahyono/sakura/commit/c34b912462c9d7573f25f7bf5791ab8d078c0621))
+
+### Internal Workspace Dependencies
+
+* **`@sakura/ui`**: `0.2.1` → `0.3.0` (ui-v0.3.0, minor)
+
 ## [0.3.3](https://github.com/jeffreycahyono/sakura/compare/landing-v0.3.2...landing-v0.3.3) (2027-01-01)
 
 ### Bug Fixes
