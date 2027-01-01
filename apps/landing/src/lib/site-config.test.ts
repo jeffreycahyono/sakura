@@ -54,4 +54,10 @@ describe('SITE_CONFIG', () => {
   it('references the official Sakamoto Indonesia parent brand website', () => {
     expect(SITE_CONFIG.parentBrandUrl).toBe('https://sakamoto.id');
   });
+
+  it('exposes the canonical full SAKURA branding string', () => {
+    expect(SITE_CONFIG.fullBranding).toBe(
+      'SAKURA: Sistem Administrasi, Kurikulum, Ujian, Rapor & Absensi untuk Sakamoto Center',
+    );
+  });
 });

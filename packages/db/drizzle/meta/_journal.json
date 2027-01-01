@@ -78,6 +78,13 @@
       "when": 1767090700000,
       "tag": "0010_parent_pwa_auth_and_push",
       "breakpoints": false
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1767177100000,
+      "tag": "0011_update_wa_templates_branding",
+      "breakpoints": false
     }
   ]
 }

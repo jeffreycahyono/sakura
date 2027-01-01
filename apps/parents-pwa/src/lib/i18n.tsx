@@ -5,7 +5,8 @@ const STORAGE_KEY = 'sakura.parents.lang';
 
 const DICTIONARY = {
   ID: {
-    brandSubtitle: 'Portal Orang Tua Sakamoto Center',
+    brandSubtitle:
+      'SAKURA: Sistem Administrasi, Kurikulum, Ujian, Rapor & Absensi untuk Sakamoto Center',
     loginHeading: 'Selamat Datang, Bapak/Ibu',
     loginSubheading: 'Pilih cara paling mudah untuk masuk dan memantau belajar anak.',
     waMagicButton: 'Masuk Langsung lewat WhatsApp',
@@ -108,7 +109,8 @@ const DICTIONARY = {
     statusGraduated: 'Lulus',
   },
   EN: {
-    brandSubtitle: 'Sakamoto Center Parent Portal',
+    brandSubtitle:
+      'SAKURA: Sistem Administrasi, Kurikulum, Ujian, Rapor & Absensi untuk Sakamoto Center',
     loginHeading: 'Welcome, Parent',
     loginSubheading: 'Choose the easiest way to sign in and follow your child’s learning.',
     waMagicButton: 'Sign In Directly via WhatsApp',

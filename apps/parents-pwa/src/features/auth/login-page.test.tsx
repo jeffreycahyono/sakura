@@ -88,6 +88,15 @@ describe('LoginPage', () => {
     });
   });
 
+  it('displays full SAKURA branding expansion on the parent login page', async () => {
+    renderLogin();
+    expect(
+      await screen.findByText(
+        /SAKURA: Sistem Administrasi, Kurikulum, Ujian, Rapor & Absensi untuk Sakamoto Center/i,
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('shows WhatsApp direct link primary button, branch picker sheet, and Google button', async () => {
     const user = userEvent.setup();
     renderLogin();

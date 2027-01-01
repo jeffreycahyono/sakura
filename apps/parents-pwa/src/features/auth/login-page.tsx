@@ -11,7 +11,12 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { buildWaMeLoginUrl, normalizeWhatsappPhone, type PublicBranchLoginInfo } from '@sakura/shared';
+import {
+  buildWaMeLoginUrl,
+  normalizeWhatsappPhone,
+  SAKURA_FULL_BRANDING,
+  type PublicBranchLoginInfo,
+} from '@sakura/shared';
 import {
   Card,
   CardContent,
@@ -191,6 +196,9 @@ export function LoginPage() {
         <div className="mx-auto mb-3 inline-flex rounded-[1.5rem] bg-[var(--surface)] p-2 shadow-[var(--shadow-sm)] ring-1 ring-[var(--border)]">
           <SakuraLogo size={64} />
         </div>
+        <p className="mx-auto mb-2 max-w-sm text-xs font-semibold leading-snug text-[var(--primary)]">
+          {SAKURA_FULL_BRANDING}
+        </p>
         <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)]">
           {t('loginHeading')}
         </h1>

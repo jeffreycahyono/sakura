@@ -1,4 +1,4 @@
-import type { Locale } from './site-config';
+import { SITE_CONFIG, type Locale } from './site-config';
 
 export type StudentLevel = 'TK' | 'SD' | 'SMP';
 
@@ -45,6 +45,8 @@ export function buildTrialWhatsAppUrl(
           `- Phone / WhatsApp: ${parentPhone}`,
           '',
           'Thank you!',
+          '',
+          `— ${SITE_CONFIG.fullBranding}`,
         ].join('\n')
       : [
           `Halo, saya ingin mendaftar Coba Gratis di ${branch.name}:`,
@@ -54,6 +56,8 @@ export function buildTrialWhatsAppUrl(
           `- No. HP / WhatsApp: ${parentPhone}`,
           '',
           'Terima kasih!',
+          '',
+          `— ${SITE_CONFIG.fullBranding}`,
         ].join('\n');
 
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;

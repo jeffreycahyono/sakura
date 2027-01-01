@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { SAKURA_FULL_BRANDING } from '@sakura/shared';
 import type { WhatsappOtpSender } from '../domain/auth.repositories';
 
 /**
@@ -50,7 +51,7 @@ export class WahaOtpSender implements WhatsappOtpSender {
       body: JSON.stringify({
         session,
         chatId,
-        text: `Kode OTP login SAKURA Anda adalah: ${params.code}. Berlaku selama 5 menit. Jangan bagikan kode ini kepada siapa pun.`,
+        text: `Kode OTP login SAKURA Anda adalah: ${params.code}. Berlaku selama 5 menit. Jangan bagikan kode ini kepada siapa pun.\n\n— ${SAKURA_FULL_BRANDING}`,
       }),
     });
 
@@ -97,7 +98,7 @@ export class WahaOtpSender implements WhatsappOtpSender {
       body: JSON.stringify({
         session,
         chatId,
-        text: `Halo ${params.parentName},\n\nSilakan ketuk tautan aman berikut untuk masuk ke Portal Orang Tua SAKURA:\n\n${params.magicUrl}\n\nTautan berlaku ${params.ttlMinutes} menit dan hanya bisa dipakai 1 kali.`,
+        text: `Halo ${params.parentName},\n\nSilakan ketuk tautan aman berikut untuk masuk ke Portal Orang Tua SAKURA:\n\n${params.magicUrl}\n\nTautan berlaku ${params.ttlMinutes} menit dan hanya bisa dipakai 1 kali.\n\n— ${SAKURA_FULL_BRANDING}`,
       }),
     });
 

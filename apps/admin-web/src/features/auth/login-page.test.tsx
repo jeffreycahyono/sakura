@@ -55,6 +55,15 @@ describe('LoginPage (Google OAuth2 only)', () => {
     mockInitiateGoogleSignIn.mockReset();
   });
 
+  it('displays full SAKURA branding expansion on the admin login page', () => {
+    renderLogin(makeAuthCtx());
+    expect(
+      screen.getByText(
+        /SAKURA: Sistem Administrasi, Kurikulum, Ujian, Rapor & Absensi untuk Sakamoto Center/i,
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('exposes only Google OAuth2 login (no password form and no Parent WA OTP tab)', () => {
     renderLogin(makeAuthCtx());
     expect(screen.getByRole('button', { name: /masuk dengan google/i })).toBeInTheDocument();

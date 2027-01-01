@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@sakura/ui';
+import { SAKURA_FULL_BRANDING } from '@sakura/shared';
 import { sakuraApi } from '../../lib/api';
 import { extractErrorMessage } from '../organization/view-models';
 import { getDefaultRouteForRole, useAuth } from './auth-context';
@@ -59,8 +60,11 @@ export function LoginPage() {
           <h1 className="mt-4 text-2xl font-bold tracking-tight text-[var(--foreground)]">
             SAKURA
           </h1>
-          <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-            Sakamoto Center · JMC Kopo TKI &amp; Kota Baru Parahyangan
+          <p className="mt-1.5 max-w-sm text-sm font-medium leading-snug text-[var(--foreground)]/85">
+            {SAKURA_FULL_BRANDING}
+          </p>
+          <p className="mt-1 text-xs text-[var(--muted-foreground)]">
+            JMC Kopo TKI &amp; Kota Baru Parahyangan
           </p>
         </div>
 

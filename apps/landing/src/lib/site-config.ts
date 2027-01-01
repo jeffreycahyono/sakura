@@ -18,6 +18,7 @@ export interface BranchInfo {
 export interface SiteConfig {
   readonly appName: string;
   readonly appShortName: string;
+  readonly fullBranding: string;
   readonly fullNameId: string;
   readonly fullNameEn: string;
   readonly organization: string;
@@ -56,6 +57,8 @@ export interface SiteConfig {
 export const SITE_CONFIG: SiteConfig = {
   appName: 'SAKURA — Sakamoto Center',
   appShortName: 'SAKURA',
+  fullBranding:
+    'SAKURA: Sistem Administrasi, Kurikulum, Ujian, Rapor & Absensi untuk Sakamoto Center',
   fullNameId: 'Sistem Administrasi, Kurikulum, Ujian, Rapor & Absensi',
   fullNameEn: 'Administration, Curriculum, Assessment, Reporting & Attendance System',
   organization: 'Sakamoto Center',

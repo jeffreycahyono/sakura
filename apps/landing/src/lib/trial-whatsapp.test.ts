@@ -29,6 +29,9 @@ describe('trial-whatsapp helper', () => {
     expect(decoded).toContain('Budi');
     expect(decoded).toContain('SD');
     expect(decoded).toContain('081234567890');
+    expect(decoded).toContain(
+      'SAKURA: Sistem Administrasi, Kurikulum, Ujian, Rapor & Absensi untuk Sakamoto Center',
+    );
   });
 
   it('builds an English pre-filled WhatsApp trial registration URL for KBP', () => {

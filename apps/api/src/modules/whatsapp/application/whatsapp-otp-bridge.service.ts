@@ -3,6 +3,7 @@ import {
   redactMagicLinkMessageForStorage,
   redactOtpMessageForStorage,
   renderWhatsappTemplate,
+  SAKURA_FULL_BRANDING,
   toWahaChatId,
 } from '@sakura/shared';
 import type { WhatsappOtpSender } from '../../auth/domain/auth.repositories';
@@ -12,10 +13,10 @@ import { WAHA_GATEWAY, type WahaGateway } from '../domain/whatsapp.ports';
 import { WHATSAPP_REPOSITORY, type WhatsappRepository } from '../domain/whatsapp.repositories';
 
 const FALLBACK_OTP_TEMPLATE =
-  'Kode OTP login SAKURA ({{branch_name}}) Anda adalah: *{{otp_code}}*\n\nBerlaku selama {{ttl_minutes}} menit. Demi keamanan, jangan bagikan kode ini kepada siapa pun.';
+  `Kode OTP login SAKURA ({{branch_name}}) Anda adalah: *{{otp_code}}*\n\nBerlaku selama {{ttl_minutes}} menit. Demi keamanan, jangan bagikan kode ini kepada siapa pun.\n\n— ${SAKURA_FULL_BRANDING}`;
 
 const FALLBACK_MAGIC_LINK_TEMPLATE =
-  'Halo {{parent_name}},\n\nSilakan ketuk tautan aman berikut untuk masuk ke Portal Orang Tua SAKURA ({{branch_name}}) tanpa perlu kode OTP:\n\n{{magic_url}}\n\nTautan berlaku {{ttl_minutes}} menit dan hanya bisa dipakai 1 kali. Demi keamanan, jangan teruskan pesan ini kepada orang lain.';
+  `Halo {{parent_name}},\n\nSilakan ketuk tautan aman berikut untuk masuk ke Portal Orang Tua SAKURA ({{branch_name}}) tanpa perlu kode OTP:\n\n{{magic_url}}\n\nTautan berlaku {{ttl_minutes}} menit dan hanya bisa dipakai 1 kali. Demi keamanan, jangan teruskan pesan ini kepada orang lain.\n\n— ${SAKURA_FULL_BRANDING}`;
 
 /**
  * Production OTP delivery bridge backed by multi-branch WAHA sessions.
