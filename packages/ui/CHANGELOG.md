@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 (2027-01-01)
+
+### Internal Workspace Dependencies
+
+* **`@sakura/shared`**: `0.3.0` → `0.3.1` (shared-v0.3.1, patch)
+
 ## [0.2.0](https://github.com/jeffreycahyono/sakura/compare/ui-v0.1.1...ui-v0.2.0) (2026-12-31)
 
 ### Features

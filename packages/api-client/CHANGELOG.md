@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 (2027-01-01)
+
+### Internal Workspace Dependencies
+
+* **`@sakura/shared`**: `0.3.0` → `0.3.1` (shared-v0.3.1, patch)
+
 ## [0.3.0](https://github.com/jeffreycahyono/sakura/compare/api-client-v0.2.0...api-client-v0.3.0) (2026-12-31)
 
 ### Features

@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.3](https://github.com/jeffreycahyono/sakura/compare/landing-v0.3.2...landing-v0.3.3) (2027-01-01)
+
+### Bug Fixes
+
+* full branding string SAKURA: Sistem Administrasi, Kurikulum, Ujian, Rapor & Absensi untuk Sakamoto Center ([b5f8846](https://github.com/jeffreycahyono/sakura/commit/b5f8846aab6ea6b50d895e7c54c3c1f237647f0e))
+
+### Internal Workspace Dependencies
+
+* **`@sakura/ui`**: `0.2.0` → `0.2.1` (ui-v0.2.1, patch)
+
 ## 0.3.2 (2026-12-31)
 
 ### Internal Workspace Dependencies

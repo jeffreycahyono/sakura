@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.4.1](https://github.com/jeffreycahyono/sakura/compare/api-v0.4.0...api-v0.4.1) (2027-01-01)
+
+### Bug Fixes
+
+* full branding string SAKURA: Sistem Administrasi, Kurikulum, Ujian, Rapor & Absensi untuk Sakamoto Center ([b5f8846](https://github.com/jeffreycahyono/sakura/commit/b5f8846aab6ea6b50d895e7c54c3c1f237647f0e))
+
+### Internal Workspace Dependencies
+
+* **`@sakura/db`**: `0.3.0` → `0.3.1` (db-v0.3.1, patch)
+* **`@sakura/shared`**: `0.3.0` → `0.3.1` (shared-v0.3.1, patch)
+
 ## [0.4.0](https://github.com/jeffreycahyono/sakura/compare/api-v0.3.0...api-v0.4.0) (2026-12-31)
 
 ### Features
