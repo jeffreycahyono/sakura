@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import {
@@ -21,6 +22,7 @@ import {
 } from '@sakura/shared';
 import {
   Button,
+  Combobox,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -32,8 +34,10 @@ import {
   Label,
   Select,
   Switch,
+  type ComboboxOption,
 } from '@sakura/ui';
 import { sakuraApi } from '../../../lib/api';
+import { queryKeys } from '../../../lib/query-keys';
 import { extractErrorMessage } from '../../organization/view-models';
 import {
   getAllowedBookLanguagesForLevel,
@@ -78,9 +82,12 @@ export function StudentFormDialog({
   const isEditing = Boolean(editingStudent);
   const [parentMode, setParentMode] = useState<'existing' | 'new'>('existing');
   const [hasSecondInlineGuardian, setHasSecondInlineGuardian] = useState(false);
+  const [parentSearch, setParentSearch] = useState('');
+  const [debouncedParentSearch, setDebouncedParentSearch] = useState('');
   const [uptPreviewUrl, setUptPreviewUrl] = useState<string | null>(null);
   const [isUploadingUpt, setIsUploadingUpt] = useState(false);
   const [uptUploadError, setUptUploadError] = useState<string | null>(null);
+  const parentOptionCacheRef = useRef<Map<string, ComboboxOption>>(new Map());
 
   const defaultBranchId = lockedBranchId ?? branches[0]?.id ?? '';
   const defaultGradeId = grades.find((g) => g.code === 'SD_G1')?.id ?? grades[0]?.id ?? '';
@@ -122,6 +129,8 @@ export function StudentFormDialog({
     if (!open) return;
     setUptUploadError(null);
     setHasSecondInlineGuardian(false);
+    setParentSearch('');
+    setDebouncedParentSearch('');
 
     if (editingStudent) {
       setParentMode('existing');
@@ -212,6 +221,12 @@ export function StudentFormDialog({
     lockedBranchId ||
     editingStudent?.branchId ||
     '';
+  const watchedParentId = watch('parentId');
+  const selectedParentId =
+    typeof watchedParentId === 'string' && watchedParentId.length > 0 ? watchedParentId : null;
+  const watchedTeacherId = watch('primaryTeacherId');
+  const selectedTeacherId =
+    typeof watchedTeacherId === 'string' && watchedTeacherId.length > 0 ? watchedTeacherId : null;
   const schoolLevel = watch('schoolLevel');
   const formalSchoolGrade = watch('formalSchoolGrade');
   const bookLanguage = watch('bookLanguage');
@@ -219,6 +234,35 @@ export function StudentFormDialog({
   const isUptExempt = watch('isUptExempt') ?? false;
   const watchedUptWorksheetUrl = watch('uptWorksheetUrl');
   const uptWorksheetUrl = typeof watchedUptWorksheetUrl === 'string' ? watchedUptWorksheetUrl : '';
+
+  useEffect(() => {
+    const trimmed = parentSearch.trim();
+    if (!trimmed) {
+      setDebouncedParentSearch('');
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setDebouncedParentSearch(trimmed);
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [parentSearch]);
+
+  const parentSearchQuery = useQuery({
+    queryKey: queryKeys.parents.list({
+      page: 1,
+      pageSize: 25,
+      ...(selectedBranchId ? { branchId: selectedBranchId } : {}),
+      ...(debouncedParentSearch ? { search: debouncedParentSearch } : {}),
+    }),
+    queryFn: () =>
+      sakuraApi.parents.list({
+        page: 1,
+        pageSize: 25,
+        ...(selectedBranchId ? { branchId: selectedBranchId } : {}),
+        ...(debouncedParentSearch ? { search: debouncedParentSearch } : {}),
+      }),
+    enabled: open && (parentMode === 'existing' || isEditing),
+  });
 
   const formalGradeOptions = useMemo(
     () => getFormalGradesForLevel(schoolLevel),
@@ -241,6 +285,71 @@ export function StudentFormDialog({
     [parents, selectedBranchId],
   );
 
+  const toParentOption = (p: ParentDto): ComboboxOption => {
+    const badges = [`${p.membersCount} wali`];
+    if (p.childrenCount > 0) {
+      badges.push(`${p.childrenCount} anak`);
+    }
+    const childNames =
+      p.children.length > 0
+        ? `Anak: ${p.children.map((c) => c.fullName).join(', ')}`
+        : 'Belum ada anak terdaftar';
+    const description = [p.primaryMember.phoneWhatsapp, childNames].filter(Boolean).join(' · ');
+    return {
+      value: p.id,
+      label: p.displayName,
+      badges,
+      description,
+      searchText: [
+        p.primaryMember.fullName,
+        p.primaryMember.phoneWhatsapp ?? '',
+        ...p.children.map((c) => c.fullName),
+      ].join(' '),
+    };
+  };
+
+  const activeParentRecords = useMemo(() => {
+    if (parentSearchQuery.data?.data) {
+      return parentSearchQuery.data.data;
+    }
+    return debouncedParentSearch ? [] : filteredParents;
+  }, [parentSearchQuery.data, debouncedParentSearch, filteredParents]);
+
+  const parentOptions = useMemo(() => {
+    const opts = activeParentRecords.map(toParentOption);
+    for (const opt of opts) {
+      parentOptionCacheRef.current.set(opt.value, opt);
+    }
+    return opts;
+  }, [activeParentRecords]);
+
+  const selectedParentOption = useMemo<ComboboxOption | null>(() => {
+    if (!selectedParentId) return null;
+    const fromActive = parentOptions.find((o) => o.value === selectedParentId);
+    if (fromActive) return fromActive;
+    const fromProp = parents.find((p) => p.id === selectedParentId);
+    if (fromProp) {
+      const opt = toParentOption(fromProp);
+      parentOptionCacheRef.current.set(opt.value, opt);
+      return opt;
+    }
+    const cached = parentOptionCacheRef.current.get(selectedParentId);
+    if (cached) return cached;
+    if (editingStudent && editingStudent.parentId === selectedParentId) {
+      const primaryPhone =
+        editingStudent.parent.members.find((m) => m.isPrimaryContact)?.phoneWhatsapp ??
+        editingStudent.parent.members[0]?.phoneWhatsapp ??
+        editingStudent.parentPhoneWhatsapp;
+      return {
+        value: editingStudent.parentId,
+        label: editingStudent.parent.displayName || editingStudent.parentName,
+        badges: [`${editingStudent.parent.members.length || editingStudent.parentMembersCount} wali`],
+        description: primaryPhone ?? undefined,
+      };
+    }
+    return null;
+  }, [selectedParentId, parentOptions, parents, editingStudent]);
+
   const filteredTeachers = useMemo(
     () =>
       teachers.filter(
@@ -250,6 +359,24 @@ export function StudentFormDialog({
           (!selectedBranchId || t.branchId === selectedBranchId),
       ),
     [teachers, selectedBranchId],
+  );
+
+  const teacherOptions = useMemo<ComboboxOption[]>(
+    () =>
+      filteredTeachers.map((t) => {
+        const displayName = t.nickname ?? t.fullName;
+        const details = [
+          t.nickname && t.fullName !== t.nickname ? t.fullName : null,
+          t.teacherSpecialization,
+        ].filter(Boolean);
+        return {
+          value: t.id,
+          label: displayName,
+          description: details.length > 0 ? details.join(' · ') : undefined,
+          searchText: `${t.fullName} ${t.nickname ?? ''} ${t.teacherSpecialization ?? ''}`,
+        };
+      }),
+    [filteredTeachers],
   );
 
   // Keep dependent selects consistent when school level changes
@@ -279,10 +406,12 @@ export function StudentFormDialog({
 
   const handleParentModeSwitch = (mode: 'existing' | 'new') => {
     setParentMode(mode);
+    setParentSearch('');
+    setDebouncedParentSearch('');
     if (mode === 'existing') {
       setHasSecondInlineGuardian(false);
       setValue('newParent', undefined);
-      setValue('parentId', defaultParentId ?? filteredParents[0]?.id ?? null);
+      setValue('parentId', defaultParentId ?? null);
     } else {
       setHasSecondInlineGuardian(false);
       setValue('parentId', null);
@@ -428,15 +557,34 @@ export function StudentFormDialog({
             {parentMode === 'existing' || isEditing ? (
               <div className="space-y-1.5">
                 <Label htmlFor="student-parent">Orang Tua / Wali *</Label>
-                <Select id="student-parent" {...register('parentId')}>
-                  <option value="">Pilih keluarga...</option>
-                  {filteredParents.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.displayName} ({p.membersCount} wali
-                      {p.primaryMember.phoneWhatsapp ? ` · ${p.primaryMember.phoneWhatsapp}` : ''})
-                    </option>
-                  ))}
-                </Select>
+                <Combobox
+                  id="student-parent"
+                  value={selectedParentId}
+                  onValueChange={(nextId) => {
+                    setValue('parentId', nextId, { shouldValidate: true, shouldDirty: true });
+                  }}
+                  options={parentOptions}
+                  selectedOption={selectedParentOption}
+                  placeholder="Cari & pilih keluarga..."
+                  searchPlaceholder="Cari nama keluarga, wali, WA, atau anak..."
+                  searchValue={parentSearch}
+                  onSearchChange={setParentSearch}
+                  shouldFilter={false}
+                  isLoading={parentSearchQuery.isFetching}
+                  emptyTitle="Tidak ada keluarga atau wali yang cocok."
+                  emptyAction={
+                    !isEditing ? (
+                      <Button
+                        type="button"
+                        variant="soft"
+                        size="sm"
+                        onClick={() => handleParentModeSwitch('new')}
+                      >
+                        + Daftarkan sebagai Wali Baru
+                      </Button>
+                    ) : undefined
+                  }
+                />
                 {errors.parentId && (
                   <p className="text-xs text-[var(--destructive)]">{errors.parentId.message}</p>
                 )}
@@ -447,7 +595,7 @@ export function StudentFormDialog({
                   <Label htmlFor="new-parent-family">Nama Keluarga (Opsional)</Label>
                   <Input
                     id="new-parent-family"
-                    placeholder="Contoh: Keluarga Kaurrany"
+                    placeholder="Contoh: Keluarga Santoso"
                     {...register('newParent.familyLabel')}
                   />
                 </div>
@@ -456,7 +604,7 @@ export function StudentFormDialog({
                     <Label htmlFor="new-m0-name">Nama Wali 1 (Utama) *</Label>
                     <Input
                       id="new-m0-name"
-                      placeholder="Contoh: Angelia"
+                      placeholder="Contoh: Ibu Sari"
                       {...register('newParent.members.0.fullName')}
                     />
                     {errors.newParent?.members?.[0]?.fullName && (
@@ -598,7 +746,7 @@ export function StudentFormDialog({
                 <Label htmlFor="student-full-name">Nama Lengkap Siswa *</Label>
                 <Input
                   id="student-full-name"
-                  placeholder="Contoh: Leandra Mathilda Kaurrany"
+                  placeholder="Contoh: Ananda Putri Santoso"
                   {...register('fullName')}
                 />
                 {errors.fullName && (
@@ -608,7 +756,7 @@ export function StudentFormDialog({
 
               <div className="space-y-1.5">
                 <Label htmlFor="student-nickname">Nama Panggilan</Label>
-                <Input id="student-nickname" placeholder="Contoh: Rara" {...register('nickname')} />
+                <Input id="student-nickname" placeholder="Contoh: Putri" {...register('nickname')} />
               </div>
 
               <div className="space-y-1.5">
@@ -616,7 +764,7 @@ export function StudentFormDialog({
                 <Input
                   id="student-nis"
                   className="tabular-nums"
-                  placeholder="Contoh: SS070280002"
+                  placeholder="Contoh: SS000000001"
                   {...register('nis')}
                 />
                 {errors.nis && (
@@ -645,7 +793,7 @@ export function StudentFormDialog({
                 <Label htmlFor="student-school-name">Asal Sekolah Formal</Label>
                 <Input
                   id="student-school-name"
-                  placeholder="Contoh: SD Kristen Kopo"
+                  placeholder="Contoh: SD Harapan Bangsa"
                   {...register('formalSchoolName')}
                 />
               </div>
@@ -706,15 +854,22 @@ export function StudentFormDialog({
 
               <div className="space-y-1.5">
                 <Label htmlFor="student-teacher">Guru Pembimbing Utama</Label>
-                <Select id="student-teacher" {...register('primaryTeacherId')}>
-                  <option value="">Belum ditetapkan</option>
-                  {filteredTeachers.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.nickname ?? t.fullName}
-                      {t.teacherSpecialization ? ` — ${t.teacherSpecialization}` : ''}
-                    </option>
-                  ))}
-                </Select>
+                <Combobox
+                  id="student-teacher"
+                  value={selectedTeacherId}
+                  onValueChange={(nextId) => {
+                    setValue('primaryTeacherId', nextId, {
+                      shouldValidate: true,
+                      shouldDirty: true,
+                    });
+                  }}
+                  options={teacherOptions}
+                  placeholder="Belum ditetapkan"
+                  searchPlaceholder="Cari nama guru atau spesialisasi..."
+                  allowClear
+                  clearLabel="Kosongkan guru pembimbing"
+                  emptyTitle="Tidak ada guru yang cocok di cabang ini."
+                />
               </div>
 
               <div className="space-y-1.5">

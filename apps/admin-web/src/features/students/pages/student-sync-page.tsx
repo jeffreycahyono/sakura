@@ -597,7 +597,7 @@ export function StudentSyncPage() {
   }, [extracted]);
 
   return (
-    <div className="space-y-6 pb-24">
+    <div className="space-y-6 pb-8">
       <PageHeader
         title="Sinkronisasi Data Siswa"
         description="Tarik data siswa dari Google Sheets (read-only), file Excel/CSV/TSV, atau tempel tabel dengan deteksi header otomatis, bantuan AI, dan pratinjau diff sebelum disimpan."

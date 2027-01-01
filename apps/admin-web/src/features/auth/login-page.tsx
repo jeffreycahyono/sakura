@@ -8,6 +8,8 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  SAKURA_BRAND,
+  SakuraLogo,
 } from '@sakura/ui';
 import { SAKURA_FULL_BRANDING } from '@sakura/shared';
 import { sakuraApi } from '../../lib/api';
@@ -55,17 +57,14 @@ export function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-[var(--background)] px-4 py-10">
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-md)] bg-[var(--primary)] text-xl font-bold text-white shadow-[var(--shadow-sm)]">
-            S
+          <div className="inline-flex rounded-[1.25rem] bg-[var(--surface)] p-1.5 shadow-[var(--shadow-sm)] ring-1 ring-[var(--border)]">
+            <SakuraLogo size={64} />
           </div>
           <h1 className="mt-4 text-2xl font-bold tracking-tight text-[var(--foreground)]">
-            SAKURA
+            {SAKURA_BRAND.name}
           </h1>
-          <p className="mt-1.5 max-w-sm text-sm font-medium leading-snug text-[var(--foreground)]/85">
+          <p className="mt-1.5 max-w-sm text-sm font-medium leading-snug text-[var(--muted-foreground)]">
             {SAKURA_FULL_BRANDING}
-          </p>
-          <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-            JMC Kopo TKI &amp; Kota Baru Parahyangan
           </p>
         </div>
 

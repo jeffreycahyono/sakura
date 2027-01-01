@@ -224,4 +224,48 @@ describe('AppShell effectiveUser transition', () => {
       screen.getByText('Sistem Administrasi, Kurikulum, Ujian, Rapor & Absensi'),
     ).toBeInTheDocument();
   });
+
+  it('removes mobile bottom navigation and surfaces nav items and user info inside the mobile drawer', async () => {
+    const user = userEvent.setup();
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: 15_000 } },
+    });
+
+    mockMe.mockResolvedValue(saSession);
+    mockBranchesList.mockResolvedValueOnce([tkiBranch]);
+    mockUsersList.mockResolvedValue({
+      data: [],
+      meta: { page: 1, pageSize: 100, total: 0, totalPages: 0 },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <MemoryRouter initialEntries={['/']}>
+            <Routes>
+              <Route element={<AppShell />}>
+                <Route path="/" element={<MockOverviewPage />} />
+              </Route>
+            </Routes>
+          </MemoryRouter>
+        </AuthProvider>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('TKI')).toBeInTheDocument();
+    });
+
+    expect(
+      screen.queryByRole('navigation', { name: /navigasi bawah mobile/i }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /buka menu navigasi/i }));
+
+    const drawer = await screen.findByRole('dialog');
+    expect(within(drawer).getByText('Ringkasan')).toBeInTheDocument();
+    expect(within(drawer).getByText('Log Audit')).toBeInTheDocument();
+    expect(within(drawer).getByText('Jeffrey Cahyono')).toBeInTheDocument();
+    expect(within(drawer).getByText('Super Admin')).toBeInTheDocument();
+  });
 });

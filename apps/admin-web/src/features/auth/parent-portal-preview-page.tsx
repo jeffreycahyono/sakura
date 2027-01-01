@@ -77,7 +77,7 @@ export function ParentPortalPreviewPage() {
                 Profil Wali Murid Aktif
               </CardTitle>
               <CardDescription>
-                Pratinjau sementara di admin-web sebelum aplikasi apps/parents-pwa dibangun.
+                Pratinjau tampilan Portal Orang Tua langsung dari panel admin (akses menggunakan RLS akun wali aktif).
               </CardDescription>
             </CardHeader>
             <CardContent className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">

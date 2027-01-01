@@ -4,8 +4,8 @@
   "description": "Sistem Administrasi, Kurikulum, Ujian, Rapor & Absensi Sakamoto Center",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f8f7f5",
-  "theme_color": "#be3b57",
+  "background_color": "#f6f8fb",
+  "theme_color": "#1b5ea8",
   "icons": [
     {
       "src": "/favicon-48x48.png",

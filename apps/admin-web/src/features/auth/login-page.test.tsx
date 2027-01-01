@@ -55,13 +55,20 @@ describe('LoginPage (Google OAuth2 only)', () => {
     mockInitiateGoogleSignIn.mockReset();
   });
 
-  it('displays full SAKURA branding expansion on the admin login page', () => {
+  it('displays official SAKURA logo and omits hardcoded center names on the admin login page', () => {
     renderLogin(makeAuthCtx());
+    expect(
+      screen.getByRole('img', {
+        name: /sakura — sistem administrasi, kurikulum, ujian, rapor & absensi/i,
+      }),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(
         /SAKURA: Sistem Administrasi, Kurikulum, Ujian, Rapor & Absensi untuk Sakamoto Center/i,
       ),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/Kopo TKI/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Kota Baru Parahyangan/i)).not.toBeInTheDocument();
   });
 
   it('displays admin web and API version info in the login footer', () => {

@@ -205,7 +205,7 @@ export function ParentFormDialog({
               <Label htmlFor="parent-family-label">Nama Keluarga (Opsional)</Label>
               <Input
                 id="parent-family-label"
-                placeholder="Contoh: Keluarga Kaurrany"
+                placeholder="Contoh: Keluarga Santoso"
                 {...register('familyLabel')}
               />
             </div>
@@ -233,7 +233,7 @@ export function ParentFormDialog({
                     <Label htmlFor="m0-name">Nama Lengkap *</Label>
                     <Input
                       id="m0-name"
-                      placeholder="Contoh: Angelia"
+                      placeholder="Contoh: Ibu Sari"
                       {...register('members.0.fullName')}
                     />
                     {errors.members?.[0]?.fullName && (

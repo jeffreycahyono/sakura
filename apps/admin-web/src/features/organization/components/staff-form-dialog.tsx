@@ -254,14 +254,14 @@ export function StaffFormDialog({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="staff-fullname">Nama Lengkap *</Label>
-              <Input id="staff-fullname" placeholder="Marlinne" {...register('fullName')} />
+              <Input id="staff-fullname" placeholder="Contoh: Hana Kusuma" {...register('fullName')} />
               {errors.fullName && (
                 <p className="text-xs text-[var(--destructive)]">{errors.fullName.message}</p>
               )}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="staff-nickname">Nama Sapaan</Label>
-              <Input id="staff-nickname" placeholder="Ms. Marlinne" {...register('nickname')} />
+              <Input id="staff-nickname" placeholder="Contoh: Ms. Hana" {...register('nickname')} />
             </div>
           </div>
 

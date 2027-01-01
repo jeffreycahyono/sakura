@@ -178,7 +178,7 @@ function BranchProfileForm({ branch }: { branch: BranchWithCountsDto }) {
               <Label htmlFor="detail-legal">Nama Badan Usaha</Label>
               <Input
                 id="detail-legal"
-                placeholder="CV Kreatif Tangkas Logika"
+                placeholder="Contoh: CV / PT Pengelola Cabang"
                 {...register('legalEntityName')}
               />
             </div>
@@ -206,7 +206,7 @@ function BranchProfileForm({ branch }: { branch: BranchWithCountsDto }) {
               <Input
                 id="detail-acc-num"
                 className="tabular-nums"
-                placeholder="5151386688"
+                placeholder="Contoh: 1234567890"
                 {...register('bankAccountNumber')}
               />
             </div>
@@ -214,7 +214,7 @@ function BranchProfileForm({ branch }: { branch: BranchWithCountsDto }) {
               <Label htmlFor="detail-acc-holder">Atas Nama Rekening</Label>
               <Input
                 id="detail-acc-holder"
-                placeholder="CV Kreatif Tangkas Logika"
+                placeholder="Contoh: CV / PT Pengelola Cabang"
                 {...register('bankAccountHolder')}
               />
             </div>

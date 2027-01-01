@@ -67,10 +67,10 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => v
             onClick={onNavigate}
             className={({ isActive }) =>
               cn(
-                'flex min-h-[44px] items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]',
+                'flex min-h-[44px] items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]',
                 isActive
-                  ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
-                  : 'text-[var(--muted-foreground)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]',
+                  ? 'bg-[var(--primary-soft)] font-semibold text-[var(--primary)]'
+                  : 'font-medium text-[var(--muted-foreground)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]',
               )
             }
           >
@@ -246,74 +246,72 @@ export function AppShell() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 sm:px-6 lg:py-8 lg:pb-10">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-8 sm:px-6 lg:py-8 lg:pb-10">
           <Fragment key={effectiveUser?.id ?? 'anonymous'}>{outlet}</Fragment>
           <AppVersionFooter className="mt-10 border-t border-[var(--border)] pt-4" />
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation */}
-      <nav
-        aria-label="Navigasi bawah mobile"
-        className="fixed inset-x-0 bottom-0 z-20 flex border-t border-[var(--border)] bg-[var(--surface)]/98 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
-      >
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                cn(
-                  'flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 rounded-[var(--radius-sm)] text-[11px] font-medium transition-colors',
-                  isActive ? 'text-[var(--primary)]' : 'text-[var(--muted-foreground)]',
-                )
-              }
-            >
-              <Icon className="h-5 w-5" />
-              <span>{item.label}</span>
-            </NavLink>
-          );
-        })}
-      </nav>
-
       {/* Mobile Slide-Over Menu Drawer */}
       <Drawer open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-        <DrawerContent side="left" aria-describedby={undefined}>
+        <DrawerContent side="left" aria-describedby={undefined} className="flex flex-col p-0">
           <DrawerTitle className="sr-only">Menu Navigasi</DrawerTitle>
-          <div className="mb-6">
+          <div className="border-b border-[var(--border)] px-5 py-4 pr-14">
             <BrandMark />
           </div>
-          <div className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-            Menu Utama
+          <div className="flex-1 overflow-y-auto px-3 py-4">
+            <div className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+              Menu Utama
+            </div>
+            <NavList items={navItems} onNavigate={() => setMobileMenuOpen(false)} />
           </div>
-          <NavList items={navItems} onNavigate={() => setMobileMenuOpen(false)} />
-          <div className="mt-6 space-y-2 border-t border-[var(--border)] pt-4">
-            {capabilities.canImpersonate && (
+          <div className="space-y-3 border-t border-[var(--border)] p-4">
+            {effectiveUser && (
+              <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-muted)]/60 p-3 text-xs leading-relaxed">
+                <div className="truncate font-semibold text-[var(--foreground)]">
+                  {effectiveUser.fullName}
+                </div>
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  <Badge variant={getRoleBadgeVariant(effectiveUser.role)}>
+                    {getRoleLabel(effectiveUser.role)}
+                  </Badge>
+                  {effectiveUser.branchCode && (
+                    <Badge variant="outline">{effectiveUser.branchCode}</Badge>
+                  )}
+                </div>
+                {realUser && realUser.id !== effectiveUser.id && (
+                  <div className="mt-1.5 text-[11px] text-[var(--muted-foreground)]">
+                    Sesi asli: {realUser.fullName}
+                  </div>
+                )}
+              </div>
+            )}
+            <div className="space-y-1.5">
+              {capabilities.canImpersonate && (
+                <Button
+                  variant="secondary"
+                  className="min-h-[44px] w-full justify-start"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setSwitcherOpen(true);
+                  }}
+                >
+                  <UserCheck className="h-4 w-4" />
+                  Login Sebagai...
+                </Button>
+              )}
               <Button
-                variant="secondary"
-                className="min-h-[44px] w-full justify-start"
+                variant="ghost"
+                className="min-h-[44px] w-full justify-start text-[var(--destructive)]"
                 onClick={() => {
                   setMobileMenuOpen(false);
-                  setSwitcherOpen(true);
+                  void handleLogout();
                 }}
               >
-                <UserCheck className="h-4 w-4" />
-                Login Sebagai...
+                <LogOut className="h-4 w-4" />
+                Keluar
               </Button>
-            )}
-            <Button
-              variant="ghost"
-              className="min-h-[44px] w-full justify-start text-[var(--destructive)]"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                void handleLogout();
-              }}
-            >
-              <LogOut className="h-4 w-4" />
-              Keluar
-            </Button>
+            </div>
           </div>
         </DrawerContent>
       </Drawer>

@@ -1,32 +1,34 @@
 :root {
-  /* Core surfaces */
-  --background: #f8f7f5;
-  --foreground: #18202c;
+  /* Core surfaces — Cool Paper & Clean Slate */
+  --background: #f6f8fb;
+  --foreground: #162235;
   --surface: #ffffff;
-  --surface-muted: #f1efec;
+  --surface-muted: #eef2f7;
 
-  /* Brand — Refined Sakura */
-  --primary: #be3b57;
-  --primary-hover: #a53049;
-  --primary-soft: #fcecef;
-  --primary-soft-hover: #f9dce2;
+  /* Brand — Sakamoto Trust Blue (aligned with SakuraLogo blue petals) */
+  --primary: #1b5ea8;
+  --primary-hover: #144a86;
+  --primary-soft: #ebf3fc;
+  --primary-soft-hover: #d8e9fb;
   --primary-foreground: #ffffff;
 
   /* Neutrals */
-  --muted: #f1f3f5;
-  --muted-foreground: #556070;
-  --border: #e3e0da;
-  --border-strong: #cfc9c0;
-  --ring: #be3b57;
+  --muted: #eef2f7;
+  --muted-foreground: #4e5d73;
+  --border: #d7e0ec;
+  --border-strong: #b9c7da;
+  --ring: #1b5ea8;
 
-  /* Semantic */
+  /* Semantic — red strictly reserved for errors & destructive actions */
   --success: #157347;
   --success-soft: #e7f5ee;
   --success-foreground: #0f5132;
   --warning: #b45309;
   --warning-soft: #fef3c7;
   --warning-foreground: #78350f;
-  --destructive: #b91c1c;
+  --destructive: #c81e1e;
+  --destructive-hover: #991b1b;
+  --destructive-border: #f3c6c6;
   --destructive-soft: #fee2e2;
   --destructive-foreground: #7f1d1d;
 
@@ -34,9 +36,9 @@
   --radius-sm: 0.5rem;
   --radius-md: 0.75rem;
   --radius-lg: 1rem;
-  --shadow-xs: 0 1px 2px rgba(24, 32, 44, 0.05);
-  --shadow-sm: 0 2px 8px rgba(24, 32, 44, 0.06);
-  --shadow-md: 0 12px 28px rgba(24, 32, 44, 0.12);
+  --shadow-xs: 0 1px 2px rgba(22, 34, 53, 0.05);
+  --shadow-sm: 0 2px 8px rgba(22, 34, 53, 0.06);
+  --shadow-md: 0 12px 28px rgba(22, 34, 53, 0.12);
 }
 
 @layer base {

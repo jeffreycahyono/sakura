@@ -9,6 +9,7 @@ export * from './components/tabs.js';
 export * from './components/dialog.js';
 export * from './components/drawer.js';
 export * from './components/select.js';
+export * from './components/combobox.js';
 export * from './components/table.js';
 export * from './components/skeleton.js';
 export * from './components/empty-state.js';

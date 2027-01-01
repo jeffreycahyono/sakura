@@ -120,9 +120,9 @@ export function TemplatesTab() {
   const previewResult = renderWhatsappTemplate(body, {
     parent_name: 'Ibu Sari',
     student_names: 'Budi Santoso',
-    branch_name: 'Sakamoto TKI',
-    branch_code: 'TKI',
-    portal_url: 'http://localhost:5174',
+    branch_name: 'Sakamoto Center',
+    branch_code: 'BDG-01',
+    portal_url: 'https://parent.sakuracenter.id',
     phone_whatsapp: '+6281234567890',
     admin_phone: '+6281122334401',
     custom_note: 'Kelas hari Kamis dimulai pukul 15:00 WIB.',

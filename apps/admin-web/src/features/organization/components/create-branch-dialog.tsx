@@ -118,7 +118,7 @@ export function CreateBranchDialog({
               <Label htmlFor="branch-legal">Badan Usaha (Opsional)</Label>
               <Input
                 id="branch-legal"
-                placeholder="CV Kreatif Tangkas Logika"
+                placeholder="Contoh: CV / PT Pengelola Cabang"
                 {...register('legalEntityName')}
               />
             </div>
@@ -139,7 +139,11 @@ export function CreateBranchDialog({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="branch-director">Center Director (Opsional)</Label>
-              <Input id="branch-director" placeholder="Vanny" {...register('directorName')} />
+              <Input
+                id="branch-director"
+                placeholder="Contoh: Nama Pimpinan Cabang"
+                {...register('directorName')}
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="branch-cap">Soft Cap Siswa / Sesi</Label>

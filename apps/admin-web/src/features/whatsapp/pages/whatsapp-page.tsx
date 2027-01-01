@@ -31,7 +31,7 @@ export function WhatsappPage() {
       />
 
       <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-        <TabsList className="grid w-full max-w-lg grid-cols-3">
+        <TabsList className="w-full max-w-lg sm:grid sm:grid-cols-3">
           <TabsTrigger value="sessions" className="gap-1.5">
             <Smartphone className="h-4 w-4" />
             <span>Koneksi &amp; Sesi</span>
