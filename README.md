@@ -86,18 +86,20 @@ Setiap aplikasi (`apps/*`) dan paket bersama (`packages/*`) memiliki versi **ind
   - `feat!:`, `fix!:`, atau footer `BREAKING CHANGE:` → **major** (`0.1.0` → `1.0.0`)
   - `chore:`, `docs:`, `refactor:`, `test:`, `ci:`, `style:`, `build:` → tidak memicu rilis
 - **Cascading Dependency Bump**: Ketika paket di `packages/*` (mis. `@sakura/ui` atau `@sakura/shared`) mengalami rilis, seluruh workspace yang bergantung padanya secara otomatis mendapatkan **patch bump** (atau tetap menggunakan bump yang lebih tinggi jika memiliki perubahan langsung) dan mencatat perubahan dependensi di `CHANGELOG.md`.
-- **Otomatisasi CI/CD**:
-  - Setiap push ke `main` menjalankan `.github/workflows/release.yml` (quality gate → bump versi & `CHANGELOG.md` → satu commit `[skip ci]` → tag git per workspace → GitHub Release).
-  - Workflow deploy dipanggil otomatis via `workflow_call` untuk setiap aplikasi yang dirilis:
+- **Otomatisasi CI/CD (Local Release → Auto Deploy)**:
+  - CI **tidak** pernah melakukan commit balik ke `main`, sehingga branch lokal dan remote tetap bersih tanpa konflik rebase.
+  - Jalankan `pnpm release` dari lokal saat siap merilis: tool akan memperbarui versi `package.json`, menambahkan entri `CHANGELOG.md`, membuat satu commit `chore(release): ...`, membuat tag git per workspace (`<slug>-vX.Y.Z`), lalu push `HEAD` dan seluruh tag sekaligus.
+  - Saat commit `chore(release): ...` masuk ke `main`, `.github/workflows/release.yml` membaca seluruh tag pada `HEAD` (`git tag --points-at HEAD`) dan memanggil workflow deploy secara paralel via `workflow_call` (tanpa terkena batas 3 tag per push GitHub Actions):
     - `@sakura/api` → `deploy-api.yml` (build & push Docker image ke GHCR → trigger webhook Dokploy)
     - `@sakura/admin-web` → `deploy-admin-web.yml` (Cloudflare Pages `sakura-admin`)
     - `@sakura/parents-pwa` → `deploy-parents-pwa.yml` (Cloudflare Pages `sakura-parents`)
     - `@sakura/landing` → `deploy-landing.yml` (Cloudflare Pages `sakura-landing`)
     - `@sakura/docs` → `deploy-docs.yml` (Cloudflare Pages `sakura-docs`)
   - Panduan lengkap deployment produksi: [deployment-production-guide.md](apps/docs/src/content/docs/architecture/deployment-production-guide.md).
-- **Pratinjau lokal (tanpa mengubah file/git)**:
+- **Perintah rilis lokal**:
 
 ```bash
-pnpm release:dry   # Lihat rencana rilis per workspace berdasarkan riwayat git
+pnpm release:dry   # Pratinjau rencana rilis per workspace (tanpa mengubah file/git)
+pnpm release       # Bump versi, update CHANGELOG, commit, tag, & push (trigger auto-deploy)
 pnpm release:test  # Jalankan unit & integration test tool rilis
 ```

@@ -363,7 +363,7 @@ describe('formatting helpers', () => {
     expect(deduped).toBe(second);
   });
 
-  it('formats single and multi-workspace release commit messages with [skip ci]', () => {
+  it('formats single and multi-workspace release commit messages without [skip ci]', () => {
     const workspaces = createSampleWorkspaces();
     const api = workspaces.find((ws) => ws.slug === 'api')!;
     const docs = workspaces.find((ws) => ws.slug === 'docs')!;
@@ -394,11 +394,12 @@ describe('formatting helpers', () => {
     };
 
     expect(formatReleaseCommitMessage([apiRelease])).toBe(
-      'chore(release): release api-v0.2.0 [skip ci]',
+      'chore(release): release api-v0.2.0',
     );
 
     const multi = formatReleaseCommitMessage([apiRelease, docsRelease]);
-    expect(multi).toContain('chore(release): release 2 workspaces [skip ci]');
+    expect(multi).toContain('chore(release): release 2 workspaces');
+    expect(multi).not.toContain('[skip ci]');
     expect(multi).toContain('- api-v0.2.0');
     expect(multi).toContain('- docs-v0.1.1');
   });

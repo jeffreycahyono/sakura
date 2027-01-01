@@ -156,7 +156,7 @@ describe('runMonorepoRelease integration', () => {
     expect(readFileSync(join(repo, 'apps/docs/CHANGELOG.md'), 'utf8')).toContain('0.2.0');
 
     const headMsg = git(repo, ['log', '-1', '--format=%B']);
-    expect(headMsg).toContain('[skip ci]');
+    expect(headMsg).not.toContain('[skip ci]');
     expect(headMsg).toContain('chore(release): release 2 workspaces');
 
     const tags = git(repo, ['tag', '--list']).split('\n');

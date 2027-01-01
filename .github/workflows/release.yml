@@ -1,121 +1,126 @@
-name: Semantic Release (Per-Workspace)
+name: Deploy Released Workspaces
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
     inputs:
-      dry_run:
-        description: 'Run release planner in dry-run mode (no commits, tags, or releases)'
+      ref:
+        description: 'Git ref containing release tags at HEAD (defaults to main)'
         required: false
-        type: boolean
-        default: false
+        type: string
+        default: 'main'
 
 concurrency:
-  group: release-main
+  group: release-deploy-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
   packages: write
   deployments: write
 
 jobs:
-  release:
-    name: Detect Changes & Release Workspaces
+  detect:
+    name: Detect Released Tags
     runs-on: ubuntu-latest
-    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip ci]')
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'chore(release):')
     outputs:
-      has_releases: ${{ steps.run_release.outputs.has_releases }}
-      released_json: ${{ steps.run_release.outputs.released_json }}
-      landing_released: ${{ steps.run_release.outputs.landing_released }}
-      api_released: ${{ steps.run_release.outputs.api_released }}
-      admin_web_released: ${{ steps.run_release.outputs.admin_web_released }}
-      parents_pwa_released: ${{ steps.run_release.outputs.parents_pwa_released }}
-      docs_released: ${{ steps.run_release.outputs.docs_released }}
-      shared_released: ${{ steps.run_release.outputs.shared_released }}
-      db_released: ${{ steps.run_release.outputs.db_released }}
-      api_client_released: ${{ steps.run_release.outputs.api_client_released }}
-      ui_released: ${{ steps.run_release.outputs.ui_released }}
+      target_ref: ${{ steps.tags.outputs.target_ref }}
+      landing_released: ${{ steps.tags.outputs.landing_released }}
+      docs_released: ${{ steps.tags.outputs.docs_released }}
+      api_released: ${{ steps.tags.outputs.api_released }}
+      admin_web_released: ${{ steps.tags.outputs.admin_web_released }}
+      parents_pwa_released: ${{ steps.tags.outputs.parents_pwa_released }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.ref || github.sha }}
           fetch-depth: 0
-          token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: 'pnpm'
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Run quality gate (check, unit tests, build)
-        run: pnpm check && pnpm test:unit && pnpm build
-
-      - name: Configure git identity
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-      - name: Run monorepo semantic release
-        id: run_release
+      - name: Inspect release tags pointing at HEAD
+        id: tags
         env:
-          GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          TARGET_REF: ${{ inputs.ref || github.sha }}
         run: |
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
-            pnpm release:dry
+          git fetch --tags --force
+          TAGS="$(git tag --points-at HEAD)"
+
+          echo "Tags pointing at HEAD (${TARGET_REF}):"
+          if [ -n "$TAGS" ]; then
+            echo "$TAGS"
           else
-            pnpm release
+            echo "(none)"
           fi
+
+          has_tag() {
+            echo "$TAGS" | grep -Eq "^${1}-v[0-9]+\.[0-9]+\.[0-9]+"
+          }
+
+          echo "target_ref=${TARGET_REF}" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "## Release Deploy Dispatch"
+            echo ""
+            echo "Ref: \`${TARGET_REF}\`"
+            echo ""
+            echo "| App | Deploy Triggered |"
+            echo "| :--- | :--- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          for slug in landing docs api admin-web parents-pwa; do
+            key="${slug//-/_}_released"
+            if has_tag "$slug"; then
+              echo "${key}=true" >> "$GITHUB_OUTPUT"
+              echo "| \`@sakura/${slug}\` | yes |" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "${key}=false" >> "$GITHUB_OUTPUT"
+              echo "| \`@sakura/${slug}\` | no |" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
 
   deploy-landing:
     name: Deploy @sakura/landing
-    needs: release
-    if: needs.release.outputs.landing_released == 'true' && inputs.dry_run != true
+    needs: detect
+    if: needs.detect.outputs.landing_released == 'true'
     uses: ./.github/workflows/deploy-landing.yml
     with:
-      ref: main
+      ref: ${{ needs.detect.outputs.target_ref }}
     secrets: inherit
 
   deploy-docs:
     name: Deploy @sakura/docs
-    needs: release
-    if: needs.release.outputs.docs_released == 'true' && inputs.dry_run != true
+    needs: detect
+    if: needs.detect.outputs.docs_released == 'true'
     uses: ./.github/workflows/deploy-docs.yml
     with:
-      ref: main
+      ref: ${{ needs.detect.outputs.target_ref }}
     secrets: inherit
 
   deploy-api:
     name: Deploy @sakura/api
-    needs: release
-    if: needs.release.outputs.api_released == 'true' && inputs.dry_run != true
+    needs: detect
+    if: needs.detect.outputs.api_released == 'true'
     uses: ./.github/workflows/deploy-api.yml
     with:
-      ref: main
+      ref: ${{ needs.detect.outputs.target_ref }}
     secrets: inherit
 
   deploy-admin-web:
     name: Deploy @sakura/admin-web
-    needs: release
-    if: needs.release.outputs.admin_web_released == 'true' && inputs.dry_run != true
+    needs: detect
+    if: needs.detect.outputs.admin_web_released == 'true'
     uses: ./.github/workflows/deploy-admin-web.yml
     with:
-      ref: main
+      ref: ${{ needs.detect.outputs.target_ref }}
     secrets: inherit
 
   deploy-parents-pwa:
     name: Deploy @sakura/parents-pwa
-    needs: release
-    if: needs.release.outputs.parents_pwa_released == 'true' && inputs.dry_run != true
+    needs: detect
+    if: needs.detect.outputs.parents_pwa_released == 'true'
     uses: ./.github/workflows/deploy-parents-pwa.yml
     with:
-      ref: main
+      ref: ${{ needs.detect.outputs.target_ref }}
     secrets: inherit

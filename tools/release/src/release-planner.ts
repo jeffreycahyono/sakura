@@ -191,15 +191,15 @@ export function prependChangelog(existingContent: string | null, sectionMarkdown
 }
 
 /**
- * Formats the single atomic release commit message with `[skip ci]`.
+ * Formats the single atomic release commit message (no `[skip ci]` so pushing triggers CI deploy dispatch).
  */
 export function formatReleaseCommitMessage(releases: PlannedWorkspaceRelease[]): string {
   if (releases.length === 1 && releases[0]) {
-    return `chore(release): release ${releases[0].nextTag} [skip ci]`;
+    return `chore(release): release ${releases[0].nextTag}`;
   }
 
   const bullets = releases.map((r) => `- ${r.nextTag} (${r.bump})`).join('\n');
-  return `chore(release): release ${releases.length} workspaces [skip ci]\n\n${bullets}`;
+  return `chore(release): release ${releases.length} workspaces\n\n${bullets}`;
 }
 
 /**
