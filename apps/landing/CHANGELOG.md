@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2 (2027-01-01)
+
+### Internal Workspace Dependencies
+
+* **`@sakura/ui`**: `0.4.0` → `0.4.1` (ui-v0.4.1, patch)
+
 ## 0.4.1 (2027-01-01)
 
 ### Internal Workspace Dependencies

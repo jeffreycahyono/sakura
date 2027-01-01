@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.0](https://github.com/jeffreycahyono/sakura/compare/shared-v0.3.1...shared-v0.4.0) (2027-01-01)
+
+### Features
+
+* Domain 3: Master Kurikulum, Katalog Buku & Daftar Isi Submateri ([b015253](https://github.com/jeffreycahyono/sakura/commit/b01525335336b677a04dc37a252f701e7cd7e52d))
+
 ## [0.3.1](https://github.com/jeffreycahyono/sakura/compare/shared-v0.3.0...shared-v0.3.1) (2027-01-01)
 
 ### Bug Fixes

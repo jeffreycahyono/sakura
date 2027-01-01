@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.0](https://github.com/jeffreycahyono/sakura/compare/admin-web-v0.6.0...admin-web-v0.7.0) (2027-01-01)
+
+### Features
+
+* Domain 3: Master Kurikulum, Katalog Buku & Daftar Isi Submateri ([b015253](https://github.com/jeffreycahyono/sakura/commit/b01525335336b677a04dc37a252f701e7cd7e52d))
+
+### Internal Workspace Dependencies
+
+* **`@sakura/api-client`**: `0.4.0` → `0.5.0` (api-client-v0.5.0, minor)
+* **`@sakura/shared`**: `0.3.1` → `0.4.0` (shared-v0.4.0, minor)
+* **`@sakura/ui`**: `0.4.0` → `0.4.1` (ui-v0.4.1, patch)
+
 ## [0.6.0](https://github.com/jeffreycahyono/sakura/compare/admin-web-v0.5.0...admin-web-v0.6.0) (2027-01-01)
 
 ### Features
