@@ -221,6 +221,44 @@ Catat nama service/container aktual serta port internal untuk:
   ```
   Pada `NODE_ENV=production`, script seed **tidak** membuat password dev maupun akun dummy orang tua — hanya cabang, ruangan, katalog kurikulum, dan akun staf/Super Admin bootstrap (`BOOTSTRAP_SUPER_ADMIN_EMAIL`).
 
+### 5.4 Rotasi Password PostgreSQL & Valkey
+
+Perilaku rotasi berbeda antara **Valkey** dan **PostgreSQL**:
+
+- **Valkey (`VALKEY_PASSWORD`)**: **Cukup** ubah nilai di Dokploy Environment lalu **redeploy**. `valkey-server` membaca `--requirepass ${VALKEY_PASSWORD}` setiap kali container start dan tidak menyimpan password di dalam volume.
+- **PostgreSQL (`POSTGRES_PASSWORD` & `POSTGRES_APP_PASSWORD`)**: **Tidak cukup** hanya mengubah env. Postgres hanya membaca env inisialisasi saat volume `sakura_postgres_data` masih kosong. Jika volume sudah ada, mengubah env saja hanya memperbarui container `api` dan memicu error `password authentication failed for user "sakura_app"`.
+
+Gunakan password yang **URL-safe** (hindari karakter `@ : / ? # %`), misalnya:
+
+```bash
+openssl rand -hex 24
+```
+
+**Langkah rotasi:**
+
+1. **Ubah password di dalam PostgreSQL terlebih dahulu** (SSH ke VPS):
+   ```bash
+   docker exec -it <container-postgres> psql -U postgres -d sakura_prod -c "
+     ALTER ROLE postgres WITH PASSWORD '<NEW_PG_SUPERUSER_PASSWORD>';
+     ALTER ROLE sakura_app WITH PASSWORD '<NEW_PG_APP_PASSWORD>';
+   "
+   ```
+   *(Contoh nama container di Dokploy saat ini: `sakura-backend-mlnms3-postgres-1`.)*
+2. **Perbarui environment variable di Dokploy** (**Compose Service → Environment**):
+   - `POSTGRES_PASSWORD=<NEW_PG_SUPERUSER_PASSWORD>`
+   - `POSTGRES_APP_PASSWORD=<NEW_PG_APP_PASSWORD>`
+   - `VALKEY_PASSWORD=<NEW_VALKEY_PASSWORD>`
+3. **Redeploy Compose stack** di Dokploy agar `valkey`, `postgres`, dan `api` restart dengan kredensial baru.
+4. **Verifikasi kesehatan seluruh layanan**:
+   ```bash
+   # API + PostgreSQL + IDrive e2 S3
+   curl -fsS https://api.sakuracenter.id/health/ready
+
+   # Valkey di dalam container
+   docker exec <container-valkey> sh -c 'valkey-cli -a "$VALKEY_PASSWORD" ping'
+   ```
+   Pastikan seluruh container (`api`, `postgres`, `valkey`) berstatus **`healthy`**.
+
 ---
 
 ## 6. Checklist Integrasi Eksternal Pasca-Deploy
