@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { createDbClient, runSakuraMigrations } from '@sakura/db';
@@ -14,6 +15,10 @@ import {
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.factory';
+
+const apiPkg = JSON.parse(
+  readFileSync(path.resolve(__dirname, '../package.json'), 'utf8'),
+) as { version: string };
 
 const TEST_MIGRATION_URL =
   process.env.TEST_DATABASE_MIGRATION_URL ??
@@ -62,11 +67,15 @@ describe('Organization API & PostgreSQL RLS Integration', () => {
   it('exposes /health/live and /health/ready', async () => {
     const live = await app.inject({ method: 'GET', url: '/health/live' });
     expect(live.statusCode).toBe(200);
-    expect(live.json()).toEqual({ status: 'ok' });
+    expect(live.json()).toEqual({ status: 'ok', version: apiPkg.version });
 
     const ready = await app.inject({ method: 'GET', url: '/health/ready' });
     expect(ready.statusCode).toBe(200);
-    expect(ready.json()).toEqual({ status: 'ready', checks: { postgres: 'up', storage: 'up' } });
+    expect(ready.json()).toEqual({
+      status: 'ready',
+      version: apiPkg.version,
+      checks: { postgres: 'up', storage: 'up' },
+    });
   });
 
   it('performs full CRUD for branches and enforces unique code (409)', async () => {

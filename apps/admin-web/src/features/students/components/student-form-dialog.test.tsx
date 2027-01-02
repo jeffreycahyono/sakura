@@ -20,11 +20,15 @@ const MEMBER_ID = '55555555-5555-4555-8555-555555555555';
 const USER_ID = '66666666-6666-4666-8666-666666666666';
 
 const mockParentsList = vi.fn();
+const mockCurriculumListBooks = vi.fn();
 
 vi.mock('../../../lib/api', () => ({
   sakuraApi: {
     parents: {
       list: (...args: unknown[]) => mockParentsList(...args),
+    },
+    curriculum: {
+      listBooks: (...args: unknown[]) => mockCurriculumListBooks(...args),
     },
     storage: {
       upload: vi.fn(),
@@ -193,6 +197,10 @@ function renderDialog(overrides?: {
 describe('StudentFormDialog searchable pickers', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockCurriculumListBooks.mockResolvedValue({
+      data: [],
+      meta: { page: 1, pageSize: 30, total: 0, totalPages: 1 },
+    });
     mockParentsList.mockImplementation(async (params?: { search?: string }) => {
       const q = (params?.search ?? '').toLowerCase();
       const all = [parent1, parent2];
@@ -213,7 +221,7 @@ describe('StudentFormDialog searchable pickers', () => {
   });
 
   it('uses a searchable combobox for Orang Tua / Wali with rich details and server-side search', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderDialog();
 
     const parentTrigger = screen.getByRole('combobox', { name: /orang tua \/ wali/i });
@@ -248,7 +256,7 @@ describe('StudentFormDialog searchable pickers', () => {
   });
 
   it('offers a 1-click fallback to register a new parent when search returns no matches', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderDialog();
 
     await user.click(screen.getByRole('combobox', { name: /orang tua \/ wali/i }));
@@ -266,7 +274,7 @@ describe('StudentFormDialog searchable pickers', () => {
   });
 
   it('uses a searchable combobox for Guru Pembimbing Utama', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderDialog();
 
     const teacherTrigger = screen.getByRole('combobox', { name: /guru pembimbing utama/i });
