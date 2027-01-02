@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.7.1](https://github.com/jeffreycahyono/sakura/compare/api-v0.7.0...api-v0.7.1) (2027-01-02)
+
+### Bug Fixes
+
+* install postgresql17-client instead of postgresql16-client because node:22-alpine (Alpine 3.25.1) no longer ships postgresql16-client ([075b299](https://github.com/jeffreycahyono/sakura/commit/075b299f1bbfc66769fd996da6c3a7f5185e0c08))
+
 ## [0.7.0](https://github.com/jeffreycahyono/sakura/compare/api-v0.6.0...api-v0.7.0) (2027-01-02)
 
 ### Features
