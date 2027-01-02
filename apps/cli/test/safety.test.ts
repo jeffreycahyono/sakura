@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildBackupFilename,
+  evaluateDestructiveGuard,
+  extractDatabaseName,
+  redactDatabaseUrl,
+  resolveSeedIsProduction,
+} from '../src/core/safety.js';
+
+describe('safety', () => {
+  it('extracts database name from PostgreSQL connection strings', () => {
+    expect(extractDatabaseName('postgresql://postgres:secret@localhost:5432/sakura_dev')).toBe(
+      'sakura_dev',
+    );
+    expect(extractDatabaseName('postgresql://user:pass@db:5432/sakura_prod?sslmode=require')).toBe(
+      'sakura_prod',
+    );
+    expect(extractDatabaseName('postgresql://user:pass@db:5432')).toBe('(unknown)');
+  });
+
+  it('redacts password from PostgreSQL connection strings', () => {
+    expect(redactDatabaseUrl('postgresql://postgres:supersecret@db:5432/sakura_prod')).toBe(
+      'postgresql://postgres:***@db:5432/sakura_prod',
+    );
+    expect(redactDatabaseUrl('postgresql://postgres@localhost:5432/sakura_dev')).toBe(
+      'postgresql://postgres@localhost:5432/sakura_dev',
+    );
+  });
+
+  it('enforces exact db-name confirmation in production even if --yes is passed', () => {
+    expect(
+      evaluateDestructiveGuard({
+        nodeEnv: 'production',
+        dbName: 'sakura_prod',
+        yes: true,
+        confirmProduction: undefined,
+        isInteractive: false,
+      }).action,
+    ).toBe('deny');
+
+    expect(
+      evaluateDestructiveGuard({
+        nodeEnv: 'production',
+        dbName: 'sakura_prod',
+        yes: true,
+        confirmProduction: 'wrong_db',
+        isInteractive: false,
+      }).action,
+    ).toBe('deny');
+
+    expect(
+      evaluateDestructiveGuard({
+        nodeEnv: 'production',
+        dbName: 'sakura_prod',
+        yes: false,
+        confirmProduction: 'sakura_prod',
+        isInteractive: false,
+      }).action,
+    ).toBe('allow');
+
+    expect(
+      evaluateDestructiveGuard({
+        nodeEnv: 'production',
+        dbName: 'sakura_prod',
+        yes: false,
+        confirmProduction: undefined,
+        isInteractive: true,
+      }).action,
+    ).toBe('prompt-db-name');
+  });
+
+  it('allows --yes outside production and prompts when interactive', () => {
+    expect(
+      evaluateDestructiveGuard({
+        nodeEnv: 'development',
+        dbName: 'sakura_dev',
+        yes: true,
+        confirmProduction: undefined,
+        isInteractive: false,
+      }).action,
+    ).toBe('allow');
+
+    expect(
+      evaluateDestructiveGuard({
+        nodeEnv: 'development',
+        dbName: 'sakura_dev',
+        yes: false,
+        confirmProduction: undefined,
+        isInteractive: true,
+      }).action,
+    ).toBe('prompt-yes');
+
+    expect(
+      evaluateDestructiveGuard({
+        nodeEnv: 'development',
+        dbName: 'sakura_dev',
+        yes: false,
+        confirmProduction: undefined,
+        isInteractive: false,
+      }).action,
+    ).toBe('deny');
+  });
+
+  it('resolves seed mode against NODE_ENV', () => {
+    expect(resolveSeedIsProduction('auto', 'production')).toBe(true);
+    expect(resolveSeedIsProduction('auto', 'development')).toBe(false);
+    expect(resolveSeedIsProduction('prod', 'development')).toBe(true);
+    expect(resolveSeedIsProduction('dev', 'production')).toBe(false);
+  });
+
+  it('builds deterministic UTC backup filenames per format', () => {
+    const now = new Date('2027-01-02T03:04:05.000Z');
+    expect(buildBackupFilename({ dbName: 'sakura_prod', format: 'custom', now })).toBe(
+      'sakura_prod-20270102-030405Z.dump',
+    );
+    expect(buildBackupFilename({ dbName: 'sakura_prod', format: 'plain', now })).toBe(
+      'sakura_prod-20270102-030405Z.sql',
+    );
+    expect(buildBackupFilename({ dbName: 'sakura_prod', format: 'directory', now })).toBe(
+      'sakura_prod-20270102-030405Z.dir',
+    );
+  });
+});

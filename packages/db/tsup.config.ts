@@ -7,7 +7,7 @@ export default defineConfig([
     dts: true,
     clean: false,
     sourcemap: true,
-    external: ['pg', 'dotenv'],
+    external: ['pg', 'dotenv', 'better-auth', 'better-auth/crypto', 'drizzle-orm', '@sakura/shared'],
   },
   {
     entry: ['src/migrate.ts', 'src/seed.ts'],

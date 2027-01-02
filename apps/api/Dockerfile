@@ -11,6 +11,7 @@ WORKDIR /workspace
 # Copy workspace manifests first for deterministic dependency caching
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json turbo.json ./
 COPY apps/api/package.json ./apps/api/package.json
+COPY apps/cli/package.json ./apps/cli/package.json
 COPY apps/admin-web/package.json ./apps/admin-web/package.json
 COPY apps/docs/package.json ./apps/docs/package.json
 COPY apps/landing/package.json ./apps/landing/package.json
@@ -20,25 +21,31 @@ COPY packages/db/package.json ./packages/db/package.json
 COPY packages/shared/package.json ./packages/shared/package.json
 COPY packages/ui/package.json ./packages/ui/package.json
 
-RUN pnpm install --frozen-lockfile --filter @sakura/api...
+RUN pnpm install --frozen-lockfile --filter @sakura/api... --filter @sakura/cli...
 
-# Copy source only for API and its internal dependencies
+# Copy source only for API, CLI, and their internal dependencies
 COPY packages/shared ./packages/shared
 COPY packages/db ./packages/db
 COPY apps/api ./apps/api
+COPY apps/cli ./apps/cli
 
 RUN pnpm --filter @sakura/shared build \
   && pnpm --filter @sakura/db build \
-  && pnpm --filter @sakura/api build
+  && pnpm --filter @sakura/api build \
+  && pnpm --filter @sakura/cli build
 
-# Deploy isolated production bundle containing only compiled dist/ & prod deps
-RUN pnpm --filter @sakura/api --prod deploy --legacy /prod/api
+# Deploy isolated production bundles containing only compiled dist/ & prod deps
+RUN pnpm --filter @sakura/api --prod deploy --legacy /prod/api \
+  && pnpm --filter @sakura/cli --prod deploy --legacy /prod/cli
 
 FROM node:22-alpine AS runner
 WORKDIR /app
 
 LABEL org.opencontainers.image.source="https://github.com/jeffreycahyono/sakura"
-LABEL org.opencontainers.image.description="SAKURA Backend API (@sakura/api)"
+LABEL org.opencontainers.image.description="SAKURA Backend API (@sakura/api) & Superadmin CLI (@sakura/cli)"
+
+# Install PostgreSQL 16 client tools for sakura-cli db backup / restore
+RUN apk add --no-cache postgresql16-client
 
 ENV NODE_ENV=production \
     API_PORT=4000 \
@@ -47,7 +54,10 @@ ENV NODE_ENV=production \
     AUTO_SEED=false
 
 COPY --from=builder --chown=node:node /prod/api /app
+COPY --from=builder --chown=node:node /prod/cli /opt/sakura-cli
 COPY --chmod=755 apps/api/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN printf '#!/bin/sh\nexec node /opt/sakura-cli/dist/cli.js "$@"\n' > /usr/local/bin/sakura-cli \
+  && chmod 755 /usr/local/bin/sakura-cli
 
 USER node
 EXPOSE 4000

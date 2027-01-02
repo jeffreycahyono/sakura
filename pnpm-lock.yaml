@@ -410,6 +410,40 @@ importers:
         specifier: ^3.2.4
         version: 3.2.7(@types/debug@4.1.13)(@types/node@22.20.8)(jiti@2.7.0)(jsdom@26.1.0(supports-color@10.2.2))(lightningcss@1.33.0)(supports-color@10.2.2)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
 
+  apps/cli:
+    dependencies:
+      '@sakura/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@sakura/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      dotenv:
+        specifier: ^16.5.0
+        version: 16.6.1
+      drizzle-orm:
+        specifier: ^0.44.2
+        version: 0.44.7(@cloudflare/workers-types@5.20261217.1)(@types/pg@8.23.1)(kysely@0.29.10)(pg@8.23.1)
+      pg:
+        specifier: ^8.16.3
+        version: 8.23.1
+    devDependencies:
+      '@types/node':
+        specifier: ^22.15.29
+        version: 22.20.8
+      '@types/pg':
+        specifier: ^8.15.4
+        version: 8.23.1
+      tsx:
+        specifier: ^4.19.4
+        version: 4.23.16
+      typescript:
+        specifier: ~5.8.3
+        version: 5.8.3
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@22.20.8)(jiti@2.7.0)(jsdom@26.1.0(supports-color@10.2.2))(lightningcss@1.33.0)(supports-color@10.2.2)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
+
   apps/docs:
     dependencies:
       '@astrojs/starlight':
