@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.7.0](https://github.com/jeffreycahyono/sakura/compare/api-v0.6.0...api-v0.7.0) (2027-01-02)
+
+### Features
+
+* **cli:** Build CLI database management utility ([f212292](https://github.com/jeffreycahyono/sakura/commit/f212292eabac1c84c2d13b9d34820862bd5e149c))
+* **docs:** Build complete swagger best practices ([7f32d9b](https://github.com/jeffreycahyono/sakura/commit/7f32d9bf8f8785d1f30ae61d631a8791e75464cf))
+
+### Internal Workspace Dependencies
+
+* **`@sakura/db`**: `0.4.0` → `0.5.0` (db-v0.5.0, minor)
+
 ## [0.6.0](https://github.com/jeffreycahyono/sakura/compare/api-v0.5.0...api-v0.6.0) (2027-01-01)
 
 ### Features

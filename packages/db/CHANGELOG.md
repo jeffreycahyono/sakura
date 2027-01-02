@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.5.0](https://github.com/jeffreycahyono/sakura/compare/db-v0.4.0...db-v0.5.0) (2027-01-02)
+
+### Features
+
+* **cli:** Build CLI database management utility ([f212292](https://github.com/jeffreycahyono/sakura/commit/f212292eabac1c84c2d13b9d34820862bd5e149c))
+
 ## [0.4.0](https://github.com/jeffreycahyono/sakura/compare/db-v0.3.1...db-v0.4.0) (2027-01-01)
 
 ### Features
