@@ -44,8 +44,8 @@ WORKDIR /app
 LABEL org.opencontainers.image.source="https://github.com/jeffreycahyono/sakura"
 LABEL org.opencontainers.image.description="SAKURA Backend API (@sakura/api) & Superadmin CLI (@sakura/cli)"
 
-# Install PostgreSQL 16 client tools for sakura-cli db backup / restore
-RUN apk add --no-cache postgresql16-client
+# Install PostgreSQL client tools for sakura-cli db backup / restore (Alpine 3.25 ships 17/18/19; v17 is compatible with PG 16)
+RUN apk add --no-cache postgresql17-client
 
 ENV NODE_ENV=production \
     API_PORT=4000 \
