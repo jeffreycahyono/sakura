@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.0.0](https://github.com/jeffreycahyono/sakura/compare/api-v0.7.1...api-v1.0.0) (2027-01-02)
+
+### ⚠ BREAKING CHANGES
+
+* Upgrade postgres 16 to 17
+
+### Bug Fixes
+
+* Upgrade postgres 16 to 17 ([ae1f138](https://github.com/jeffreycahyono/sakura/commit/ae1f138028b7f4cf2fdaf5eba40bd016a108fbb1))
+
 ## [0.7.1](https://github.com/jeffreycahyono/sakura/compare/api-v0.7.0...api-v0.7.1) (2027-01-02)
 
 ### Bug Fixes

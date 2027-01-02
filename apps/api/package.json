@@ -1,6 +1,6 @@
 {
   "name": "@sakura/api",
-  "version": "0.7.1",
+  "version": "1.0.0",
   "private": true,
   "files": [
     "dist"

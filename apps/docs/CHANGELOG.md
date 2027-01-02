@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.0.0](https://github.com/jeffreycahyono/sakura/compare/docs-v0.5.0...docs-v1.0.0) (2027-01-02)
+
+### ⚠ BREAKING CHANGES
+
+* Upgrade postgres 16 to 17
+
+### Bug Fixes
+
+* Upgrade postgres 16 to 17 ([ae1f138](https://github.com/jeffreycahyono/sakura/commit/ae1f138028b7f4cf2fdaf5eba40bd016a108fbb1))
+
 ## [0.5.0](https://github.com/jeffreycahyono/sakura/compare/docs-v0.4.0...docs-v0.5.0) (2027-01-01)
 
 ### Features
