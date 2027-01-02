@@ -11,6 +11,8 @@
     "dev": "tsx watch src/main.ts",
     "start": "node dist/main.js",
     "s3:smoke-test": "tsx src/scripts/s3-smoke-test.ts",
+    "openapi:check": "tsx src/scripts/generate-openapi.ts",
+    "openapi:generate": "tsx src/scripts/generate-openapi.ts --out dist/openapi.json",
     "test": "pnpm test:unit && pnpm test:integration",
     "test:unit": "vitest run -c vitest.config.ts",
     "test:integration": "vitest run -c vitest.integration.config.ts"

@@ -86,6 +86,7 @@ export class WhatsappSessionsController {
   @Post('sessions/:branchId/restart')
   @DisallowImpersonation()
   @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Restart sesi WAHA cabang' })
   async restart(
     @Actor() actor: ActorContext,
     @Param(new ZodValidationPipe(branchIdParamSchema)) params: { branchId: string },
@@ -96,6 +97,7 @@ export class WhatsappSessionsController {
   @Post('sessions/:branchId/stop')
   @DisallowImpersonation()
   @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Hentikan sementara sesi WAHA cabang tanpa logout' })
   async stop(
     @Actor() actor: ActorContext,
     @Param(new ZodValidationPipe(branchIdParamSchema)) params: { branchId: string },
@@ -106,6 +108,7 @@ export class WhatsappSessionsController {
   @Post('sessions/:branchId/logout')
   @DisallowImpersonation()
   @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Putuskan tautan perangkat WhatsApp & logout sesi WAHA cabang' })
   async logout(
     @Actor() actor: ActorContext,
     @Param(new ZodValidationPipe(branchIdParamSchema)) params: { branchId: string },
@@ -116,6 +119,7 @@ export class WhatsappSessionsController {
   @Post('sessions/:branchId/sync-webhook')
   @DisallowImpersonation()
   @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Daftarkan ulang konfigurasi webhook HMAC pada sesi WAHA cabang' })
   async syncWebhook(
     @Actor() actor: ActorContext,
     @Param(new ZodValidationPipe(branchIdParamSchema)) params: { branchId: string },

@@ -179,6 +179,27 @@ modules/<domain>/
 
 ---
 
+## API & Swagger Documentation Rules
+
+SAKURA derives OpenAPI 3.0 schemas and parameter rules directly from `@sakura/shared` Zod schemas (`apps/api/src/common/openapi/`). Future agent sessions MUST keep the Swagger/OpenAPI specification strictly synchronized with the live API.
+
+- **Mandatory Sync Rule:** Any PR or task that adds, modifies, or deletes an API route, guard/middleware, query/path/header parameter, request body, response payload, status code, or authentication requirement MUST update the corresponding Swagger/OpenAPI annotations and spec files (`apps/api/src/common/openapi/schemas.ts` and `apps/api/src/common/openapi/operations/*.operations.ts`) in the same change.
+- **Documentation Checklist for New/Modified Endpoints:**
+  - Must belong to a registered `tag` and have a unique camelCase `operationId`, concise action-oriented `summary`, and structured `description` (`Prerequisites & Dependencies`, `Related Endpoints & Workflow Sequence`, `Side Effects & Edge Cases`).
+  - Must explicitly document **Dependencies & Prerequisites** (required roles, impersonation restrictions, headers, tokens, or prior resource state) and **Related Endpoints** (what to call before/after, referenced by method/path and `` (`operationId`) ``).
+  - Must use reusable DTOs/schemas in `components.schemas` with separated input (`*InputDto`) and output (`*Dto` / `*ResponseDto`) models derived DRY-ly from `@sakura/shared` Zod schemas.
+  - Must include realistic, domain-specific `example` values on all fields (never generic placeholders like `"string"` or placeholder `0`s).
+  - Must explicitly document realistic error status codes (`400`, `401`, `403`, `404`, `409`, `422`, and `413`/`429`/`502`/`503` where applicable) alongside success codes using `ApiErrorResponseDto`. Empty lists must always be documented as `200` with `[]` (never `null`).
+  - Public routes must explicitly set `security: []` (or their custom scheme such as `[{ wahaWebhookHmac: [] }]`).
+- **Cross-Reference Maintenance:** When renaming, deprecating, or changing the path/parameters of an endpoint, search existing Swagger descriptions (`apps/api/src/common/openapi/operations/`) and OpenAPI `links` for references to that endpoint or `operationId` and update them in the same change.
+- **Verification Step:** Before finishing any API-related task, verify that OpenAPI spec generation and validation run cleanly with zero warnings, undocumented routes, duplicate `operationId`s, broken `$ref`s, or broken `links`/description targets:
+  ```bash
+  pnpm --filter @sakura/api openapi:check
+  pnpm --filter @sakura/api test:unit
+  ```
+
+---
+
 ## 5. Production-Ready & Beautiful UI Foundation (`apps/admin-web`, `apps/parents-pwa`, `packages/ui`)
 
 ### 5.1 Design System & Visual Craftsmanship
