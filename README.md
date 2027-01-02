@@ -20,7 +20,7 @@ sakura/
 │   ├── api-client/    # @sakura/api-client — Typed REST client with Zod response validation
 │   └── ui/            # @sakura/ui — Shared Tailwind CSS tokens & accessible shadcn/ui primitives
 └── infra/
-    ├── docker-compose.yml            # Local PostgreSQL 16, Valkey 8, optional WAHA (--profile wa)
+    ├── docker-compose.yml            # Local PostgreSQL 17, Valkey 8, optional WAHA (--profile wa)
     ├── docker-compose.dokploy.yml    # Production Dokploy stack (Postgres, Valkey, GHCR sakura-api)
     ├── .env.dokploy.example          # Production environment template for Dokploy
     └── postgres/
@@ -35,7 +35,7 @@ sakura/
 Salin `.env.example` menjadi `.env` jika ingin menyesuaikan kredensial/port lokal, lalu jalankan:
 
 ```bash
-# Jalankan PostgreSQL 16 (sakura_dev & sakura_test) dan Valkey 8
+# Jalankan PostgreSQL 17 (sakura_dev & sakura_test) dan Valkey 8
 docker compose -f infra/docker-compose.yml up -d
 
 # Opsional: jalankan WAHA (membutuhkan WAHA Plus untuk multi-session)

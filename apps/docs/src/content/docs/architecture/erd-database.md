@@ -1,6 +1,6 @@
 ---
 title: "ERD & Skema Basis Data PostgreSQL"
-description: "Spesifikasi Entity-Relationship Diagram (31 tabel, 7 domain) dan skema PostgreSQL 16+ dengan Row-Level Security."
+description: "Spesifikasi Entity-Relationship Diagram (31 tabel, 7 domain) dan skema PostgreSQL 17+ dengan Row-Level Security."
 ---
 
 **Sistem Informasi Operasional & Pelaporan Belajar Sakamoto Center (JMC Kopo TKI & KBP)**
@@ -9,7 +9,7 @@ description: "Spesifikasi Entity-Relationship Diagram (31 tabel, 7 domain) dan s
 
 ## Informasi Dokumen
 
-Dokumen ini merupakan spesifikasi rancangan basis data relasional (**PostgreSQL 16+**) yang dipisahkan secara khusus dari dokumen acuan bisnis [sistem-kerja-dan-aturan-bisnis-sakamoto.md](/business/business-rules/). Seluruh entitas, kolom (*fields*), tipe data, relasi kunci asing (*foreign keys*), indeks, serta batasan integritas dirancang agar siap ditranslasikan langsung ke migrasi SQL maupun ORM (*Prisma, Drizzle, SQLC, TypeORM*).
+Dokumen ini merupakan spesifikasi rancangan basis data relasional (**PostgreSQL 17+**) yang dipisahkan secara khusus dari dokumen acuan bisnis [sistem-kerja-dan-aturan-bisnis-sakamoto.md](/business/business-rules/). Seluruh entitas, kolom (*fields*), tipe data, relasi kunci asing (*foreign keys*), indeks, serta batasan integritas dirancang agar siap ditranslasikan langsung ke migrasi SQL maupun ORM (*Prisma, Drizzle, SQLC, TypeORM*).
 
 ---
 

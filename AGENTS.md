@@ -31,7 +31,7 @@ sakura/
 │   ├── api-client/    # @sakura/api-client — Typed REST & WS client for PWAs & WA Bot
 │   └── ui/            # @sakura/ui — Shared Tailwind CSS + shadcn/ui + design tokens
 └── infra/
-    └── docker-compose.yml  # PostgreSQL 16+, Valkey, WAHA (Multi-Session)
+    └── docker-compose.yml  # PostgreSQL 17+, Valkey, WAHA (Multi-Session)
 ```
 
 > **Note on current state**: New apps and packages are added incrementally according to the phased rollout in `business-rules.md` §11.3. Never assume an uncreated app/package exists—check the filesystem first, and when scaffolding a new workspace package, register it cleanly under `apps/*` or `packages/*` with matching Turborepo tasks in `turbo.json`.
@@ -118,7 +118,7 @@ Follow `tech-stack.md` strictly—do not introduce competing frameworks, ORMs, o
 | Layer | Standard | Key Guardrail |
 | :--- | :--- | :--- |
 | **Backend API** | NestJS (Fastify adapter) + Socket.IO | Modular architecture matching the 7 ERD domains; OpenAPI generated. |
-| **Database & ORM** | PostgreSQL 16+ & Drizzle ORM | SQL-first migrations, custom `ENUM`s, partial unique indexes, **mandatory RLS**. |
+| **Database & ORM** | PostgreSQL 17+ & Drizzle ORM | SQL-first migrations, custom `ENUM`s, partial unique indexes, **mandatory RLS**. |
 | **Search** | `pg_trgm` + `unaccent` + `tsvector` | Enable in migrations for student names, parent WA phones, book codes, invoice numbers (Phase 1). |
 | **Cache & Queues** | Valkey + BullMQ | OTP TTLs, Socket.IO adapter, PDF Rapor worker, billing reminders, July 1st coupon resets, WAHA broadcast rate-limiting/jitter. |
 | **Auth** | Better Auth (Google OAuth2 + WA OTP) | **Eager User Creation**: creating a parent atomically creates `users` (`role = 'PARENT'`) + `parents` (`user_id NOT NULL`). Never duplicate `full_name`, `phone_whatsapp`, or `email` in `parents`. |

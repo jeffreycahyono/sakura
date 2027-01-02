@@ -42,7 +42,7 @@ export async function performDbBackup(options: {
   const binaryCheck = await checkBinaryAvailable('pg_dump');
   if (!binaryCheck.available) {
     throw new Error(
-      'pg_dump is not installed in PATH. Install postgresql-client (or postgresql16-client on Alpine) to run backups.',
+      'pg_dump is not installed in PATH. Install postgresql-client (or postgresql17-client on Alpine) to run backups.',
     );
   }
 

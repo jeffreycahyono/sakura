@@ -2,8 +2,10 @@ name: sakura-prod
 
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:17-alpine
     restart: unless-stopped
+    ports:
+      - 2345:5432
     environment:
       TZ: UTC
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
@@ -12,7 +14,7 @@ services:
       POSTGRES_APP_USER: ${POSTGRES_APP_USER:-sakura_app}
       POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD is required}
     volumes:
-      - sakura_postgres_data:/var/lib/postgresql/data
+      - sakura_postgres17_data:/var/lib/postgresql/data
       - ./postgres/init-prod:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-sakura_prod}"]
@@ -22,6 +24,7 @@ services:
       start_period: 15s
     networks:
       - sakura-internal
+      - dokploy-network
 
   valkey:
     image: valkey/valkey:8-alpine
@@ -126,7 +129,7 @@ services:
       - dokploy-network
 
 volumes:
-  sakura_postgres_data:
+  sakura_postgres17_data:
   sakura_valkey_data:
 
 networks:

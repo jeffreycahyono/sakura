@@ -44,8 +44,12 @@ WORKDIR /app
 LABEL org.opencontainers.image.source="https://github.com/jeffreycahyono/sakura"
 LABEL org.opencontainers.image.description="SAKURA Backend API (@sakura/api) & Superadmin CLI (@sakura/cli)"
 
-# Install PostgreSQL client tools for sakura-cli db backup / restore (Alpine 3.25 ships 17/18/19; v17 is compatible with PG 16)
-RUN apk add --no-cache postgresql17-client
+# Install PostgreSQL client tools pinned to match postgres:17-alpine in infra/docker-compose*.yml
+ARG PG_MAJOR=17
+RUN apk add --no-cache "postgresql${PG_MAJOR}-client" \
+  && pg_dump --version | grep -q " ${PG_MAJOR}\\." \
+  && pg_restore --version | grep -q " ${PG_MAJOR}\\." \
+  && psql --version | grep -q " ${PG_MAJOR}\\."
 
 ENV NODE_ENV=production \
     API_PORT=4000 \

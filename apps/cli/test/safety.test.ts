@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   buildBackupFilename,
   evaluateDestructiveGuard,
+  evaluatePgVersionCompatibility,
   extractDatabaseName,
+  parsePostgresMajorVersion,
   redactDatabaseUrl,
   resolveSeedIsProduction,
 } from '../src/core/safety.js';
@@ -119,5 +121,53 @@ describe('safety', () => {
     expect(buildBackupFilename({ dbName: 'sakura_prod', format: 'directory', now })).toBe(
       'sakura_prod-20270102-030405Z.dir',
     );
+  });
+
+  it('parses PostgreSQL major version from server and client version strings', () => {
+    expect(parsePostgresMajorVersion('PostgreSQL 17.2 on x86_64-pc-linux-musl, compiled by gcc')).toBe(17);
+    expect(parsePostgresMajorVersion('pg_dump (PostgreSQL) 17.12')).toBe(17);
+    expect(parsePostgresMajorVersion('pg_restore (PostgreSQL) 16.16')).toBe(16);
+    expect(parsePostgresMajorVersion('psql (PostgreSQL) 18.0')).toBe(18);
+    expect(parsePostgresMajorVersion(null)).toBeNull();
+    expect(parsePostgresMajorVersion('unknown')).toBeNull();
+  });
+
+  it('flags when client major version is newer than PostgreSQL server major version', () => {
+    expect(
+      evaluatePgVersionCompatibility({
+        toolName: 'pg_dump',
+        clientVersion: 'pg_dump (PostgreSQL) 17.12',
+        serverVersion: 'PostgreSQL 17.2 on x86_64-pc-linux-musl',
+      }),
+    ).toEqual({
+      compatible: true,
+      clientMajor: 17,
+      serverMajor: 17,
+      warning: null,
+    });
+
+    expect(
+      evaluatePgVersionCompatibility({
+        toolName: 'pg_dump',
+        clientVersion: 'pg_dump (PostgreSQL) 16.16',
+        serverVersion: 'PostgreSQL 17.2 on x86_64-pc-linux-musl',
+      }),
+    ).toEqual({
+      compatible: true,
+      clientMajor: 16,
+      serverMajor: 17,
+      warning: null,
+    });
+
+    const mismatch = evaluatePgVersionCompatibility({
+      toolName: 'pg_dump',
+      clientVersion: 'pg_dump (PostgreSQL) 17.12',
+      serverVersion: 'PostgreSQL 16.16 on x86_64-pc-linux-musl',
+    });
+    expect(mismatch.compatible).toBe(false);
+    expect(mismatch.clientMajor).toBe(17);
+    expect(mismatch.serverMajor).toBe(16);
+    expect(mismatch.warning).toContain('17');
+    expect(mismatch.warning).toContain('16');
   });
 });

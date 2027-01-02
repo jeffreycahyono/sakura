@@ -65,7 +65,7 @@ export async function runDbRestoreCommand(options: {
   const binCheck = await checkBinaryAvailable(binary);
   if (!binCheck.available) {
     throw new Error(
-      `${binary} is not installed in PATH. Install postgresql-client (or postgresql16-client on Alpine) to restore backups.`,
+      `${binary} is not installed in PATH. Install postgresql-client (or postgresql17-client on Alpine) to restore backups.`,
     );
   }
 

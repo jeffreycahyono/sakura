@@ -30,7 +30,7 @@ sakura/
 │   ├── api-client/    # Typed REST & WebSocket client shared by PWAs & WA Bot
 │   └── ui/            # Shared Tailwind + shadcn/ui components & design tokens
 └── infra/
-    └── docker-compose.yml  # PostgreSQL 16, Valkey, WAHA (Multi-session)
+    └── docker-compose.yml  # PostgreSQL 17, Valkey, WAHA (Multi-session)
 ```
 
 ---
@@ -42,7 +42,7 @@ sakura/
 | **Monorepo** | **pnpm + Turborepo** | Fast workspace dependency linking, task caching, and single-language TypeScript DX. |
 | **Documentation** | **Astro Starlight** + Mermaid plugin | Compiles all existing `.md` files (interviews, ERD, business rules, dev docs) into static HTML with native Mermaid diagram rendering and built-in Pagefind search. |
 | **Backend API** | **NestJS** (Fastify adapter) + **Socket.IO** | Single REST + WebSocket API serving Parents PWA, Admin UI, and WA Bot. Modular structure maps cleanly to the 7 ERD domains with RBAC Guards and OpenAPI generation. |
-| **Core Database** | **PostgreSQL 16+** | Single source of truth with ACID transactions, custom `ENUM`s, partial unique indexes, and **Row-Level Security (RLS)** for multi-branch isolation. |
+| **Core Database** | **PostgreSQL 17+** | Single source of truth with ACID transactions, custom `ENUM`s, partial unique indexes, and **Row-Level Security (RLS)** for multi-branch isolation. |
 | **ORM & Migrations** | **Drizzle ORM** | SQL-first TypeScript ORM supporting PostgreSQL `ENUM`s, complex joins/CTEs, and per-request RLS context (`SET LOCAL app.current_branch_id`). |
 | **Search** | **PostgreSQL `pg_trgm` + `unaccent` + `tsvector`** *(Phase 1)* → **Meilisearch** *(Phase 2)* | Zero extra search infra for MVP with fast trigram/full-text GIN indexes. Upgradeable to Meilisearch via BullMQ sync workers if global typo-tolerant `Cmd+K` search is needed at higher scale. |
 | **Cache & Queues** | **Valkey** (BSD-3-Clause) + **BullMQ** | 100% OSI open-source Redis-compatible store for WA OTP TTLs, Socket.IO pub/sub scaling, PDF Rapor generation jobs, billing reminders, and July 1st coupon resets. |
@@ -101,7 +101,7 @@ sakura/
 * `pnpm`, `Turborepo`, `Astro Starlight`, `Mermaid`, `Pagefind`
 * `NestJS`, `Fastify`, `Socket.IO`, `Drizzle ORM`, `Better Auth`, `BullMQ`, `Vercel AI SDK`
 * `React`, `Vite`, `vite-plugin-pwa`, `Tailwind CSS`, `shadcn/ui`, `TanStack Table`, `TanStack Query`
-* `PostgreSQL 16+`, `Valkey` (BSD-3-Clause), `Playwright`
+* `PostgreSQL 17+`, `Valkey` (BSD-3-Clause), `Playwright`
 
 ### Paid / External Services
 1. **VPS / Cloud Server** — Hosts `apps/api`, `apps/wa-bot`, `apps/docs`, PWAs, PostgreSQL, Valkey, and the WAHA container.

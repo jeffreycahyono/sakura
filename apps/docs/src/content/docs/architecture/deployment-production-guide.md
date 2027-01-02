@@ -24,7 +24,7 @@ Seluruh aplikasi SAKURA di-deploy pada kombinasi **Cloudflare Pages** (frontend 
 | `@sakura/admin-web` | `https://admin.sakuracenter.id` | Cloudflare Pages | `sakura-admin` | Baru |
 | `@sakura/parents-pwa` | `https://parent.sakuracenter.id` | Cloudflare Pages | `sakura-parents` | Baru |
 | `@sakura/api` | `https://api.sakuracenter.id` | Dokploy VPS (Docker Compose) | `ghcr.io/jeffreycahyono/sakura-api:latest` | Baru |
-| PostgreSQL 16 | Internal only (`postgres:5432`) | Dokploy VPS (`sakura-internal`) | `postgres:16-alpine` | Baru |
+| PostgreSQL 17 | Internal only (`postgres:5432`) | Dokploy VPS (`sakura-internal`) | `postgres:17-alpine` | Baru |
 | Valkey 8 | Internal only (`valkey:6379`) | Dokploy VPS (`sakura-internal`) | `valkey/valkey:8-alpine` | Baru |
 | WAHA Core | Internal (`waha:3000`) | Dokploy VPS (`dokploy-network`) | Container existing | Diasumsikan live |
 | `agy-cli-srv` | Internal (`agy-cli-srv:8080`) | Dokploy VPS (`dokploy-network`) | Container existing | Diasumsikan live |
@@ -55,7 +55,7 @@ flowchart TB
             AGY["agy-cli-srv (:8080, existing)"]
         end
         subgraph NET_INT["sakura-internal (private)"]
-            PG["postgres:16-alpine (:5432)"]
+            PG["postgres:17-alpine (:5432)"]
             VK["valkey:8-alpine (:6379)"]
         end
     end

@@ -7,7 +7,11 @@ import {
   getTableRowCounts,
   listPublicTables,
 } from '../core/pg-inspect.js';
-import { extractDatabaseName, redactDatabaseUrl } from '../core/safety.js';
+import {
+  evaluatePgVersionCompatibility,
+  extractDatabaseName,
+  redactDatabaseUrl,
+} from '../core/safety.js';
 
 export async function runDbStatusCommand(options: {
   connectionString: string;
@@ -44,18 +48,40 @@ export async function runDbStatusCommand(options: {
       .filter(([name]) => !domainTableSet.has(name))
       .map(([table, rows]) => ({ table, rows }));
 
+    const postgresVersion = versionRes.rows[0]?.version ?? 'unknown';
+    const versionWarnings = [
+      evaluatePgVersionCompatibility({
+        toolName: 'pg_dump',
+        clientVersion: pgDump.version,
+        serverVersion: postgresVersion,
+      }),
+      evaluatePgVersionCompatibility({
+        toolName: 'pg_restore',
+        clientVersion: pgRestore.version,
+        serverVersion: postgresVersion,
+      }),
+      evaluatePgVersionCompatibility({
+        toolName: 'psql',
+        clientVersion: psql.version,
+        serverVersion: postgresVersion,
+      }),
+    ]
+      .filter((check) => !check.compatible && check.warning !== null)
+      .map((check) => check.warning as string);
+
     const payload = {
       database: dbName,
       url: redactedUrl,
       nodeEnv: process.env.NODE_ENV ?? 'development',
       serverTimeWib: formatWibTimestamp(versionRes.rows[0]?.now ?? new Date()),
-      postgresVersion: versionRes.rows[0]?.version ?? 'unknown',
+      postgresVersion,
       migrations,
       tools: {
         pg_dump: pgDump,
         pg_restore: pgRestore,
         psql,
       },
+      versionWarnings,
       domains: domainSummaries,
       otherTables,
     };
@@ -76,6 +102,9 @@ export async function runDbStatusCommand(options: {
     console.log(
       `  Tools    : pg_dump=${pgDump.available ? 'ok' : 'missing'}, pg_restore=${pgRestore.available ? 'ok' : 'missing'}, psql=${psql.available ? 'ok' : 'missing'}`,
     );
+    for (const warning of versionWarnings) {
+      console.log(`  [WARNING] ${warning}`);
+    }
     console.log('');
     for (const domain of domainSummaries) {
       console.log(`${domain.label}:`);

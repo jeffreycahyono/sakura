@@ -102,3 +102,43 @@ export function buildBackupFilename(input: {
   const ext = input.format === 'custom' ? 'dump' : input.format === 'plain' ? 'sql' : 'dir';
   return `${safeDb}-${stamp}.${ext}`;
 }
+
+export function parsePostgresMajorVersion(versionString: string | null | undefined): number | null {
+  if (!versionString) return null;
+  const match = versionString.match(/(?:PostgreSQL\)?\s+|^\s*)(\d+)\./i);
+  if (!match?.[1]) return null;
+  const major = Number(match[1]);
+  return Number.isSafeInteger(major) && major > 0 ? major : null;
+}
+
+export interface PgVersionCompatibilityResult {
+  readonly compatible: boolean;
+  readonly clientMajor: number | null;
+  readonly serverMajor: number | null;
+  readonly warning: string | null;
+}
+
+export function evaluatePgVersionCompatibility(input: {
+  toolName: string;
+  clientVersion: string | null | undefined;
+  serverVersion: string | null | undefined;
+}): PgVersionCompatibilityResult {
+  const clientMajor = parsePostgresMajorVersion(input.clientVersion);
+  const serverMajor = parsePostgresMajorVersion(input.serverVersion);
+
+  if (clientMajor !== null && serverMajor !== null && clientMajor > serverMajor) {
+    return {
+      compatible: false,
+      clientMajor,
+      serverMajor,
+      warning: `${input.toolName} v${clientMajor} is newer than PostgreSQL server v${serverMajor}. Dumps created by v${clientMajor} may fail to restore on v${serverMajor} (e.g., unrecognized SET parameters like transaction_timeout). Align server and client major versions.`,
+    };
+  }
+
+  return {
+    compatible: true,
+    clientMajor,
+    serverMajor,
+    warning: null,
+  };
+}
