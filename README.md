@@ -99,7 +99,8 @@ Setiap aplikasi (`apps/*`) dan paket bersama (`packages/*`) memiliki versi **ind
 - **Perintah rilis lokal**:
 
 ```bash
-pnpm release:dry   # Pratinjau rencana rilis per workspace (tanpa mengubah file/git)
-pnpm release       # Bump versi, update CHANGELOG, commit, tag, & push (trigger auto-deploy)
-pnpm release:test  # Jalankan unit & integration test tool rilis
+pnpm release:dry         # Pratinjau rencana rilis per workspace (tanpa mengubah file/git)
+pnpm release             # Bump versi, update CHANGELOG, commit, tag, & push (trigger auto-deploy)
+pnpm release:skip-tests  # Sama seperti pnpm release, tetapi menambahkan [skip tests] agar deploy CI melewati unit test
+pnpm release:test        # Jalankan unit & integration test tool rilis
 ```

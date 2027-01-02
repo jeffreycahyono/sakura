@@ -4,6 +4,12 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      skip_tests:
+        description: 'Skip tests (assume changes were manually tested)'
+        required: false
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       ref:
@@ -11,6 +17,11 @@ on:
         required: false
         type: string
         default: ''
+      skip_tests:
+        description: 'Skip tests (assume changes were manually tested)'
+        required: false
+        type: boolean
+        default: false
 
 concurrency:
   group: deploy-landing-${{ github.ref }}
@@ -43,8 +54,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Run landing tests & typecheck
-        run: pnpm --filter @sakura/landing test && pnpm --filter @sakura/landing check
+      - name: Run landing tests
+        if: inputs.skip_tests != true
+        run: pnpm --filter @sakura/landing test
+
+      - name: Run landing typecheck
+        run: pnpm --filter @sakura/landing check
 
       - name: Build @sakura/landing
         run: pnpm --filter @sakura/landing build

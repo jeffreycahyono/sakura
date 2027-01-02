@@ -4,6 +4,12 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      skip_tests:
+        description: 'Skip unit tests (assume changes were manually tested)'
+        required: false
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       ref:
@@ -11,6 +17,11 @@ on:
         required: false
         type: string
         default: ''
+      skip_tests:
+        description: 'Skip unit tests (assume changes were manually tested)'
+        required: false
+        type: boolean
+        default: false
 
 concurrency:
   group: deploy-parents-pwa-${{ github.ref }}
@@ -46,8 +57,12 @@ jobs:
       - name: Build upstream workspace dependencies
         run: pnpm --filter @sakura/parents-pwa^... build
 
-      - name: Run parents-pwa unit tests & typecheck
-        run: pnpm --filter @sakura/parents-pwa test:unit && pnpm --filter @sakura/parents-pwa check
+      - name: Run parents-pwa unit tests
+        if: inputs.skip_tests != true
+        run: pnpm --filter @sakura/parents-pwa test:unit
+
+      - name: Run parents-pwa typecheck
+        run: pnpm --filter @sakura/parents-pwa check
 
       - name: Build @sakura/parents-pwa
         env:

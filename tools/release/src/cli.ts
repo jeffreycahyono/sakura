@@ -15,6 +15,7 @@ async function main(): Promise<void> {
   const dryRun = args.includes('--dry-run');
   const noPush = args.includes('--no-push');
   const noGitHubRelease = args.includes('--no-github-release');
+  const skipTests = args.includes('--skip-tests');
   const asJson = args.includes('--json');
   const filter = parseFilterArg(args);
 
@@ -23,6 +24,7 @@ async function main(): Promise<void> {
     dryRun,
     noPush,
     noGitHubRelease,
+    skipTests,
     ...(filter ? { filter } : {}),
   });
 
@@ -51,7 +53,8 @@ async function main(): Promise<void> {
     return;
   }
 
-  const modeLabel = dryRun ? ' (dry-run)' : '';
+  const flags = [dryRun ? 'dry-run' : '', skipTests ? 'skip-tests' : ''].filter(Boolean);
+  const modeLabel = flags.length > 0 ? ` (${flags.join(', ')})` : '';
   console.log(`[release]${modeLabel} Evaluated ${result.workspaces.length} workspaces.`);
   console.log('');
   console.log(result.summaryMarkdown);

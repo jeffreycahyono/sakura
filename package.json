@@ -15,6 +15,7 @@
     "test:unit": "turbo run test:unit && pnpm release:test",
     "test:integration": "turbo run test:integration",
     "release": "tsx tools/release/src/cli.ts",
+    "release:skip-tests": "tsx tools/release/src/cli.ts --skip-tests",
     "release:dry": "tsx tools/release/src/cli.ts --dry-run",
     "release:check": "tsc -p tools/release/tsconfig.json --noEmit",
     "release:test": "vitest run -c tools/release/vitest.config.ts",

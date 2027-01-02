@@ -404,6 +404,58 @@ describe('formatting helpers', () => {
     expect(multi).toContain('- docs-v0.1.1');
   });
 
+  it('appends [skip tests] without [skip ci] when skipTests option is enabled', () => {
+    const workspaces = createSampleWorkspaces();
+    const api = workspaces.find((ws) => ws.slug === 'api')!;
+    const docs = workspaces.find((ws) => ws.slug === 'docs')!;
+
+    const apiRelease = {
+      workspace: api,
+      baseVersion: '0.1.0',
+      baseTag: null,
+      nextVersion: '0.2.0',
+      nextTag: 'api-v0.2.0',
+      bump: 'minor' as const,
+      directBump: 'minor' as const,
+      directCommits: [],
+      dependencyBumps: [],
+      notes: '',
+    };
+    const docsRelease = {
+      workspace: docs,
+      baseVersion: '0.1.0',
+      baseTag: null,
+      nextVersion: '0.1.1',
+      nextTag: 'docs-v0.1.1',
+      bump: 'patch' as const,
+      directBump: 'patch' as const,
+      directCommits: [],
+      dependencyBumps: [],
+      notes: '',
+    };
+
+    expect(formatReleaseCommitMessage([apiRelease], { skipTests: true })).toBe(
+      'chore(release): release api-v0.2.0 [skip tests]',
+    );
+
+    const multi = formatReleaseCommitMessage([apiRelease, docsRelease], { skipTests: true });
+    expect(multi).toContain('chore(release): release 2 workspaces [skip tests]');
+    expect(multi).not.toContain('[skip ci]');
+    expect(multi).toContain('- api-v0.2.0');
+    expect(multi).toContain('- docs-v0.1.1');
+
+    // Release commit with [skip tests] must still be filtered out from future workspace diffs
+    const filtered = filterCommitsForWorkspace(
+      [
+        makeCommit('fffffff', 'chore(release): release api-v0.2.0 [skip tests]', [
+          'apps/api/package.json',
+        ]),
+      ],
+      'apps/api',
+    );
+    expect(filtered).toEqual([]);
+  });
+
   it('builds GitHub Actions outputs and Markdown summary table', () => {
     const workspaces = createSampleWorkspaces();
     const api = workspaces.find((ws) => ws.slug === 'api')!;

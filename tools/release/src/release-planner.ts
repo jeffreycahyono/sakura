@@ -190,16 +190,25 @@ export function prependChangelog(existingContent: string | null, sectionMarkdown
   return `# Changelog\n\n${section}\n\n${normalized.trim()}\n`;
 }
 
+export interface FormatReleaseCommitMessageOptions {
+  skipTests?: boolean;
+}
+
 /**
  * Formats the single atomic release commit message (no `[skip ci]` so pushing triggers CI deploy dispatch).
+ * When `skipTests` is true, appends `[skip tests]` to instruct CI deploy workflows to skip test suites.
  */
-export function formatReleaseCommitMessage(releases: PlannedWorkspaceRelease[]): string {
+export function formatReleaseCommitMessage(
+  releases: PlannedWorkspaceRelease[],
+  options: FormatReleaseCommitMessageOptions = {},
+): string {
+  const suffix = options.skipTests ? ' [skip tests]' : '';
   if (releases.length === 1 && releases[0]) {
-    return `chore(release): release ${releases[0].nextTag}`;
+    return `chore(release): release ${releases[0].nextTag}${suffix}`;
   }
 
   const bullets = releases.map((r) => `- ${r.nextTag} (${r.bump})`).join('\n');
-  return `chore(release): release ${releases.length} workspaces\n\n${bullets}`;
+  return `chore(release): release ${releases.length} workspaces${suffix}\n\n${bullets}`;
 }
 
 /**

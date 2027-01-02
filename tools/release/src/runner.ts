@@ -37,6 +37,7 @@ export interface RunMonorepoReleaseOptions {
   dryRun?: boolean;
   noPush?: boolean;
   noGitHubRelease?: boolean;
+  skipTests?: boolean;
   filter?: string;
   githubToken?: string;
   githubOutputPath?: string;
@@ -82,6 +83,7 @@ export async function runMonorepoRelease(
     dryRun = false,
     noPush = false,
     noGitHubRelease = false,
+    skipTests = false,
     filter,
     githubToken = process.env.GITHUB_TOKEN,
     githubOutputPath = process.env.GITHUB_OUTPUT,
@@ -163,7 +165,7 @@ export async function runMonorepoRelease(
   if (!dryRun && releases.length > 0) {
     assertCleanWorkingTree(repoRoot);
     const modifiedFiles = applyReleaseFileChanges(repoRoot, releases);
-    commitAndTagRelease(repoRoot, releases, modifiedFiles);
+    commitAndTagRelease(repoRoot, releases, modifiedFiles, { skipTests });
 
     if (!noPush) {
       pushRelease(

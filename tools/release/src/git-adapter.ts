@@ -263,6 +263,10 @@ export function applyReleaseFileChanges(
   return modifiedFiles;
 }
 
+export interface CommitAndTagReleaseOptions {
+  skipTests?: boolean;
+}
+
 /**
  * Creates a single atomic release commit and one annotated git tag per released workspace.
  */
@@ -270,6 +274,7 @@ export function commitAndTagRelease(
   repoRoot: string,
   releases: PlannedWorkspaceRelease[],
   modifiedFiles: string[],
+  options: CommitAndTagReleaseOptions = {},
 ): void {
   for (const release of releases) {
     const existing = runGit(repoRoot, ['tag', '--list', release.nextTag]).trim();
@@ -279,7 +284,13 @@ export function commitAndTagRelease(
   }
 
   runGit(repoRoot, ['add', '--', ...modifiedFiles]);
-  runGit(repoRoot, ['commit', '-m', formatReleaseCommitMessage(releases)]);
+  runGit(repoRoot, [
+    'commit',
+    '-m',
+    formatReleaseCommitMessage(releases, {
+      ...(options.skipTests !== undefined ? { skipTests: options.skipTests } : {}),
+    }),
+  ]);
 
   for (const release of releases) {
     runGit(repoRoot, [

@@ -10,6 +10,11 @@ on:
         required: false
         type: string
         default: 'main'
+      skip_tests:
+        description: 'Skip unit tests in downstream deploy workflows'
+        required: false
+        type: boolean
+        default: false
 
 concurrency:
   group: release-deploy-${{ github.ref }}
@@ -27,6 +32,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'chore(release):')
     outputs:
       target_ref: ${{ steps.tags.outputs.target_ref }}
+      skip_tests: ${{ steps.tags.outputs.skip_tests }}
       landing_released: ${{ steps.tags.outputs.landing_released }}
       docs_released: ${{ steps.tags.outputs.docs_released }}
       api_released: ${{ steps.tags.outputs.api_released }}
@@ -43,9 +49,17 @@ jobs:
         id: tags
         env:
           TARGET_REF: ${{ inputs.ref || github.sha }}
+          INPUT_SKIP_TESTS: ${{ inputs.skip_tests || false }}
         run: |
           git fetch --tags --force
           TAGS="$(git tag --points-at HEAD)"
+          HEAD_MSG="$(git log -1 --format=%B)"
+
+          if [ "${INPUT_SKIP_TESTS}" = "true" ] || printf '%s' "${HEAD_MSG}" | grep -qi '\[skip tests\]'; then
+            SKIP_TESTS="true"
+          else
+            SKIP_TESTS="false"
+          fi
 
           echo "Tags pointing at HEAD (${TARGET_REF}):"
           if [ -n "$TAGS" ]; then
@@ -53,17 +67,20 @@ jobs:
           else
             echo "(none)"
           fi
+          echo "Skip tests: ${SKIP_TESTS}"
 
           has_tag() {
             echo "$TAGS" | grep -Eq "^${1}-v[0-9]+\.[0-9]+\.[0-9]+"
           }
 
           echo "target_ref=${TARGET_REF}" >> "$GITHUB_OUTPUT"
+          echo "skip_tests=${SKIP_TESTS}" >> "$GITHUB_OUTPUT"
 
           {
             echo "## Release Deploy Dispatch"
             echo ""
             echo "Ref: \`${TARGET_REF}\`"
+            echo "Skip tests: \`${SKIP_TESTS}\`"
             echo ""
             echo "| App | Deploy Triggered |"
             echo "| :--- | :--- |"
@@ -87,6 +104,7 @@ jobs:
     uses: ./.github/workflows/deploy-landing.yml
     with:
       ref: ${{ needs.detect.outputs.target_ref }}
+      skip_tests: ${{ needs.detect.outputs.skip_tests == 'true' }}
     secrets: inherit
 
   deploy-docs:
@@ -114,6 +132,7 @@ jobs:
     uses: ./.github/workflows/deploy-admin-web.yml
     with:
       ref: ${{ needs.detect.outputs.target_ref }}
+      skip_tests: ${{ needs.detect.outputs.skip_tests == 'true' }}
     secrets: inherit
 
   deploy-parents-pwa:
@@ -123,4 +142,5 @@ jobs:
     uses: ./.github/workflows/deploy-parents-pwa.yml
     with:
       ref: ${{ needs.detect.outputs.target_ref }}
+      skip_tests: ${{ needs.detect.outputs.skip_tests == 'true' }}
     secrets: inherit

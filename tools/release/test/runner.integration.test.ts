@@ -224,4 +224,26 @@ describe('runMonorepoRelease integration', () => {
     expect(summary).toContain('| `@sakura/ui` |');
     expect(summary).toContain('| `@sakura/landing` |');
   });
+
+  it('marks the release commit with [skip tests] when skipTests is enabled', async () => {
+    const repo = createTempMonorepo();
+    tempDirs.push(repo);
+
+    writeFile(repo, 'apps/api/src/health.ts', 'export const ok = true;\n');
+    git(repo, ['add', '.']);
+    git(repo, ['commit', '-m', 'feat(api): add health endpoint']);
+
+    const result = await runMonorepoRelease({
+      repoRoot: repo,
+      dryRun: false,
+      noPush: true,
+      noGitHubRelease: true,
+      skipTests: true,
+    });
+
+    expect(result.releases.map((r) => r.nextTag)).toEqual(['api-v0.2.0']);
+    const headMsg = git(repo, ['log', '-1', '--format=%B']);
+    expect(headMsg).toContain('chore(release): release api-v0.2.0 [skip tests]');
+    expect(headMsg).not.toContain('[skip ci]');
+  });
 });
