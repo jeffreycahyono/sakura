@@ -11,11 +11,33 @@ pnpm cli -- --help
 pnpm cli -- db status
 ```
 
-Inside the production API container (Dokploy terminal):
+Inside the production API container (Dokploy terminal, callable from any directory via `/usr/local/bin/sakura-cli`):
 
 ```bash
 sakura-cli db status
 ```
+
+From the host machine (Docker Compose / plain `docker exec`):
+
+```bash
+# Docker Compose (non-interactive one-shot)
+docker compose -f infra/docker-compose.dokploy.yml exec api sakura-cli db status
+
+# Docker Compose (interactive confirmation prompts)
+docker compose -f infra/docker-compose.dokploy.yml exec -it api sakura-cli db rollback 3 --books-only
+
+# Docker Compose (cron / non-TTY)
+docker compose -f infra/docker-compose.dokploy.yml exec -T api sakura-cli db backup --dir /tmp/backups --retention-days 14
+
+# Plain docker exec (check container name with `docker ps`)
+docker exec <api-container-name> sakura-cli db status
+docker exec -it <api-container-name> sakura-cli db reset --backup-first
+
+# Copy a backup file from the container to the host
+docker cp <api-container-name>:/tmp/backups/<file>.dump ./
+```
+
+> **Tip:** The container runs as the non-root `node` user, so when running `db backup` from the host or an arbitrary directory, pass a writable path such as `--dir /tmp/backups`.
 
 ## Database Commands
 
